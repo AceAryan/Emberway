@@ -38,6 +38,7 @@ flowchart LR
 | `Assets/_Project/Scripts/Components` | Reusable capability components |
 | `Assets/_Project/Scripts/Entities` | Entity hierarchy: Player, Enemies |
 | `Assets/_Project/Scripts/Systems` | Gameplay systems (combat hitboxes, …) |
+| `Assets/_Project/Editor` | Editor-only tools (menu items) |
 | `Assets/_Project/Tests/EditMode` | NUnit EditMode tests |
 | `Docs/` | This documentation |
 
