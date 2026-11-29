@@ -9,6 +9,14 @@ public class PlayerController : Entity
     [SerializeField] private float _jumpForce = 16f;
     [SerializeField] private Transform _groundCheck;
     [SerializeField] private LayerMask _groundLayer;
+
+    [Header("Jump Feel")]
+    [Tooltip("Grace period after walking off a ledge during which a jump still works.")]
+    [SerializeField] private float _coyoteTime = 0.1f;
+    [Tooltip("A jump pressed this long BEFORE landing is remembered and performed on landing.")]
+    [SerializeField] private float _jumpBufferTime = 0.12f;
+
+    [Header("Attack")]
     [SerializeField] private GameObject _attackHitbox;
     [SerializeField] private float _attackDuration = 0.3f;
     [Tooltip("Minimum time between attacks. Kept >= Attack Duration so swings never overlap.")]
@@ -19,6 +27,8 @@ public class PlayerController : Entity
     private bool _isGrounded;
     private Animator _animator;
     private float _nextAttackTime;
+    private float _coyoteTimer;       // > 0 while a ledge-jump is still allowed
+    private float _jumpBufferTimer;   // > 0 while a recent jump press is waiting to be used
     public bool IsGrounded => _isGrounded;
     public bool IsMoving => Mathf.Abs(_moveInput.x) > 0.1f;
     public bool IsFalling => _rb.linearVelocity.y < -0.1f;
@@ -34,7 +44,32 @@ public class PlayerController : Entity
     private void Update()
     {
         CheckGround();
+        UpdateJumpTimers();
+        TryConsumeBufferedJump();
         _animator.SetBool("IsGrounded", _isGrounded);
+    }
+
+    private void UpdateJumpTimers()
+    {
+        // Coyote: refilled every frame we stand on ground, drains once we leave it.
+        if (_isGrounded)
+            _coyoteTimer = _coyoteTime;
+        else
+            _coyoteTimer -= Time.deltaTime;
+
+        _jumpBufferTimer -= Time.deltaTime;
+    }
+
+    // A jump happens when BOTH are true: "pressed recently" (buffer) and "allowed to jump" (coyote).
+    // This single check covers normal jumps, ledge forgiveness and early presses before landing.
+    private void TryConsumeBufferedJump()
+    {
+        if (_jumpBufferTimer > 0f && _coyoteTimer > 0f)
+        {
+            _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, _jumpForce);
+            _jumpBufferTimer = 0f;   // use the press only once
+            _coyoteTimer = 0f;       // no second jump from the same grace window
+        }
     }
 
     // Using FixedUpdate for physics-based movement to ensure consistent behavior regardless of frame rate
@@ -51,10 +86,8 @@ public class PlayerController : Entity
 
     public void OnJump(InputValue value)
     {
-        if (value.isPressed && _isGrounded)
-        {
-            _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, _jumpForce);
-        }
+        if (value.isPressed)
+            _jumpBufferTimer = _jumpBufferTime;   // remember the press; Update decides if/when to jump
     }
 
     private void Move()
