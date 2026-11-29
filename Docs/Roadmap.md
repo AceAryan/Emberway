@@ -4,8 +4,8 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 
 | Phase | Focus | Key deliverables | Status |
 |---|---|---|---|
-| 0 | Foundation | Bug fixes, single death flow, event bus hardening, assembly definitions, EditMode tests, documentation | 🔨 |
-| 1 | Movement feel | Coyote time, jump buffering, variable jump height, dash, Cinemachine camera | ⬜ |
+| 0 | Foundation | Bug fixes, single death flow, event bus hardening, assembly definitions, EditMode tests, documentation | ✅ |
+| 1 | Movement feel | Coyote time, jump buffering, variable jump height, dash, Cinemachine camera | ✅ |
 | 2 | Combat core | Attack combo, hurt state with knockback and i-frames, enemy contact damage, health UI | ⬜ |
 | 3 | Deflect & posture | Parry window, posture/stagger meter, perfect-parry rewards, hit-stop | ⬜ |
 | 4 | Enemy AI & companion | Enemy FSM framework, telegraphed attacks, hunter archetypes, dragon companion follow AI | ⬜ |
@@ -23,7 +23,15 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] `EventBus` snapshot iteration, per-handler exception isolation, clear on play-mode start
 - [x] `Emberway` runtime assembly and `Emberway.Tests.EditMode` test assembly; `HealthComponent` tests
 - [x] Attack hitbox placed on the facing side
-- [ ] Patrol enemy direction derived from position (no jitter); physics in `FixedUpdate`
-- [ ] Attack cooldown / overlapping attack coroutines
-- [ ] `PlayerState.Jumping` reachable
-- [ ] Remove per-frame logging
+- [x] Patrol enemy direction derived from position (no jitter); physics in `FixedUpdate`
+- [x] Attack cooldown prevents overlapping attack coroutines
+- [x] `PlayerState.Jumping` reachable; one transition per frame
+- [x] Remove per-frame logging
+
+## Phase 1 — Movement feel
+
+- [x] Coyote time and jump buffering
+- [x] Variable jump height, fall gravity multiplier, max fall speed
+- [x] Dash (cooldown, one air dash per airtime) and `Dashing` player state
+- [x] Cinemachine follow camera via editor setup tool
+- [ ] Dash animation / VFX (deferred to Phase 8 presentation)

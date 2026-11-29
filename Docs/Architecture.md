@@ -47,6 +47,7 @@ flowchart LR
 |---|---|---|
 | `Emberway` | `Assets/_Project/Scripts` | `Unity.InputSystem` |
 | `Emberway.Tests.EditMode` | `Assets/_Project/Tests/EditMode` | `Emberway`, Unity Test Runner, NUnit |
+| `Emberway.Editor` (Editor only) | `Assets/_Project/Editor` | `Emberway`, `Unity.Cinemachine` |
 
 New runtime folders under `Scripts/` are included automatically. Code using a new package (e.g. Cinemachine) requires adding that package's assembly to `Emberway.asmdef`.
 

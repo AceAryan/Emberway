@@ -1,6 +1,15 @@
 # Changelog
 
-## Phase 0 — Foundation (in progress)
+## Phase 1 — Movement feel
+
+### Added
+- Coyote time (0.1 s) and jump buffering (0.12 s).
+- Variable jump height (release cut ×0.5, also applied to quick taps and released buffered jumps), fall gravity multiplier (×1.6) and max fall speed (20).
+- Dash: Left Shift / gamepad right shoulder, speed 18, duration 0.15 s, cooldown 0.4 s, one air dash per airtime. New `Dash` input action; `Jump` action reports releases.
+- `PlayerState.Dashing`.
+- Cinemachine 3.1.4 and the **Emberway → Setup → Player Camera (Cinemachine)** editor tool (`Emberway.Editor` assembly).
+
+## Phase 0 — Foundation
 
 ### Changed
 - `HealthComponent` exposes a `Died` event and `ResetHealth()`. It no longer checks the `Player` tag or publishes global events. Negative damage and heal amounts are ignored.
@@ -12,6 +21,10 @@
 
 ### Fixed
 - Attack hitbox spawned behind the player when facing left (local position was flipped on top of the parent's scale flip).
+- `PatrolEnemy` jittered in place after a chase (direction toggled every frame while out of range). Direction is now derived from the side of the spawn point. Enemy velocity moved to `FixedUpdate` (`Enemy.FixedUpdateBehavior`), and the enemy faces its movement direction.
+- Rapid attacks cut each other short (overlapping coroutines). Added `_attackCooldown` (≥ attack duration).
+- `PlayerState.Jumping` was unreachable. State checks now make at most one transition per frame.
+- Removed per-frame `IsGrounded` logging. The ground-check gizmo reflects the state instead.
 
 ### Added
 - `Tools/ArtGen` Python pixel-art pipeline.
