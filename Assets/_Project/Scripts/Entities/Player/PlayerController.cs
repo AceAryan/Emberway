@@ -105,9 +105,8 @@ public class PlayerController : Entity
     {
         _attackHitbox.SetActive(true);
         // flip hitbox direction based on player facing
-        // TODO (you): Phase 0 Task 1 - the hitbox ends up BEHIND the player when facing left (see Obsidian note).
         float direction = transform.localScale.x;
-        _attackHitbox.transform.localPosition = new Vector3(0.5f * direction, 0, 0);
+        _attackHitbox.transform.localPosition = new Vector3(0.5f, 0, 0);
     }
 
     public void DisableHitbox()
