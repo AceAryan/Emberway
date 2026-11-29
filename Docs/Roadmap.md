@@ -22,7 +22,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] `GameManager` reacts to `PlayerDiedEvent` instead of re-publishing it; Boot no longer transitions re-entrantly
 - [x] `EventBus` snapshot iteration, per-handler exception isolation, clear on play-mode start
 - [x] `Emberway` runtime assembly and `Emberway.Tests.EditMode` test assembly; `HealthComponent` tests
-- [ ] Attack hitbox placed on the facing side
+- [x] Attack hitbox placed on the facing side
 - [ ] Patrol enemy direction derived from position (no jitter); physics in `FixedUpdate`
 - [ ] Attack cooldown / overlapping attack coroutines
 - [ ] `PlayerState.Jumping` reachable

@@ -10,6 +10,9 @@
 - `PlayerStateMachine` no longer publishes `PlayerDiedEvent`.
 - `EventBus.Publish` iterates a snapshot and isolates handler exceptions. All buses are cleared at play-mode start (`EventBusRegistry`).
 
+### Fixed
+- Attack hitbox spawned behind the player when facing left (local position was flipped on top of the parent's scale flip).
+
 ### Added
 - `Tools/ArtGen` Python pixel-art pipeline.
 - Heroine **Mira** sprite sheets (idle, run, jump, attack), replacing the placeholder Kai.
