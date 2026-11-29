@@ -6,6 +6,7 @@ public enum PlayerState
     Running,
     Jumping,
     Falling,
+    Dashing,
     Hurt,
     Dead
 }
@@ -32,6 +33,14 @@ public class PlayerStateMachine : MonoBehaviour
 
     private void UpdateState()
     {
+        // A dash can start from any grounded/airborne state, so check it before the switch.
+        if (_controller.IsDashing && _currentState != PlayerState.Dashing
+            && _currentState != PlayerState.Hurt && _currentState != PlayerState.Dead)
+        {
+            TransitionTo(PlayerState.Dashing);
+            return;
+        }
+
         switch (_currentState)
         {
             // At most ONE transition per frame (else-if), checked in priority order:
@@ -60,6 +69,16 @@ public class PlayerStateMachine : MonoBehaviour
                 else if (_controller.IsGrounded && !_controller.IsJumping)
                     // landed on a ledge while still rising (never started falling)
                     TransitionTo(_controller.IsMoving ? PlayerState.Running : PlayerState.Idle);
+                break;
+
+            case PlayerState.Dashing:
+                if (!_controller.IsDashing)
+                {
+                    if (!_controller.IsGrounded)
+                        TransitionTo(PlayerState.Falling);
+                    else
+                        TransitionTo(_controller.IsMoving ? PlayerState.Running : PlayerState.Idle);
+                }
                 break;
 
             case PlayerState.Falling:
