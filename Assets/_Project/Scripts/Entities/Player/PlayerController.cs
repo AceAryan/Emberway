@@ -39,6 +39,7 @@ public class PlayerController : Entity
     private float _nextAttackTime;
     private float _coyoteTimer;       // > 0 while a ledge-jump is still allowed
     private float _jumpBufferTimer;   // > 0 while a recent jump press is waiting to be used
+    private bool _jumpHeld;           // is the jump button currently down?
     private float _baseGravityScale;
     private bool _isDashing;
     private float _dashTimer;          // time left in the current dash
@@ -88,7 +89,10 @@ public class PlayerController : Entity
     {
         if (_jumpBufferTimer > 0f && _coyoteTimer > 0f)
         {
-            _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, _jumpForce);
+            // If the button was already released (quick tap, or a buffered press let go before landing),
+            // the release event came before the jump existed, so apply the short-hop cut right away.
+            float jumpVelocity = _jumpHeld ? _jumpForce : _jumpForce * _jumpCutMultiplier;
+            _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, jumpVelocity);
             _jumpBufferTimer = 0f;   // use the press only once
             _coyoteTimer = 0f;       // no second jump from the same grace window
         }
@@ -150,6 +154,7 @@ public class PlayerController : Entity
 
     public void OnJump(InputValue value)
     {
+        _jumpHeld = value.isPressed;
         if (value.isPressed)
         {
             _jumpBufferTimer = _jumpBufferTime;   // remember the press; Update decides if/when to jump
