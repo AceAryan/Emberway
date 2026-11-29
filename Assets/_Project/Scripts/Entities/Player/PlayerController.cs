@@ -52,7 +52,9 @@ public class PlayerController : Entity
     private void UpdateJumpTimers()
     {
         // Coyote: refilled every frame we stand on ground, drains once we leave it.
-        if (_isGrounded)
+        // "&& !IsJumping": right after takeoff the ground check can still touch the ground for a
+        // frame or two; refilling then would allow a second jump mid-air.
+        if (_isGrounded && !IsJumping)
             _coyoteTimer = _coyoteTime;
         else
             _coyoteTimer -= Time.deltaTime;
