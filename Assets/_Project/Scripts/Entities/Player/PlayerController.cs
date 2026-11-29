@@ -15,6 +15,11 @@ public class PlayerController : Entity
     [SerializeField] private float _coyoteTime = 0.1f;
     [Tooltip("A jump pressed this long BEFORE landing is remembered and performed on landing.")]
     [SerializeField] private float _jumpBufferTime = 0.12f;
+    [Tooltip("Releasing Jump while rising multiplies upward speed by this (short hop vs full jump).")]
+    [Range(0f, 1f)] [SerializeField] private float _jumpCutMultiplier = 0.5f;
+    [Tooltip("Gravity is multiplied by this while falling, for a snappier arc.")]
+    [SerializeField] private float _fallGravityMultiplier = 1.6f;
+    [SerializeField] private float _maxFallSpeed = 20f;
 
     [Header("Attack")]
     [SerializeField] private GameObject _attackHitbox;
@@ -29,6 +34,7 @@ public class PlayerController : Entity
     private float _nextAttackTime;
     private float _coyoteTimer;       // > 0 while a ledge-jump is still allowed
     private float _jumpBufferTimer;   // > 0 while a recent jump press is waiting to be used
+    private float _baseGravityScale;
     public bool IsGrounded => _isGrounded;
     public bool IsMoving => Mathf.Abs(_moveInput.x) > 0.1f;
     public bool IsFalling => _rb.linearVelocity.y < -0.1f;
@@ -39,6 +45,7 @@ public class PlayerController : Entity
         base.Awake(); // Call Entity's Awake to initialize HealthComponent
         _rb = GetComponent<Rigidbody2D>();
         _animator = GetComponent<Animator>();
+        _baseGravityScale = _rb.gravityScale;
     }
 
     private void Update()
@@ -78,6 +85,15 @@ public class PlayerController : Entity
     private void FixedUpdate()
     {
         Move();
+        ApplyJumpGravity();
+    }
+
+    // Heavier gravity on the way down + a terminal velocity.
+    private void ApplyJumpGravity()
+    {
+        _rb.gravityScale = IsFalling ? _baseGravityScale * _fallGravityMultiplier : _baseGravityScale;
+        if (_rb.linearVelocity.y < -_maxFallSpeed)
+            _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, -_maxFallSpeed);
     }
 
     // Called automatically by Unity's Input System
@@ -89,7 +105,15 @@ public class PlayerController : Entity
     public void OnJump(InputValue value)
     {
         if (value.isPressed)
+        {
             _jumpBufferTimer = _jumpBufferTime;   // remember the press; Update decides if/when to jump
+        }
+        else if (IsJumping)
+        {
+            // Released while still rising: cut the jump short (variable jump height).
+            // Requires the Jump action's "Press And Release" interaction, otherwise releases never arrive.
+            _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, _rb.linearVelocity.y * _jumpCutMultiplier);
+        }
     }
 
     private void Move()
