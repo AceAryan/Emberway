@@ -21,8 +21,17 @@ public abstract class Enemy : Entity
         UpdateBehavior();
     }
 
-    // Each enemy type implements its own behavior
+    // Physics step: subclasses apply velocity/forces here, never in Update.
+    protected virtual void FixedUpdate()
+    {
+        if (IsDead) return;
+        FixedUpdateBehavior();
+    }
+
+    // Each enemy type implements its own behavior.
+    // UpdateBehavior: decisions (every frame). FixedUpdateBehavior: movement (every physics step).
     protected abstract void UpdateBehavior();
+    protected virtual void FixedUpdateBehavior() { }
 
     protected bool IsPlayerInRange()
     {
@@ -37,7 +46,7 @@ public abstract class Enemy : Entity
         Destroy(gameObject);
     }
 
-    private void OnDrawGizmosSelected()
+    protected virtual void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position, _detectionRange);
