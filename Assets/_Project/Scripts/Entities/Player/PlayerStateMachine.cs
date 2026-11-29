@@ -34,24 +34,32 @@ public class PlayerStateMachine : MonoBehaviour
     {
         switch (_currentState)
         {
-            // TODO (you): Phase 0 Task 4 - nothing ever enters Jumping. Add the transition in Idle and Running.
+            // At most ONE transition per frame (else-if), checked in priority order:
+            // airborne states first, then ground states.
             case PlayerState.Idle:
-                if (_controller.IsMoving)
-                    TransitionTo(PlayerState.Running);
-                if (_controller.IsFalling)
+                if (_controller.IsJumping)
+                    TransitionTo(PlayerState.Jumping);
+                else if (_controller.IsFalling)
                     TransitionTo(PlayerState.Falling);
+                else if (_controller.IsMoving)
+                    TransitionTo(PlayerState.Running);
                 break;
 
             case PlayerState.Running:
-                if (!_controller.IsMoving)
-                    TransitionTo(PlayerState.Idle);
-                if (_controller.IsFalling)
+                if (_controller.IsJumping)
+                    TransitionTo(PlayerState.Jumping);
+                else if (_controller.IsFalling)
                     TransitionTo(PlayerState.Falling);
+                else if (!_controller.IsMoving)
+                    TransitionTo(PlayerState.Idle);
                 break;
 
             case PlayerState.Jumping:
                 if (_controller.IsFalling)
                     TransitionTo(PlayerState.Falling);
+                else if (_controller.IsGrounded && !_controller.IsJumping)
+                    // landed on a ledge while still rising (never started falling)
+                    TransitionTo(_controller.IsMoving ? PlayerState.Running : PlayerState.Idle);
                 break;
 
             case PlayerState.Falling:
