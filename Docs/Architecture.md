@@ -52,6 +52,15 @@ flowchart LR
 
 New runtime folders under `Scripts/` are included automatically. Code using a new package (e.g. Cinemachine) requires adding that package's assembly to `Emberway.asmdef`.
 
+## Editor tools
+
+| Menu | Script | Purpose |
+|---|---|---|
+| Emberway → Setup → Player Camera (Cinemachine) | `Editor/CameraSetupTool.cs` | Cinemachine brain + follow camera (+ confiner if `CameraBounds` exists). See [Camera](Systems/Camera.md) |
+| Emberway → Setup → Build Test Course | `Editor/TestCourseBuilder.cs` | Builds the `TestCourse` verification level (coyote gap, variable-jump steps, dash gap, enemies, tower), with camera bounds. Reruns camera setup and saves the scene. Rerunnable and undoable |
+
+Scene content is created through editor tools using the Unity API rather than by editing scene YAML by hand.
+
 ## Conventions
 
 - Private serialized fields: `[SerializeField] private T _camelCase`.
