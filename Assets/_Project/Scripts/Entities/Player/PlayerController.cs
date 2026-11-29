@@ -104,8 +104,6 @@ public class PlayerController : Entity
     public void EnableHitbox()
     {
         _attackHitbox.SetActive(true);
-        // flip hitbox direction based on player facing
-        float direction = transform.localScale.x;
         _attackHitbox.transform.localPosition = new Vector3(0.5f, 0, 0);
     }
 
