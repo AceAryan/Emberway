@@ -73,16 +73,14 @@ public class PlayerController : Entity
     private void CheckGround()
     {
         _isGrounded = Physics2D.OverlapCircle(_groundCheck.position, 0.1f, _groundLayer);
-        // TODO (you): Phase 0 Task 5 - this logs 50-200 times per second. Remove it.
-        Debug.Log($"IsGrounded: {_isGrounded}");
     }
 
-    // debugging aid to visualize the ground check area in the editor
+    // Debugging aid: ground check circle, green when grounded, red in the air (no per-frame logging needed).
     private void OnDrawGizmosSelected()
     {
         if (_groundCheck != null)
         {
-            Gizmos.color = Color.green;
+            Gizmos.color = _isGrounded ? Color.green : Color.red;
             Gizmos.DrawWireSphere(_groundCheck.position, 0.1f);
         }
     }
