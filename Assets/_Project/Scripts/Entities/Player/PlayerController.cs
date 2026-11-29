@@ -11,11 +11,14 @@ public class PlayerController : Entity
     [SerializeField] private LayerMask _groundLayer;
     [SerializeField] private GameObject _attackHitbox;
     [SerializeField] private float _attackDuration = 0.3f;
+    [Tooltip("Minimum time between attacks. Kept >= Attack Duration so swings never overlap.")]
+    [SerializeField] private float _attackCooldown = 0.4f;
 
     private Rigidbody2D _rb;
     private Vector2 _moveInput;
     private bool _isGrounded;
     private Animator _animator;
+    private float _nextAttackTime;
     public bool IsGrounded => _isGrounded;
     public bool IsMoving => Mathf.Abs(_moveInput.x) > 0.1f;
     public bool IsFalling => _rb.linearVelocity.y < -0.1f;
@@ -86,13 +89,22 @@ public class PlayerController : Entity
 
     public void OnAttack(InputValue value)
     {
-        // TODO (you): Phase 0 Task 3 - spamming attack starts overlapping coroutines (see Obsidian note).
-        if (value.isPressed)
-        {
-            Debug.Log("Attack pressed");
-            _animator.SetTrigger("Attack");
-            StartCoroutine(AttackRoutine());
-        }
+        if (!value.isPressed) return;
+
+        // Cooldown: ignore presses until the previous swing has fully finished.
+        // Without it, a second coroutine would start while the first is running, and the first
+        // one's DisableHitbox() would cut the second swing short.
+        if (Time.time < _nextAttackTime) return;
+        _nextAttackTime = Time.time + _attackCooldown;
+
+        _animator.SetTrigger("Attack");
+        StartCoroutine(AttackRoutine());
+    }
+
+    // Runs in the Editor whenever a value changes in the Inspector.
+    private void OnValidate()
+    {
+        _attackCooldown = Mathf.Max(_attackCooldown, _attackDuration);
     }
 
     private IEnumerator AttackRoutine()
