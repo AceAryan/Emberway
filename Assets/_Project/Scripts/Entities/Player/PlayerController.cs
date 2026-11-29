@@ -21,6 +21,11 @@ public class PlayerController : Entity
     [SerializeField] private float _fallGravityMultiplier = 1.6f;
     [SerializeField] private float _maxFallSpeed = 20f;
 
+    [Header("Dash")]
+    [SerializeField] private float _dashSpeed = 18f;
+    [SerializeField] private float _dashDuration = 0.15f;
+    [SerializeField] private float _dashCooldown = 0.4f;
+
     [Header("Attack")]
     [SerializeField] private GameObject _attackHitbox;
     [SerializeField] private float _attackDuration = 0.3f;
@@ -35,10 +40,16 @@ public class PlayerController : Entity
     private float _coyoteTimer;       // > 0 while a ledge-jump is still allowed
     private float _jumpBufferTimer;   // > 0 while a recent jump press is waiting to be used
     private float _baseGravityScale;
+    private bool _isDashing;
+    private float _dashTimer;          // time left in the current dash
+    private float _dashCooldownTimer;  // time until the next dash is allowed
+    private bool _canAirDash = true;   // one dash per airtime, refilled on landing
+    private float _dashDirection;
     public bool IsGrounded => _isGrounded;
     public bool IsMoving => Mathf.Abs(_moveInput.x) > 0.1f;
     public bool IsFalling => _rb.linearVelocity.y < -0.1f;
     public bool IsJumping => _rb.linearVelocity.y > 0.1f;
+    public bool IsDashing => _isDashing;
 
     protected override void Awake()
     {
@@ -52,7 +63,9 @@ public class PlayerController : Entity
     {
         CheckGround();
         UpdateJumpTimers();
-        TryConsumeBufferedJump();
+        UpdateDashTimers();
+        if (!_isDashing)
+            TryConsumeBufferedJump();   // a buffered jump fires as soon as the dash ends
         _animator.SetBool("IsGrounded", _isGrounded);
     }
 
@@ -84,8 +97,41 @@ public class PlayerController : Entity
     // Using FixedUpdate for physics-based movement to ensure consistent behavior regardless of frame rate
     private void FixedUpdate()
     {
+        if (_isDashing)
+        {
+            // Dash owns the velocity: straight line, no gravity.
+            _rb.gravityScale = 0f;
+            _rb.linearVelocity = new Vector2(_dashDirection * _dashSpeed, 0f);
+            return;
+        }
         Move();
         ApplyJumpGravity();
+    }
+
+    public void OnDash(InputValue value)
+    {
+        if (!value.isPressed || _isDashing || _dashCooldownTimer > 0f) return;
+        if (!_isGrounded && !_canAirDash) return;
+
+        // Dash where the stick points; if neutral, where we're facing.
+        _dashDirection = Mathf.Abs(_moveInput.x) > 0.1f ? Mathf.Sign(_moveInput.x) : Mathf.Sign(transform.localScale.x);
+        _isDashing = true;
+        _dashTimer = _dashDuration;
+        _dashCooldownTimer = _dashCooldown;
+        if (!_isGrounded) _canAirDash = false;
+    }
+
+    private void UpdateDashTimers()
+    {
+        if (_isGrounded) _canAirDash = true;
+        _dashCooldownTimer -= Time.deltaTime;
+
+        if (_isDashing)
+        {
+            _dashTimer -= Time.deltaTime;
+            if (_dashTimer <= 0f)
+                _isDashing = false;   // FixedUpdate resumes normal movement + gravity next step
+        }
     }
 
     // Heavier gravity on the way down + a terminal velocity.
