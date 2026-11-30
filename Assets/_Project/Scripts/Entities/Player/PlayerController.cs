@@ -37,17 +37,30 @@ public class PlayerController : Entity
     [SerializeField] private float _respawnDelay = 1.2f;
     [SerializeField] private float _respawnInvulnerability = 1.5f;
 
-    [Header("Attack")]
+    [Header("Attack Combo")]
     [SerializeField] private GameObject _attackHitbox;
-    [SerializeField] private float _attackDuration = 0.3f;
-    [Tooltip("Minimum time between attacks. Kept >= Attack Duration so swings never overlap.")]
-    [SerializeField] private float _attackCooldown = 0.4f;
+    [Tooltip("Hits of the combo in order. Each needs a matching Animator trigger and clip.")]
+    [SerializeField] private AttackStep[] _combo =
+    {
+        new AttackStep { AnimatorTrigger = "Attack",  Damage = 1, Startup = 0.0625f, Active = 0.125f, Recovery = 0.0625f, Knockback = 2f },
+        new AttackStep { AnimatorTrigger = "Attack2", Damage = 1, Startup = 0.0625f, Active = 0.125f, Recovery = 0.0625f, Knockback = 2f },
+        new AttackStep { AnimatorTrigger = "Attack3", Damage = 2, Startup = 0.125f,  Active = 0.125f, Recovery = 0.125f,  Knockback = 9f },
+    };
+    [Tooltip("After a hit ends, pressing attack within this window continues the combo.")]
+    [SerializeField] private float _comboGraceTime = 0.25f;
+    [Tooltip("Pause after the finisher before a new combo can start.")]
+    [SerializeField] private float _finisherCooldown = 0.35f;
 
     private Rigidbody2D _rb;
     private Vector2 _moveInput;
     private bool _isGrounded;
     private Animator _animator;
-    private float _nextAttackTime;
+    private AttackHitbox _hitbox;
+    private bool _isAttacking;
+    private bool _attackQueued;        // attack pressed during a hit: continue the combo when it ends
+    private int _comboIndex = -1;      // index of the last finished hit (-1 = no combo running)
+    private float _lastStepEndTime;
+    private float _nextAttackTime;     // finisher cooldown
     private float _coyoteTimer;       // > 0 while a ledge-jump is still allowed
     private float _jumpBufferTimer;   // > 0 while a recent jump press is waiting to be used
     private bool _jumpHeld;           // is the jump button currently down?
@@ -68,6 +81,7 @@ public class PlayerController : Entity
     public bool IsFalling => _rb.linearVelocity.y < -0.1f;
     public bool IsJumping => _rb.linearVelocity.y > 0.1f;
     public bool IsDashing => _isDashing;
+    public bool IsAttacking => _isAttacking;
     public bool IsHurt => _hurtTimer > 0f;
     public bool IsRespawning => _isRespawning;
     // Dash = dodge: dashing, the post-hit window and respawning all ignore damage.
@@ -81,6 +95,7 @@ public class PlayerController : Entity
         _animator = GetComponent<Animator>();
         _baseGravityScale = _rb.gravityScale;
         _sprite = GetComponent<SpriteRenderer>();
+        if (_attackHitbox != null) _hitbox = _attackHitbox.GetComponent<AttackHitbox>();
         _spawnPoint = transform.position;
         if (_health != null) _health.HealthChanged += PublishHealth;
     }
@@ -247,33 +262,64 @@ public class PlayerController : Entity
 
     public void OnAttack(InputValue value)
     {
-        if (!value.isPressed || !CanAct) return;
+        if (!value.isPressed || !CanAct || _combo.Length == 0) return;
 
-        // Cooldown: ignore presses until the previous swing has fully finished.
-        // Without it, a second coroutine would start while the first is running, and the first
-        // one's DisableHitbox() would cut the second swing short.
-        if (Time.time < _nextAttackTime) return;
-        _nextAttackTime = Time.time + _attackCooldown;
+        // Pressed during a hit: buffer it. The running hit starts the next one when it ends.
+        // (Hits never overlap, so one hit's DisableHitbox() can't cut another short.)
+        if (_isAttacking)
+        {
+            _attackQueued = true;
+            return;
+        }
+        if (Time.time < _nextAttackTime) return;   // finisher cooldown
 
-        _animator.SetTrigger("Attack");
-        _attackRoutine = StartCoroutine(AttackRoutine());
+        // Pressed shortly after a hit ended: continue the combo. Otherwise start from hit 1.
+        bool continues = _comboIndex >= 0 && _comboIndex < _combo.Length - 1
+                         && Time.time - _lastStepEndTime <= _comboGraceTime;
+        StartAttack(continues ? _comboIndex + 1 : 0);
     }
 
-    // Runs in the Editor whenever a value changes in the Inspector.
-    private void OnValidate()
+    private void StartAttack(int index)
     {
-        _attackCooldown = Mathf.Max(_attackCooldown, _attackDuration);
+        _attackRoutine = StartCoroutine(AttackRoutine(index));
     }
 
-    private IEnumerator AttackRoutine()
+    // One combo hit: startup (wind-up) -> active (hitbox on) -> recovery.
+    private IEnumerator AttackRoutine(int index)
     {
-        EnableHitbox();
-        yield return new WaitForSeconds(_attackDuration);
+        AttackStep step = _combo[index];
+        _isAttacking = true;
+        _attackQueued = false;
+        _animator.SetTrigger(step.AnimatorTrigger);
+
+        yield return new WaitForSeconds(step.Startup);
+        EnableHitbox(step);
+        yield return new WaitForSeconds(step.Active);
         DisableHitbox();
+        yield return new WaitForSeconds(step.Recovery);
+
+        _isAttacking = false;
+        _attackRoutine = null;
+        _comboIndex = index;
+        _lastStepEndTime = Time.time;
+
+        bool wasFinisher = index == _combo.Length - 1;
+        if (wasFinisher)
+        {
+            _comboIndex = -1;
+            _nextAttackTime = Time.time + _finisherCooldown;
+        }
+        else if (_attackQueued && CanAct)
+        {
+            StartAttack(index + 1);   // buffered press: chain straight into the next hit
+        }
     }
-    public void EnableHitbox()
+
+    private void EnableHitbox(AttackStep step)
     {
+        if (_hitbox != null) _hitbox.Configure(step.Damage, step.Knockback);
         _attackHitbox.SetActive(true);
+        // Always "in front" in local space; the parent's localScale.x flip mirrors it when facing left.
         _attackHitbox.transform.localPosition = new Vector3(0.5f, 0, 0);
     }
 
@@ -286,6 +332,9 @@ public class PlayerController : Entity
     {
         if (_attackRoutine != null) StopCoroutine(_attackRoutine);
         _attackRoutine = null;
+        _isAttacking = false;
+        _attackQueued = false;
+        _comboIndex = -1;
         DisableHitbox();
     }
 
