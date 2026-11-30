@@ -75,6 +75,51 @@ public class HealthComponentTests
     }
 
     [Test]
+    public void TakeDamage_ReturnsWhetherApplied()
+    {
+        Assert.IsTrue(_health.TakeDamage(1));
+        Assert.IsFalse(_health.TakeDamage(0));
+        _health.TakeDamage(999);
+        Assert.IsFalse(_health.TakeDamage(1), "dead targets take no damage");
+    }
+
+    [Test]
+    public void HealthChanged_ReportsCurrentAndMax()
+    {
+        int lastCurrent = -1, lastMax = -1, calls = 0;
+        _health.HealthChanged += (current, max) => { lastCurrent = current; lastMax = max; calls++; };
+
+        _health.TakeDamage(1);
+        Assert.AreEqual((_health.MaxHealth - 1, _health.MaxHealth), (lastCurrent, lastMax));
+
+        _health.Heal(1);
+        Assert.AreEqual(_health.MaxHealth, lastCurrent);
+
+        _health.TakeDamage(0);    // ignored: no event
+        Assert.AreEqual(2, calls);
+    }
+
+    [Test]
+    public void ResetHealth_RaisesHealthChanged()
+    {
+        _health.TakeDamage(2);
+        int lastCurrent = -1;
+        _health.HealthChanged += (current, _) => lastCurrent = current;
+
+        _health.ResetHealth();
+
+        Assert.AreEqual(_health.MaxHealth, lastCurrent);
+    }
+
+    [Test]
+    public void DamageInfo_DirectionTo_PointsAwayFromSource()
+    {
+        var hit = new DamageInfo(1, new Vector2(5f, 0f), 6f);
+        Assert.AreEqual(1f, hit.DirectionTo(new Vector2(7f, 0f)));
+        Assert.AreEqual(-1f, hit.DirectionTo(new Vector2(2f, 0f)));
+    }
+
+    [Test]
     public void Heal_ClampsAtMax()
     {
         _health.TakeDamage(1);

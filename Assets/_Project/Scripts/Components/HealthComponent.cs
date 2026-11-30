@@ -2,8 +2,8 @@ using System;
 using UnityEngine;
 
 // Reusable health component that can be attached to any entity (player, enemies, destructible objects).
-// It only tracks numbers and announces death through the Died event; it does not decide WHAT happens on death.
-// The owner (e.g. Entity) subscribes to Died and reacts (destroy itself, trigger game over, play VFX, ...).
+// It only tracks numbers and announces changes through events; it does not decide WHAT happens.
+// The owner (e.g. Entity) subscribes and reacts (destroy itself, trigger game over, update UI, ...).
 public class HealthComponent : MonoBehaviour
 {
     [SerializeField] private int _maxHealth = 3;
@@ -16,6 +16,9 @@ public class HealthComponent : MonoBehaviour
     // Raised exactly once, on the hit that brings health to 0.
     public event Action Died;
 
+    // Raised whenever health changes (damage, heal, reset): (current, max). Used by UI.
+    public event Action<int, int> HealthChanged;
+
     private void Awake()
     {
         ResetHealth();
@@ -25,22 +28,27 @@ public class HealthComponent : MonoBehaviour
     public void ResetHealth()
     {
         _currentHealth = _maxHealth;
+        HealthChanged?.Invoke(_currentHealth, _maxHealth);
     }
 
-    public void TakeDamage(int amount)
+    // Returns true if the damage was actually applied (false when already dead or amount <= 0).
+    public bool TakeDamage(int amount)
     {
-        if (IsDead || amount <= 0) return;
+        if (IsDead || amount <= 0) return false;
 
         _currentHealth = Mathf.Max(0, _currentHealth - amount);
         Debug.Log($"{gameObject.name} took {amount} damage. HP: {_currentHealth}/{_maxHealth}");
+        HealthChanged?.Invoke(_currentHealth, _maxHealth);
 
         if (IsDead)
             Died?.Invoke();
+        return true;
     }
 
     public void Heal(int amount)
     {
         if (IsDead || amount <= 0) return;
         _currentHealth = Mathf.Min(_maxHealth, _currentHealth + amount);
+        HealthChanged?.Invoke(_currentHealth, _maxHealth);
     }
 }

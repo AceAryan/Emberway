@@ -24,10 +24,15 @@ public abstract class Entity : MonoBehaviour
             _health.Died -= Die;
     }
 
-    public virtual void TakeDamage(int amount)
+    // Main damage entry point. Subclasses override to react (knockback, flash, i-frames).
+    // Returns true if the damage was applied.
+    public virtual bool TakeDamage(DamageInfo info)
     {
-        _health?.TakeDamage(amount);
+        return _health != null && _health.TakeDamage(info.Amount);
     }
+
+    // Convenience overload: damage with no source/knockback information.
+    public bool TakeDamage(int amount) => TakeDamage(new DamageInfo(amount, transform.position));
 
     public virtual void Die()
     {
