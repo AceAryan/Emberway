@@ -33,6 +33,18 @@ public class PlayerStateMachine : MonoBehaviour
 
     private void UpdateState()
     {
+        // "Any State" transitions, highest priority first: Dead > Hurt > Dashing.
+        if ((_controller.IsDead || _controller.IsRespawning) && _currentState != PlayerState.Dead)
+        {
+            TransitionTo(PlayerState.Dead);
+            return;
+        }
+        if (_controller.IsHurt && _currentState != PlayerState.Hurt && _currentState != PlayerState.Dead)
+        {
+            TransitionTo(PlayerState.Hurt);
+            return;
+        }
+
         // A dash can start from any grounded/airborne state, so check it before the switch.
         if (_controller.IsDashing && _currentState != PlayerState.Dashing
             && _currentState != PlayerState.Hurt && _currentState != PlayerState.Dead)
@@ -87,11 +99,15 @@ public class PlayerStateMachine : MonoBehaviour
                 break;
 
             case PlayerState.Hurt:
-                // will handle later when we add health
+                if (!_controller.IsHurt)
+                    TransitionTo(_controller.IsGrounded ? (_controller.IsMoving ? PlayerState.Running : PlayerState.Idle)
+                                                        : PlayerState.Falling);
                 break;
 
             case PlayerState.Dead:
-                // nothing allowed in dead state
+                // Leaves only when the respawn has finished.
+                if (!_controller.IsDead && !_controller.IsRespawning)
+                    TransitionTo(PlayerState.Idle);
                 break;
         }
     }

@@ -32,11 +32,13 @@ public class GameManager : MonoBehaviour
     private void OnEnable()
     {
         EventBus<PlayerDiedEvent>.Subscribe(HandlePlayerDied);
+        EventBus<PlayerRespawnedEvent>.Subscribe(HandlePlayerRespawned);
     }
 
     private void OnDisable()
     {
         EventBus<PlayerDiedEvent>.Unsubscribe(HandlePlayerDied);
+        EventBus<PlayerRespawnedEvent>.Unsubscribe(HandlePlayerRespawned);
     }
 
     private void Start()
@@ -64,6 +66,11 @@ public class GameManager : MonoBehaviour
     private void HandlePlayerDied(PlayerDiedEvent evt)
     {
         TransitionTo(GameState.GameOver);
+    }
+
+    private void HandlePlayerRespawned(PlayerRespawnedEvent evt)
+    {
+        TransitionTo(GameState.Playing);
     }
 
     private void OnEnter(GameState state)
