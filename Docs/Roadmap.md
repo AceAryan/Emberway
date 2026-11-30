@@ -6,7 +6,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 |---|---|---|---|
 | 0 | Foundation | Bug fixes, single death flow, event bus hardening, assembly definitions, EditMode tests, documentation | ✅ |
 | 1 | Movement feel | Coyote time, jump buffering, variable jump height, dash, Cinemachine camera | ✅ |
-| 2 | Combat core | Attack combo, hurt state with knockback and i-frames, enemy contact damage, health UI | ⬜ |
+| 2 | Combat core | Attack combo, hurt state with knockback and i-frames, enemy contact damage, health UI | ✅ |
 | 3 | Deflect & posture | Parry window, posture/stagger meter, perfect-parry rewards, hit-stop | ⬜ |
 | 4 | Enemy AI & companion | Enemy FSM framework, telegraphed attacks, hunter archetypes, dragon companion follow AI | ⬜ |
 | 5 | World | Tilemap rooms, room transitions, save points, save/load, death & respawn | ⬜ |
@@ -35,3 +35,13 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Dash (cooldown, one air dash per airtime) and `Dashing` player state
 - [x] Cinemachine follow camera via editor setup tool
 - [ ] Dash animation / VFX (deferred to Phase 8 presentation)
+
+## Phase 2 — Combat core
+
+- [x] `DamageInfo` (amount, source, knockback); `HealthChanged` event
+- [x] 3-hit combo (palm, rising palm, spinning-kick finisher) with input buffer, grace window and finisher cooldown
+- [x] Player hurt: knockback, stun, blinking invulnerability; dash invulnerability
+- [x] Enemy contact damage with player pass-through; enemy hit flash and knockback stun
+- [x] Respawn at start on death (interim until checkpoints in Phase 5)
+- [x] Heart HUD (5 hearts); health bar to be reconsidered with upgrades in Phase 6
+- [x] Combo/hurt animations and HUD via setup tool

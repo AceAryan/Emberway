@@ -34,6 +34,8 @@ Subscribers **must** unsubscribe in `OnDisable` / `OnDestroy`. Handlers are held
 | Event | Payload | Publisher | Subscribers |
 |---|---|---|---|
 | `PlayerDiedEvent` | — | `PlayerController.Die()` | `GameManager` |
+| `PlayerRespawnedEvent` | — | `PlayerController.RespawnRoutine` | `GameManager` |
+| `PlayerHealthChangedEvent` | `Current`, `Max` | `PlayerController` (on `HealthChanged` and in `Start`) | `HealthHUD` |
 | `CheckpointReachedEvent` | `CheckpointIndex` | *(Phase 5)* | — |
 | `GameCompletedEvent` | — | `GameManager` (GameCompleted) | — |
 | `CollectiblePickedUpEvent` | `CollectibleID` | *(Phase 6)* | — |

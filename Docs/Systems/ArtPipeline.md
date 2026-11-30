@@ -19,6 +19,7 @@ Requires Python 3 with Pillow (`pip install pillow`).
 | `dragon.py` | Baby dragon (stage 1) |
 | `hunter.py` | Shared hunter body with `trapper` and `gunner` variants |
 | `metagen.py` | Writes `.meta` files for new sheets and folders: pre-sliced, Point filter, no compression, 32 PPU, deterministic IDs. Never overwrites an existing `.meta` |
+| `ui.py` | HUD art (hearts) |
 | `build.py` | Builds every target listed in `TARGETS` |
 
 ## Specifications
@@ -41,7 +42,8 @@ Animation clips reference sprites by the texture's GUID (in `.meta`) and the spr
 
 | Character | Sheets | Frame size | Feet row (collider) | Frames |
 |---|---|---|---|---|
-| Mira | `Sprites/Player/mira_{idle,run,jump,attack}.png` | 32×48 | 38 (0.9-unit capsule) | 4 / 4 / 3 / 4 |
+| Mira | `Sprites/Player/mira_{idle,run,jump,attack,attack2,attack3,hurt}.png` | 32×48 | 38 (0.9-unit capsule) | 4 / 4 / 3 / 4 / 4 / 6 / 2 |
+| HUD hearts | `Sprites/UI/ui_hearts.png` (full, empty) | 13×12 | — | 2 |
 | Baby dragon | `Sprites/Dragon/dragon_baby_{idle,walk}.png` | 32×32 | 23 (0.5-unit collider) | 4 / 4 |
 | Hunter (trapper) | `Sprites/Enemies/Hunters/hunter_trapper_{idle,walk,attack}.png` | 48×48 | 39 (1-unit box) | 4 / 4 / 4 |
 | Hunter (gunner) | `Sprites/Enemies/Hunters/hunter_gunner_{idle,walk,attack}.png` | 48×48 | 39 (1-unit box) | 4 / 4 / 4 |

@@ -13,7 +13,7 @@
 | Move | WASD / arrows / left stick | `OnMove(InputValue)`: caches horizontal input |
 | Jump | Space / gamepad South | `OnJump(InputValue)`: buffers the press, cuts the jump on release. Uses a *Press And Release* interaction, so the method is also called on release (`isPressed == false`) |
 | Dash | Left Shift / gamepad right shoulder | `OnDash(InputValue)` |
-| Attack | Left mouse / Enter / gamepad West | `OnAttack(InputValue)`: `Attack` trigger + hitbox coroutine, rate-limited by cooldown |
+| Attack | Left mouse / Enter / gamepad West | `OnAttack(InputValue)`: 3-hit combo (see [Combat](Combat.md)) |
 
 The template's unused `Sprint` action is also bound to Left Shift. It has no receiver and does nothing.
 
@@ -49,16 +49,16 @@ Direction is the horizontal input, or the facing direction when the input is neu
 
 | State | Exits (priority order) |
 |---|---|
+| *any* | → Dead (dead or respawning) |
+| *any* except Dead | → Hurt (hurt stun active) |
 | *any* except Hurt/Dead | → Dashing (when a dash starts) |
 | Idle | → Jumping (rising), → Falling, → Running (moving) |
 | Running | → Jumping (rising), → Falling, → Idle (not moving) |
 | Jumping | → Falling, → Idle / Running (landed while rising) |
 | Dashing | → Falling (airborne) or Idle / Running (grounded) when the dash ends |
 | Falling | → Idle / Running (grounded) |
-| Hurt, Dead | Reserved (Phase 2) |
+| Hurt | → Idle / Running (grounded) or Falling when the stun ends |
+| Dead | → Idle when the respawn completes |
 
-## Attack
-`OnAttack` is ignored until `_attackCooldown` has elapsed (`OnValidate` keeps cooldown ≥ `_attackDuration`, so swings never overlap). `AttackRoutine` activates the hitbox for `_attackDuration` seconds at local position `(0.5, 0)`. `AttackHitbox.OnTriggerEnter2D` damages colliders tagged `Enemy` through `Entity.TakeDamage`.
-
-## Death
-`Die()` is overridden to publish `PlayerDiedEvent`. The player GameObject is not destroyed.
+## Attack, hurt, death
+See [Combat](Combat.md): the 3-hit combo (`AttackStep` data, input buffer), hurt knockback and invulnerability (also while dashing), and respawn at the start position. Input is ignored while hurt or respawning (`CanAct`). The player GameObject is never destroyed.

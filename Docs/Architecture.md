@@ -37,7 +37,8 @@ flowchart LR
 | `Assets/_Project/Scripts/Core` | EventBus, event definitions, GameManager |
 | `Assets/_Project/Scripts/Components` | Reusable capability components |
 | `Assets/_Project/Scripts/Entities` | Entity hierarchy: Player, Enemies |
-| `Assets/_Project/Scripts/Systems` | Gameplay systems (combat hitboxes, …) |
+| `Assets/_Project/Scripts/Systems` | Gameplay systems (combat hitboxes, attack steps, …) |
+| `Assets/_Project/Scripts/UI` | HUD scripts |
 | `Assets/_Project/Editor` | Editor-only tools (menu items) |
 | `Assets/_Project/Tests/EditMode` | NUnit EditMode tests |
 | `Docs/` | This documentation |
@@ -46,9 +47,9 @@ flowchart LR
 
 | Assembly | Location | References |
 |---|---|---|
-| `Emberway` | `Assets/_Project/Scripts` | `Unity.InputSystem` |
+| `Emberway` | `Assets/_Project/Scripts` | `Unity.InputSystem`, `UnityEngine.UI` |
 | `Emberway.Tests.EditMode` | `Assets/_Project/Tests/EditMode` | `Emberway`, Unity Test Runner, NUnit |
-| `Emberway.Editor` (Editor only) | `Assets/_Project/Editor` | `Emberway`, `Unity.Cinemachine` |
+| `Emberway.Editor` (Editor only) | `Assets/_Project/Editor` | `Emberway`, `Unity.Cinemachine`, `UnityEngine.UI` |
 
 New runtime folders under `Scripts/` are included automatically. Code using a new package (e.g. Cinemachine) requires adding that package's assembly to `Emberway.asmdef`.
 
@@ -57,6 +58,7 @@ New runtime folders under `Scripts/` are included automatically. Code using a ne
 | Menu | Script | Purpose |
 |---|---|---|
 | Emberway → Setup → Player Camera (Cinemachine) | `Editor/CameraSetupTool.cs` | Cinemachine brain + follow camera (+ confiner if `CameraBounds` exists). See [Camera](Systems/Camera.md) |
+| Emberway → Setup → Phase 2 Combat (Animations + HUD) | `Editor/CombatSetupTool.cs` | Attack2/Attack3/Hurt clips and Animator wiring, player max health, heart HUD. See [Combat](Systems/Combat.md) |
 | Emberway → Setup → Build Test Course | `Editor/TestCourseBuilder.cs` | Builds the `TestCourse` verification level (coyote gap, variable-jump steps, dash gap, enemies, tower), with camera bounds. Reruns camera setup and saves the scene. Rerunnable and undoable |
 
 Scene content is created through editor tools using the Unity API rather than by editing scene YAML by hand.
@@ -65,7 +67,7 @@ Scene content is created through editor tools using the Unity API rather than by
 
 - Private serialized fields: `[SerializeField] private T _camelCase`.
 - Tags in use: `Player`, `Enemy`. Layers: `Ground` (ground check).
-- Animator parameters: `Speed` (float), `IsGrounded` (bool), `Attack` (trigger).
+- Animator parameters: `Speed` (float), `IsGrounded` (bool), `Attack`, `Attack2`, `Attack3`, `Hurt` (triggers).
 - Input callbacks are discovered by name (`On<ActionName>(InputValue)`), so renaming an action or method breaks input silently.
 - Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`).
 

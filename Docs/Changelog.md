@@ -1,5 +1,18 @@
 # Changelog
 
+## Phase 2 — Combat core
+
+### Added
+- `DamageInfo` struct; `Entity.TakeDamage(DamageInfo)` returns whether damage applied. `HealthComponent.HealthChanged(current, max)`, and `TakeDamage` returns a bool.
+- 3-hit combo (`AttackStep` data: trigger, damage, startup/active/recovery, knockback) with input buffering, 0.25 s grace window and 0.35 s finisher cooldown. Replaces the single attack and its cooldown.
+- Player hurt state: knockback, 0.25 s stun, 1 s blinking invulnerability. Dashing is invulnerable. `PlayerState.Hurt`/`Dead` are now used.
+- Respawn at the start position on death (`PlayerRespawnedEvent`). `GameManager` returns to `Playing`.
+- Enemy contact damage, player/enemy pass-through, enemy hit flash and knockback stun ([ADR 0004](Decisions/0004-contact-damage.md)).
+- `PlayerHealthChangedEvent` and heart `HealthHUD` (player max health 5).
+- Art: Mira `attack2`, `attack3`, `hurt` sheets and `ui_hearts`.
+- **Emberway → Setup → Phase 2 Combat** editor tool (clips, Animator wiring, max health, HUD).
+- `Emberway` and `Emberway.Editor` assemblies reference `UnityEngine.UI`.
+
 ## Phase 1 — Movement feel
 
 ### Added
