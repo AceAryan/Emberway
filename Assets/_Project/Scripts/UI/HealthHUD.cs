@@ -9,9 +9,9 @@ public class HealthHUD : MonoBehaviour
 {
     [SerializeField] private Sprite _fullHeart;
     [SerializeField] private Sprite _emptyHeart;
-    [Tooltip("Heart size in canvas units (art is 13x12 px, so multiples of 13 stay crisp).")]
-    [SerializeField] private float _heartSize = 39f;
-    [SerializeField] private float _spacing = 4f;
+    [Tooltip("Heart size in canvas units. Canvas reference is 640x360 and the art is 13x12 px, so 26 = 2x pixels.")]
+    [SerializeField] private float _heartSize = 26f;
+    [SerializeField] private float _spacing = 3f;
     [Tooltip("A heart that is lost briefly pops to this scale.")]
     [SerializeField] private float _lostPopScale = 1.5f;
     [SerializeField] private float _lostPopTime = 0.2f;
