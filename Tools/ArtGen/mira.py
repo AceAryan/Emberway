@@ -102,6 +102,11 @@ def draw(p):
         for i in range(hs):                                                # tips trail behind when moving
             c.set(hx - i, ht + 8, HAIR)
             c.set(hx - i, ht + 9, HAIR_TIP)
+    if p.get("squint"):                                                    # eye squeezed shut (hurt)
+        c.set(hx + 8, ht + 5, SKIN)
+        c.set(hx + 8, ht + 6, EYE)
+        c.set(hx + 7, ht + 6, EYE)
+        c.set(hx + 9, ht + 5, EYE)
 
     c.outline()
 
@@ -118,6 +123,11 @@ def draw(p):
             c.line(x, y, x + 3, y, SPARK)
             c.line(x - 1, y - 2, x + 2, y - 2, EMBER)
             c.line(x - 1, y + 2, x + 2, y + 2, EMBER)
+        elif kind == "arc":
+            # kick swoosh: a curved trail of spark + ember pixels in front of the foot
+            for i, (dx, dy) in enumerate(((0, -6), (2, -5), (4, -3), (5, -1), (5, 1), (4, 3), (2, 4))):
+                c.set(x + dx, y + dy, SPARK if i % 2 == 0 else EMBER)
+                c.set(x + dx - 1, y + dy, EMBER)
         elif kind == "burst":
             for dx, dy in ((0, -3), (2, -2), (3, 0), (2, 2), (0, 3)):
                 c.set(x + dx, y + dy, SPARK)
@@ -168,7 +178,44 @@ ATTACK = [
          front_arm=((2, 2), (3, 4)), back_arm=ARM_DOWN_BACK),
 ]
 
-ANIMATIONS = {"idle": IDLE, "run": RUN, "jump": JUMP, "attack": ATTACK}
+# Combo hit 2: rising palm with a step forward (16 fps, 4 frames = 0.25 s)
+ATTACK2 = [
+    dict(by=1, lean=0, front_foot=(CX + 2, FOOT), back_foot=(CX - 4, FOOT),
+         front_arm=((-1, 3), (-3, 5)), back_arm=((1, 2), (3, 2))),
+    dict(lean=2, sway=-2, hair=2, front_foot=(CX + 6, FOOT), back_foot=(CX - 3, FOOT),
+         front_arm=((4, -2), (8, -4)), back_arm=((-1, 3), (-3, 5)), fx=[("streak", 28, 17)]),
+    dict(lean=2, sway=-1, hair=1, front_foot=(CX + 6, FOOT), back_foot=(CX - 3, FOOT),
+         front_arm=((4, -2), (8, -4)), back_arm=((-1, 3), (-3, 5)), fx=[("burst", 28, 17)]),
+    dict(by=0, lean=1, front_foot=(CX + 4, FOOT), back_foot=(CX - 3, FOOT),
+         front_arm=((2, 1), (4, 2)), back_arm=ARM_DOWN_BACK),
+]
+
+# Combo hit 3 (finisher): spinning kick (16 fps, 6 frames = 0.375 s)
+ATTACK3 = [
+    dict(by=2, lean=-1, front_foot=(CX + 2, FOOT), back_foot=(CX - 4, FOOT),            # crouch wind-up
+         front_arm=((-2, 1), (-4, 2)), back_arm=((-2, 1), (-4, 3))),
+    dict(by=0, lean=-2, sway=2, hair=2, front_foot=(CX + 1, FOOT - 3), back_foot=(CX - 2, FOOT),  # spin
+         front_arm=((-2, -1), (-5, -2)), back_arm=((2, -1), (4, -2))),
+    dict(by=0, lean=-2, sway=-2, hair=3, front_foot=(CX + 10, 31), back_foot=(CX - 3, FOOT),   # kick out
+         front_arm=((-2, 0), (-5, 1)), back_arm=((-1, 2), (-4, 1)), fx=[("arc", 27, 30)]),
+    dict(by=0, lean=-2, sway=-1, hair=2, front_foot=(CX + 10, 31), back_foot=(CX - 3, FOOT),   # impact
+         front_arm=((-2, 0), (-5, 1)), back_arm=((-1, 2), (-4, 1)), fx=[("burst", 29, 29)]),
+    dict(by=1, lean=0, front_foot=(CX + 5, FOOT - 2), back_foot=(CX - 3, FOOT),               # retract
+         front_arm=((1, 2), (2, 4)), back_arm=ARM_DOWN_BACK),
+    dict(by=0, lean=0, front_foot=(CX + 3, FOOT), back_foot=(CX - 3, FOOT),                  # recover
+         front_arm=ARM_DOWN_FRONT, back_arm=ARM_DOWN_BACK),
+]
+
+# Hurt: knocked back, eyes squeezed (8 fps, 2 frames = 0.25 s)
+HURT = [
+    dict(by=1, lean=-2, sway=2, hair_up=True, squint=True, front_foot=(CX + 3, FOOT), back_foot=(CX - 3, FOOT),
+         front_arm=((1, -2), (3, -4)), back_arm=((-1, -2), (-3, -4))),
+    dict(by=0, lean=-1, sway=1, squint=True, front_foot=(CX + 2, FOOT), back_foot=(CX - 3, FOOT),
+         front_arm=((1, 1), (3, 0)), back_arm=((-1, 1), (-3, 0))),
+]
+
+ANIMATIONS = {"idle": IDLE, "run": RUN, "jump": JUMP, "attack": ATTACK,
+              "attack2": ATTACK2, "attack3": ATTACK3, "hurt": HURT}
 
 
 def build():
