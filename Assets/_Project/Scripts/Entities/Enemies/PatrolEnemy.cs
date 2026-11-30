@@ -10,13 +10,11 @@ public class PatrolEnemy : Enemy
     private Vector2 _startPosition;
     private int _patrolDirection = 1;
     private float _moveDirection;      // decided in Update, applied in FixedUpdate
-    private Rigidbody2D _rb;
 
     protected override void Awake()
     {
         base.Awake();
-        _startPosition = transform.position;
-        _rb = GetComponent<Rigidbody2D>();
+        _startPosition = transform.position;   // _rb comes from Enemy.Awake
     }
 
     // Decide where to go (every frame).
