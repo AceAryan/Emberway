@@ -26,6 +26,17 @@ public class PlayerController : Entity
     [SerializeField] private float _dashDuration = 0.15f;
     [SerializeField] private float _dashCooldown = 0.4f;
 
+    [Header("Hurt & Respawn")]
+    [Tooltip("Control is lost for this long after being hit (knockback plays out).")]
+    [SerializeField] private float _hurtStunTime = 0.25f;
+    [Tooltip("Invulnerable (blinking) for this long after being hit.")]
+    [SerializeField] private float _invulnerabilityTime = 1f;
+    [SerializeField] private float _blinkInterval = 0.08f;
+    [Tooltip("Upward speed of the hurt knockback (horizontal speed comes from the hit).")]
+    [SerializeField] private float _hurtLift = 5f;
+    [SerializeField] private float _respawnDelay = 1.2f;
+    [SerializeField] private float _respawnInvulnerability = 1.5f;
+
     [Header("Attack")]
     [SerializeField] private GameObject _attackHitbox;
     [SerializeField] private float _attackDuration = 0.3f;
@@ -46,11 +57,22 @@ public class PlayerController : Entity
     private float _dashCooldownTimer;  // time until the next dash is allowed
     private bool _canAirDash = true;   // one dash per airtime, refilled on landing
     private float _dashDirection;
+    private SpriteRenderer _sprite;
+    private Coroutine _attackRoutine;
+    private float _hurtTimer;          // > 0 while control is lost after a hit
+    private float _invulnerableTimer;  // > 0 while hits are ignored (blinking)
+    private bool _isRespawning;
+    private Vector3 _spawnPoint;
     public bool IsGrounded => _isGrounded;
     public bool IsMoving => Mathf.Abs(_moveInput.x) > 0.1f;
     public bool IsFalling => _rb.linearVelocity.y < -0.1f;
     public bool IsJumping => _rb.linearVelocity.y > 0.1f;
     public bool IsDashing => _isDashing;
+    public bool IsHurt => _hurtTimer > 0f;
+    public bool IsRespawning => _isRespawning;
+    // Dash = dodge: dashing, the post-hit window and respawning all ignore damage.
+    public bool IsInvulnerable => _invulnerableTimer > 0f || _isDashing || _isRespawning;
+    private bool CanAct => !IsHurt && !_isRespawning && !IsDead;
 
     protected override void Awake()
     {
@@ -58,6 +80,26 @@ public class PlayerController : Entity
         _rb = GetComponent<Rigidbody2D>();
         _animator = GetComponent<Animator>();
         _baseGravityScale = _rb.gravityScale;
+        _sprite = GetComponent<SpriteRenderer>();
+        _spawnPoint = transform.position;
+        if (_health != null) _health.HealthChanged += PublishHealth;
+    }
+
+    // Start runs after every Awake/OnEnable, so UI listeners are subscribed: send the initial health.
+    private void Start()
+    {
+        if (_health != null) PublishHealth(_health.CurrentHealth, _health.MaxHealth);
+    }
+
+    protected override void OnDestroy()
+    {
+        if (_health != null) _health.HealthChanged -= PublishHealth;
+        base.OnDestroy();
+    }
+
+    private void PublishHealth(int current, int max)
+    {
+        EventBus<PlayerHealthChangedEvent>.Publish(new PlayerHealthChangedEvent { Current = current, Max = max });
     }
 
     private void Update()
@@ -65,8 +107,9 @@ public class PlayerController : Entity
         CheckGround();
         UpdateJumpTimers();
         UpdateDashTimers();
-        if (!_isDashing)
-            TryConsumeBufferedJump();   // a buffered jump fires as soon as the dash ends
+        UpdateHurtTimers();
+        if (!_isDashing && CanAct)
+            TryConsumeBufferedJump();   // a buffered jump fires as soon as the dash/hurt ends
         _animator.SetBool("IsGrounded", _isGrounded);
     }
 
@@ -101,6 +144,13 @@ public class PlayerController : Entity
     // Using FixedUpdate for physics-based movement to ensure consistent behavior regardless of frame rate
     private void FixedUpdate()
     {
+        if (_isRespawning) return;
+        if (IsHurt)
+        {
+            // No control while hurt: the knockback velocity plays out under normal gravity.
+            ApplyJumpGravity();
+            return;
+        }
         if (_isDashing)
         {
             // Dash owns the velocity: straight line, no gravity.
@@ -114,7 +164,7 @@ public class PlayerController : Entity
 
     public void OnDash(InputValue value)
     {
-        if (!value.isPressed || _isDashing || _dashCooldownTimer > 0f) return;
+        if (!value.isPressed || !CanAct || _isDashing || _dashCooldownTimer > 0f) return;
         if (!_isGrounded && !_canAirDash) return;
 
         // Dash where the stick points; if neutral, where we're facing.
@@ -197,7 +247,7 @@ public class PlayerController : Entity
 
     public void OnAttack(InputValue value)
     {
-        if (!value.isPressed) return;
+        if (!value.isPressed || !CanAct) return;
 
         // Cooldown: ignore presses until the previous swing has fully finished.
         // Without it, a second coroutine would start while the first is running, and the first
@@ -206,7 +256,7 @@ public class PlayerController : Entity
         _nextAttackTime = Time.time + _attackCooldown;
 
         _animator.SetTrigger("Attack");
-        StartCoroutine(AttackRoutine());
+        _attackRoutine = StartCoroutine(AttackRoutine());
     }
 
     // Runs in the Editor whenever a value changes in the Inspector.
@@ -232,11 +282,82 @@ public class PlayerController : Entity
         _attackHitbox.SetActive(false);
     }
 
+    private void CancelAttack()
+    {
+        if (_attackRoutine != null) StopCoroutine(_attackRoutine);
+        _attackRoutine = null;
+        DisableHitbox();
+    }
+
+    // ---------------- Hurt ----------------
+
+    public override bool TakeDamage(DamageInfo info)
+    {
+        if (IsInvulnerable) return false;               // dash, i-frames or respawning
+        if (!base.TakeDamage(info)) return false;
+        if (IsDead) return true;                         // Die() takes over
+
+        _hurtTimer = _hurtStunTime;
+        _invulnerableTimer = _invulnerabilityTime;
+        CancelAttack();
+        _jumpBufferTimer = 0f;
+
+        // Knocked away from the source and a bit upward; face the attacker.
+        float dir = info.DirectionTo(transform.position);
+        _rb.linearVelocity = new Vector2(dir * info.Knockback, _hurtLift);
+        transform.localScale = new Vector3(-dir, 1f, 1f);
+        _animator.SetTrigger("Hurt");
+        return true;
+    }
+
+    private void UpdateHurtTimers()
+    {
+        _hurtTimer -= Time.deltaTime;
+        _invulnerableTimer -= Time.deltaTime;
+
+        // Blink while invulnerable after a hit (not while dashing or hidden for respawn).
+        if (_sprite != null && !_isRespawning)
+        {
+            bool blinking = _invulnerableTimer > 0f && !_isDashing;
+            _sprite.enabled = !blinking || Mathf.Repeat(_invulnerableTimer, _blinkInterval * 2f) < _blinkInterval;
+        }
+    }
+
+    // ---------------- Death & respawn ----------------
+
     // Called by Entity when HealthComponent raises Died.
-    // The player is NOT destroyed (camera, UI, respawn need it); we just announce the death.
+    // The player is NOT destroyed (camera, UI need it): announce the death, then respawn at the start.
+    // Phase 5 replaces the start position with the last checkpoint.
     public override void Die()
     {
         Debug.Log("Player died.");
         EventBus<PlayerDiedEvent>.Publish(new PlayerDiedEvent());
+        StartCoroutine(RespawnRoutine());
+    }
+
+    private IEnumerator RespawnRoutine()
+    {
+        _isRespawning = true;
+        CancelAttack();
+        _isDashing = false;
+        _hurtTimer = 0f;
+        _rb.linearVelocity = Vector2.zero;
+        _rb.simulated = false;                  // freeze: no gravity, no collisions
+        _animator.SetTrigger("Hurt");
+
+        yield return new WaitForSeconds(0.4f);  // let the hit read
+        if (_sprite != null) _sprite.enabled = false;
+        yield return new WaitForSeconds(_respawnDelay);
+
+        transform.position = _spawnPoint;
+        transform.localScale = Vector3.one;
+        _rb.simulated = true;
+        _rb.linearVelocity = Vector2.zero;
+        _health.ResetHealth();                  // raises HealthChanged -> HUD refills
+        _invulnerableTimer = _respawnInvulnerability;
+        _isRespawning = false;
+        if (_sprite != null) _sprite.enabled = true;
+
+        EventBus<PlayerRespawnedEvent>.Publish(new PlayerRespawnedEvent());
     }
 }
