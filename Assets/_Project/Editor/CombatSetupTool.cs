@@ -50,7 +50,11 @@ public static class CombatSetupTool
 
     // ---------------- animations ----------------
 
-    private static void SetupAnimations()
+    private static void SetupAnimations() => WireActionClips(ActionClips);
+
+    // Builds clips from sprite sheets and wires them as one-shot actions: trigger parameter,
+    // instant Any State transition in, return to Idle when finished. Reused by later setup tools.
+    internal static void WireActionClips((string name, string sheet, float fps, string trigger)[] clips)
     {
         var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
         if (controller == null)
@@ -66,8 +70,8 @@ public static class CombatSetupTool
         foreach (AnimatorStateTransition t in sm.anyStateTransitions)
             t.duration = 0f;
 
-        float y = 0f;
-        foreach (var (name, sheet, fps, trigger) in ActionClips)
+        float y = 70f * sm.states.Length;   // place new states below the existing ones in the graph
+        foreach (var (name, sheet, fps, trigger) in clips)
         {
             Sprite[] frames = LoadFrames(PlayerArt + sheet);
             if (frames.Length == 0)
@@ -107,7 +111,7 @@ public static class CombatSetupTool
         EditorUtility.SetDirty(controller);
     }
 
-    private static Sprite[] LoadFrames(string sheetPath)
+    internal static Sprite[] LoadFrames(string sheetPath)
     {
         // Sprites are named <sheet>_<index>; sort numerically so _10 comes after _9.
         return AssetDatabase.LoadAllAssetsAtPath(sheetPath)
