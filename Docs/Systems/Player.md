@@ -13,6 +13,7 @@
 | Move | WASD / arrows / left stick | `OnMove(InputValue)`: caches horizontal input |
 | Jump | Space / gamepad South | `OnJump(InputValue)`: buffers the press, cuts the jump on release. Uses a *Press And Release* interaction, so the method is also called on release (`isPressed == false`) |
 | Dash | Left Shift / gamepad right shoulder | `OnDash(InputValue)` |
+| Parry | Right mouse / gamepad left shoulder | `OnParry(InputValue)`: opens the parry window (see [Combat](Combat.md)) |
 | Attack | Left mouse / Enter / gamepad West | `OnAttack(InputValue)`: 3-hit combo (see [Combat](Combat.md)) |
 
 The template's unused `Sprint` action is also bound to Left Shift. It has no receiver and does nothing.
@@ -51,7 +52,9 @@ Direction is the horizontal input, or the facing direction when the input is neu
 |---|---|
 | *any* | → Dead (dead or respawning) |
 | *any* except Dead | → Hurt (hurt stun active) |
+| *any* except Dead | → Parrying (parry window open) |
 | *any* except Hurt/Dead | → Dashing (when a dash starts) |
+| Parrying | → Idle / Running / Falling when the window closes or a parry resolves |
 | Idle | → Jumping (rising), → Falling, → Running (moving) |
 | Running | → Jumping (rising), → Falling, → Idle (not moving) |
 | Jumping | → Falling, → Idle / Running (landed while rising) |

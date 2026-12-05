@@ -15,10 +15,11 @@ Emberway is a 2D action-platformer with metroidvania structure, built in Unity 6
 | [Player](Systems/Player.md) | Movement, input, state machine, attack |
 | [Enemies](Systems/Enemies.md) | Enemy base class and archetypes |
 | [Camera](Systems/Camera.md) | Cinemachine follow camera and setup tool |
-| [Combat](Systems/Combat.md) | Damage model, combo, hurt/i-frames, contact damage, respawn, HUD |
+| [Combat](Systems/Combat.md) | Damage model, combo, hurt/i-frames, contact damage, respawn, parry, posture, hit-stop, HUD |
 | [Art Pipeline](Systems/ArtPipeline.md) | Code-generated pixel art, specs, asset replacement |
 | **Decisions** | |
 | [0001 — Event bus for cross-system communication](Decisions/0001-event-bus.md) | |
 | [0002 — Inheritance for entities, composition for capabilities](Decisions/0002-entity-hierarchy.md) | |
 | [0003 — Single source of truth for death](Decisions/0003-death-flow.md) | |
 | [0004 — Pass-through bodies, contact damage](Decisions/0004-contact-damage.md) | |
+| [0005 — Gameplay rules as plain C# classes](Decisions/0005-pure-rule-classes.md) | |

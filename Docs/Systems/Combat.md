@@ -13,7 +13,7 @@ flowchart LR
     HC2 -->|HealthChanged| P -->|PlayerHealthChangedEvent| HUD[HealthHUD]
 ```
 
-`DamageInfo { Amount, SourcePosition, Knockback }`. Knockback pushes the target away from `SourcePosition` horizontally. `Entity.TakeDamage(DamageInfo)` returns whether damage was applied; `TakeDamage(int)` is a convenience overload.
+`DamageInfo { Amount, SourcePosition, Knockback, Source, PostureDamage, Parryable }`. Knockback pushes the target away from `SourcePosition` horizontally. `Entity.TakeDamage(DamageInfo)` returns whether damage was applied; `TakeDamage(int)` is a convenience overload.
 
 ## Player combo
 
@@ -51,5 +51,42 @@ flowchart LR
 ## Health HUD
 `HUD` canvas (Screen Space Overlay, Scale With Screen Size, reference 640×360) → `Hearts` (`HealthHUD`). One heart per max HP (player max = 5), full/empty sprites from `ui_hearts.png`, lost hearts pop to 1.5× for 0.2 s. Driven solely by `PlayerHealthChangedEvent`; the player publishes its initial health in `Start`.
 
+## Parry (Phase 3)
+
+| Parameter | Default | Behaviour |
+|---|---|---|
+| `_parryWindow` | 0.3 s | Window opened by `OnParry` (Right mouse / gamepad left shoulder). The player is planted on the ground |
+| `_perfectParryWindow` | 0.12 s | Parryable hits within this time of the press are **perfect** |
+| `_parryWhiffCooldown` | 0.25 s | Added after a whiffed window. A successful parry re-arms after 0.05 s |
+| `_perfectParryPosture` / `_imperfectParryPosture` | 40 / 10 | Posture dealt to the attacker (`Enemy.OnParried`) |
+| `_parryHitStop` | 0.1 s | Hit-stop on perfect parries |
+| `_hitsToRecoverHeart` | 2 | Landed hits per recoverable heart |
+| `_maxEmber` | 5 | Ember pips |
+
+Only hits with `Parryable = true` can be deflected (enemy attacks; body contact is never parryable).
+- **Perfect:** no damage, attacker stunned 0.5 s and pushed back, +1 ember (`EmberChangedEvent`), hit-stop, `fx_parry_perfect`.
+- **Imperfect:** `min(damage, HP − 1)` hearts become *recoverable* (never lethal), attacker stunned 0.2 s, player pushed back, 0.2 s invulnerability, `fx_parry_imperfect`.
+- **Recoverable hearts** (`RecoverableHealth`): each `AttackHitbox.Hit` advances recovery, and every 2 hits heals one heart. Any unblocked hit, or a respawn, clears them.
+- `ParryEvent { Perfect, Position }` is published for future audio and VFX listeners.
+
+## Posture (Phase 3)
+`PostureComponent` (added to every enemy, at runtime if missing) wraps `PostureMeter`:
+
+| Parameter | Default |
+|---|---|
+| Max posture | 100 |
+| Decay delay / rate | 1.5 s / 25 per second |
+| Break duration | 2 s |
+
+Sources: combo hits (`AttackStep.PostureDamage` 10 / 10 / 25) and parries (40 / 10). At max: **posture break**. The enemy is staggered for the break duration, tinted, harmless (no contact damage), with a hit-stop (0.15 s) and `fx_posture_break`. The player's next hit is a **finisher**: damage is raised to the enemy's remaining health (lethal for normal enemies), with a hit-stop (0.12 s); a surviving enemy recovers immediately. A world-space `PostureBar` above the enemy shows posture (hidden at 0, orange → red, flashing while broken).
+
+## Hit-stop and effects
+- `HitStop.Freeze(duration, scale = 0)` sets `Time.timeScale` and restores it after `duration` real seconds. Overlapping calls extend the freeze. It doesn't restore if something else changed the time scale meanwhile.
+- `OneShotEffect.Spawn(frames, position, fps)` plays a sprite sequence in unscaled time and destroys itself.
+- `CombatFx` (ScriptableObject at `Resources/CombatFx.asset`) holds the effect sprite arrays; `CombatFx.Play(frames, position)`.
+
+## HUD
+Hearts: full / recoverable (ember outline) / empty, popping on loss and regain. Ember pips (`EmberHUD`) sit below the hearts. Both use the `IconRow` helper.
+
 ## Setup
-Run **Emberway → Setup → Phase 2 Combat (Animations + HUD)** once per project/scene. It creates the `Attack2`, `Attack3` and `Hurt` clips and Animator states/triggers, sets the player's max health and builds the HUD.
+Run **Emberway → Setup → Phase 2 Combat (Animations + HUD)**, then **Emberway → Setup → Phase 3 Parry & Posture**, once per project/scene. It creates the `Attack2`, `Attack3` and `Hurt` clips and Animator states/triggers, sets the player's max health and builds the HUD.

@@ -1,5 +1,21 @@
 # Changelog
 
+## Phase 3 — Deflect & posture
+
+### Added
+- Parry (`Parry` action: right mouse / gamepad left shoulder): 0.3 s window, perfect within 0.12 s. Perfect: no damage, 40 posture to the attacker, +1 ember, hit-stop and effect. Imperfect: non-lethal recoverable damage, 10 posture, pushback. `PlayerState.Parrying`.
+- `RecoverableHealth`: imperfect-parry hearts are restored every 2 landed hits and lost on any unblocked hit.
+- `PostureMeter` / `PostureComponent` / `PostureBar`: posture with decay, 2 s break (stagger, harmless, tinted) and a lethal finisher on the next player hit.
+- `EmberMeter` and `EmberHUD` (5 pips). Recoverable hearts in `HealthHUD`. Shared `IconRow`.
+- `HitStop`, `OneShotEffect`, `CombatFx` (Resources asset).
+- `DamageInfo.Source`, `PostureDamage`, `Parryable`; `AttackStep.PostureDamage` (10/10/25); `AttackHitbox.Hit` event.
+- `PatrolEnemy` telegraphed, parryable lunge attack (wind-up 0.55 s, lunge 0.22 s, recovery 0.6 s).
+- Enemy `Stun`/`OnStunned`, `OnParried`, `BuildContactDamage`, `TelegraphTint`. Decisions pause while stunned.
+- Events: `EmberChangedEvent`, `ParryEvent`; `PlayerHealthChangedEvent.Recoverable`.
+- Art: `mira_parry`, `fx_parry_perfect`, `fx_parry_imperfect`, `fx_posture_break`, `ui_heart_recoverable`, `ui_ember`.
+- **Emberway → Setup → Phase 3 Parry & Posture** editor tool.
+- `CombatMeterTests` (11 tests). [ADR 0005](Decisions/0005-pure-rule-classes.md).
+
 ## Phase 2 — Combat core
 
 ### Added

@@ -7,7 +7,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 | 0 | Foundation | Bug fixes, single death flow, event bus hardening, assembly definitions, EditMode tests, documentation | ✅ |
 | 1 | Movement feel | Coyote time, jump buffering, variable jump height, dash, Cinemachine camera | ✅ |
 | 2 | Combat core | Attack combo, hurt state with knockback and i-frames, enemy contact damage, health UI | ✅ |
-| 3 | Deflect & posture | Parry window, posture/stagger meter, perfect-parry rewards, hit-stop | ⬜ |
+| 3 | Deflect & posture | Parry window, posture/stagger meter, perfect-parry rewards, hit-stop | ✅ |
 | 4 | Enemy AI & companion | Enemy FSM framework, telegraphed attacks, hunter archetypes, dragon companion follow AI | ⬜ |
 | 5 | World | Tilemap rooms, room transitions, save points, save/load, death & respawn | ⬜ |
 | 6 | Progression | Dragon evolution stages (fireball, light, attack/defence), ability-gated areas, skill tree, ScriptableObject-driven data | ⬜ |
@@ -45,3 +45,14 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Respawn at start on death (interim until checkpoints in Phase 5)
 - [x] Heart HUD (5 hearts); health bar to be reconsidered with upgrades in Phase 6
 - [x] Combo/hurt animations and HUD via setup tool
+
+## Phase 3 — Deflect & posture
+
+- [x] Parry input and window: perfect (0.12 s) vs imperfect (0.3 s) parry
+- [x] Imperfect parry → recoverable hearts, won back by landing hits
+- [x] Posture meter (decay, break, stagger) on enemies, with world-space posture bar
+- [x] Posture break finisher (lethal next hit on normal enemies)
+- [x] Perfect parry rewards: posture damage, ember meter (HUD), hit-stop + effects
+- [x] Telegraphed, parryable lunge for PatrolEnemy (interim parry target)
+- [x] Parry animation, CombatFx asset and HUD via setup tool
+- [ ] Player posture / guard break (revisit with Phase 4 enemy attack variety)

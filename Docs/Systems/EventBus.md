@@ -35,7 +35,9 @@ Subscribers **must** unsubscribe in `OnDisable` / `OnDestroy`. Handlers are held
 |---|---|---|---|
 | `PlayerDiedEvent` | — | `PlayerController.Die()` | `GameManager` |
 | `PlayerRespawnedEvent` | — | `PlayerController.RespawnRoutine` | `GameManager` |
-| `PlayerHealthChangedEvent` | `Current`, `Max` | `PlayerController` (on `HealthChanged` and in `Start`) | `HealthHUD` |
+| `PlayerHealthChangedEvent` | `Current`, `Max`, `Recoverable` | `PlayerController` (on `HealthChanged`, recoverable changes and in `Start`) | `HealthHUD` |
+| `EmberChangedEvent` | `Current`, `Max` | `PlayerController` (perfect parry, `Start`) | `EmberHUD` |
+| `ParryEvent` | `Perfect`, `Position` | `PlayerController.ResolveParry` | *(audio/VFX, Phase 8)* |
 | `CheckpointReachedEvent` | `CheckpointIndex` | *(Phase 5)* | — |
 | `GameCompletedEvent` | — | `GameManager` (GameCompleted) | — |
 | `CollectiblePickedUpEvent` | `CollectibleID` | *(Phase 6)* | — |
