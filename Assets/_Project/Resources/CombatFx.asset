@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7c25efad7dffeea5856f81fbdb4cc5f, type: 3}
+  m_Name: CombatFx
+  m_EditorClassIdentifier: Emberway::CombatFx
+  PerfectParry:
+  - {fileID: -466719521747649934, guid: 1cdd06f48fc77d94495ef7d782a4711f, type: 3}
+  - {fileID: 5396756322654017800, guid: 1cdd06f48fc77d94495ef7d782a4711f, type: 3}
+  - {fileID: 187840284927950870, guid: 1cdd06f48fc77d94495ef7d782a4711f, type: 3}
+  - {fileID: -8347869185586245750, guid: 1cdd06f48fc77d94495ef7d782a4711f, type: 3}
+  - {fileID: 6830903509699476358, guid: 1cdd06f48fc77d94495ef7d782a4711f, type: 3}
+  ImperfectParry:
+  - {fileID: -6424176283789962829, guid: 38b5b00e5337a437cbc8d266d0e7af4a, type: 3}
+  - {fileID: -302529832071442900, guid: 38b5b00e5337a437cbc8d266d0e7af4a, type: 3}
+  - {fileID: -1868984091577783861, guid: 38b5b00e5337a437cbc8d266d0e7af4a, type: 3}
+  - {fileID: -8068155192692033161, guid: 38b5b00e5337a437cbc8d266d0e7af4a, type: 3}
+  PostureBreak:
+  - {fileID: 8705832227326867374, guid: 4ce987c5c5e95651129f38e1b9dba0cc, type: 3}
+  - {fileID: 5125249416555789704, guid: 4ce987c5c5e95651129f38e1b9dba0cc, type: 3}
+  - {fileID: -7972574861480763165, guid: 4ce987c5c5e95651129f38e1b9dba0cc, type: 3}
+  - {fileID: -5055369043429011009, guid: 4ce987c5c5e95651129f38e1b9dba0cc, type: 3}
+  - {fileID: -8460169147259006773, guid: 4ce987c5c5e95651129f38e1b9dba0cc, type: 3}
+  Fps: 20
