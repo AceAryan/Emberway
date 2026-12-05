@@ -214,8 +214,18 @@ HURT = [
          front_arm=((1, 1), (3, 0)), back_arm=((-1, 1), (-3, 0))),
 ]
 
+# Parry (deflect): guard up -> palm push with spark -> recover (12 fps, 3 frames = 0.25 s)
+PARRY = [
+    dict(by=1, lean=-1, front_foot=(CX + 3, FOOT), back_foot=(CX - 4, FOOT),             # guard: forearm up in front
+         front_arm=((3, -1), (4, -5)), back_arm=((2, 0), (3, -2))),
+    dict(by=0, lean=1, sway=-1, hair=1, front_foot=(CX + 4, FOOT), back_foot=(CX - 4, FOOT),  # deflect: palm pushes out
+         front_arm=((4, -1), (7, -3)), back_arm=((1, 2), (2, 4)), fx=[("burst", 27, 19)]),
+    dict(by=0, lean=0, front_foot=(CX + 3, FOOT), back_foot=(CX - 3, FOOT),               # recover
+         front_arm=((2, 1), (3, 3)), back_arm=ARM_DOWN_BACK),
+]
+
 ANIMATIONS = {"idle": IDLE, "run": RUN, "jump": JUMP, "attack": ATTACK,
-              "attack2": ATTACK2, "attack3": ATTACK3, "hurt": HURT}
+              "attack2": ATTACK2, "attack3": ATTACK3, "hurt": HURT, "parry": PARRY}
 
 
 def build():
