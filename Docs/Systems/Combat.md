@@ -89,4 +89,4 @@ Sources: combo hits (`AttackStep.PostureDamage` 10 / 10 / 25) and parries (40 / 
 Hearts: full / recoverable (ember outline) / empty, popping on loss and regain. Ember pips (`EmberHUD`) sit below the hearts. Both use the `IconRow` helper.
 
 ## Setup
-Run **Emberway → Setup → Phase 2 Combat (Animations + HUD)**, then **Emberway → Setup → Phase 3 Parry & Posture**, once per project/scene. It creates the `Attack2`, `Attack3` and `Hurt` clips and Animator states/triggers, sets the player's max health and builds the HUD.
+Run **Emberway → Setup → Phase 2 Combat (Animations + HUD)**, then **Emberway → Setup → Phase 3 Parry & Posture**, once per project/scene. Phase 2 creates the `Attack2`, `Attack3` and `Hurt` clips and Animator states/triggers, sets the player's max health and builds the heart HUD. Phase 3 adds the `Parry` clip/trigger, `Resources/CombatFx.asset`, recoverable hearts, the ember row, combo posture values and enemy `PostureComponent`s.
