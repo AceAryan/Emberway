@@ -7,6 +7,7 @@ public enum PlayerState
     Jumping,
     Falling,
     Dashing,
+    Parrying,
     Hurt,
     Dead
 }
@@ -42,6 +43,12 @@ public class PlayerStateMachine : MonoBehaviour
         if (_controller.IsHurt && _currentState != PlayerState.Hurt && _currentState != PlayerState.Dead)
         {
             TransitionTo(PlayerState.Hurt);
+            return;
+        }
+
+        if (_controller.IsParrying && _currentState != PlayerState.Parrying && _currentState != PlayerState.Dead)
+        {
+            TransitionTo(PlayerState.Parrying);
             return;
         }
 
@@ -91,6 +98,12 @@ public class PlayerStateMachine : MonoBehaviour
                     else
                         TransitionTo(_controller.IsMoving ? PlayerState.Running : PlayerState.Idle);
                 }
+                break;
+
+            case PlayerState.Parrying:
+                if (!_controller.IsParrying)
+                    TransitionTo(!_controller.IsGrounded ? PlayerState.Falling
+                               : _controller.IsMoving ? PlayerState.Running : PlayerState.Idle);
                 break;
 
             case PlayerState.Falling:
