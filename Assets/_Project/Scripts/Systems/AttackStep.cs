@@ -15,6 +15,8 @@ public class AttackStep
     [Min(0f)] public float Recovery = 0.0625f;
     [Tooltip("Knockback speed applied to the target (0 = none).")]
     public float Knockback = 2f;
+    [Tooltip("Posture damage dealt to the target (Phase 3).")]
+    public float PostureDamage = 10f;
 
     public float TotalDuration => Startup + Active + Recovery;
 }

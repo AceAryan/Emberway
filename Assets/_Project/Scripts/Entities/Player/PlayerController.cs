@@ -37,14 +37,29 @@ public class PlayerController : Entity
     [SerializeField] private float _respawnDelay = 1.2f;
     [SerializeField] private float _respawnInvulnerability = 1.5f;
 
+    [Header("Parry (Phase 3)")]
+    [Tooltip("Pressing parry this soon before a hit = PERFECT (no damage, big posture damage, +1 ember).")]
+    [SerializeField] private float _perfectParryWindow = 0.12f;
+    [Tooltip("Total parry window. Hits after the perfect window but inside this = IMPERFECT (recoverable damage).")]
+    [SerializeField] private float _parryWindow = 0.3f;
+    [Tooltip("Extra wait after a whiffed parry before the next one (prevents mashing).")]
+    [SerializeField] private float _parryWhiffCooldown = 0.25f;
+    [SerializeField] private float _perfectParryPosture = 40f;
+    [SerializeField] private float _imperfectParryPosture = 10f;
+    [SerializeField] private float _parryHitStop = 0.1f;
+    [SerializeField] private float _imperfectPushback = 4f;
+    [Tooltip("Landed hits needed to win back one recoverable heart.")]
+    [SerializeField] private int _hitsToRecoverHeart = 2;
+    [SerializeField] private int _maxEmber = 5;
+
     [Header("Attack Combo")]
     [SerializeField] private GameObject _attackHitbox;
     [Tooltip("Hits of the combo in order. Each needs a matching Animator trigger and clip.")]
     [SerializeField] private AttackStep[] _combo =
     {
-        new AttackStep { AnimatorTrigger = "Attack",  Damage = 1, Startup = 0.0625f, Active = 0.125f, Recovery = 0.0625f, Knockback = 2f },
-        new AttackStep { AnimatorTrigger = "Attack2", Damage = 1, Startup = 0.0625f, Active = 0.125f, Recovery = 0.0625f, Knockback = 2f },
-        new AttackStep { AnimatorTrigger = "Attack3", Damage = 2, Startup = 0.125f,  Active = 0.125f, Recovery = 0.125f,  Knockback = 9f },
+        new AttackStep { AnimatorTrigger = "Attack",  Damage = 1, Startup = 0.0625f, Active = 0.125f, Recovery = 0.0625f, Knockback = 2f, PostureDamage = 10f },
+        new AttackStep { AnimatorTrigger = "Attack2", Damage = 1, Startup = 0.0625f, Active = 0.125f, Recovery = 0.0625f, Knockback = 2f, PostureDamage = 10f },
+        new AttackStep { AnimatorTrigger = "Attack3", Damage = 2, Startup = 0.125f,  Active = 0.125f, Recovery = 0.125f,  Knockback = 9f, PostureDamage = 25f },
     };
     [Tooltip("After a hit ends, pressing attack within this window continues the combo.")]
     [SerializeField] private float _comboGraceTime = 0.25f;
@@ -76,6 +91,11 @@ public class PlayerController : Entity
     private float _invulnerableTimer;  // > 0 while hits are ignored (blinking)
     private bool _isRespawning;
     private Vector3 _spawnPoint;
+    private bool _parryActive;
+    private float _parryStartTime;
+    private float _parryReadyTime;     // Time.time when the next parry is allowed
+    private RecoverableHealth _recoverable;
+    private EmberMeter _ember;
     public bool IsGrounded => _isGrounded;
     public bool IsMoving => Mathf.Abs(_moveInput.x) > 0.1f;
     public bool IsFalling => _rb.linearVelocity.y < -0.1f;
@@ -83,6 +103,8 @@ public class PlayerController : Entity
     public bool IsDashing => _isDashing;
     public bool IsAttacking => _isAttacking;
     public bool IsHurt => _hurtTimer > 0f;
+    public bool IsParrying => _parryActive;
+    public int Ember => _ember != null ? _ember.Current : 0;
     public bool IsRespawning => _isRespawning;
     // Dash = dodge: dashing, the post-hit window and respawning all ignore damage.
     public bool IsInvulnerable => _invulnerableTimer > 0f || _isDashing || _isRespawning;
@@ -96,6 +118,9 @@ public class PlayerController : Entity
         _baseGravityScale = _rb.gravityScale;
         _sprite = GetComponent<SpriteRenderer>();
         if (_attackHitbox != null) _hitbox = _attackHitbox.GetComponent<AttackHitbox>();
+        if (_hitbox != null) _hitbox.Hit += OnAttackLanded;
+        _recoverable = new RecoverableHealth(_hitsToRecoverHeart);
+        _ember = new EmberMeter(_maxEmber);
         _spawnPoint = transform.position;
         if (_health != null) _health.HealthChanged += PublishHealth;
     }
@@ -103,18 +128,31 @@ public class PlayerController : Entity
     // Start runs after every Awake/OnEnable, so UI listeners are subscribed: send the initial health.
     private void Start()
     {
-        if (_health != null) PublishHealth(_health.CurrentHealth, _health.MaxHealth);
+        PublishHealthNow();
+        PublishEmber();
     }
 
     protected override void OnDestroy()
     {
         if (_health != null) _health.HealthChanged -= PublishHealth;
+        if (_hitbox != null) _hitbox.Hit -= OnAttackLanded;
         base.OnDestroy();
     }
 
     private void PublishHealth(int current, int max)
     {
-        EventBus<PlayerHealthChangedEvent>.Publish(new PlayerHealthChangedEvent { Current = current, Max = max });
+        int recoverable = _recoverable != null ? _recoverable.Amount : 0;
+        EventBus<PlayerHealthChangedEvent>.Publish(new PlayerHealthChangedEvent { Current = current, Max = max, Recoverable = recoverable });
+    }
+
+    private void PublishHealthNow()
+    {
+        if (_health != null) PublishHealth(_health.CurrentHealth, _health.MaxHealth);
+    }
+
+    private void PublishEmber()
+    {
+        EventBus<EmberChangedEvent>.Publish(new EmberChangedEvent { Current = _ember.Current, Max = _ember.Max });
     }
 
     private void Update()
@@ -123,6 +161,8 @@ public class PlayerController : Entity
         UpdateJumpTimers();
         UpdateDashTimers();
         UpdateHurtTimers();
+        if (_parryActive && Time.time - _parryStartTime > _parryWindow)
+            _parryActive = false;   // window over: whiffed
         if (!_isDashing && CanAct)
             TryConsumeBufferedJump();   // a buffered jump fires as soon as the dash/hurt ends
         _animator.SetBool("IsGrounded", _isGrounded);
@@ -163,6 +203,13 @@ public class PlayerController : Entity
         if (IsHurt)
         {
             // No control while hurt: the knockback velocity plays out under normal gravity.
+            ApplyJumpGravity();
+            return;
+        }
+        if (IsParrying)
+        {
+            // Planted while parrying on the ground; in the air, keep momentum.
+            if (_isGrounded) _rb.linearVelocity = new Vector2(0f, _rb.linearVelocity.y);
             ApplyJumpGravity();
             return;
         }
@@ -317,7 +364,7 @@ public class PlayerController : Entity
 
     private void EnableHitbox(AttackStep step)
     {
-        if (_hitbox != null) _hitbox.Configure(step.Damage, step.Knockback);
+        if (_hitbox != null) _hitbox.Configure(step.Damage, step.Knockback, step.PostureDamage);
         _attackHitbox.SetActive(true);
         // Always "in front" in local space; the parent's localScale.x flip mirrors it when facing left.
         _attackHitbox.transform.localPosition = new Vector3(0.5f, 0, 0);
@@ -343,6 +390,13 @@ public class PlayerController : Entity
     public override bool TakeDamage(DamageInfo info)
     {
         if (IsInvulnerable) return false;               // dash, i-frames or respawning
+        if (info.Parryable && IsParrying)
+        {
+            ResolveParry(info);
+            return false;                               // deflected: the hit didn't land
+        }
+
+        _recoverable.Clear();                           // a real hit makes recoverable hearts permanent
         if (!base.TakeDamage(info)) return false;
         if (IsDead) return true;                         // Die() takes over
 
@@ -370,6 +424,65 @@ public class PlayerController : Entity
             bool blinking = _invulnerableTimer > 0f && !_isDashing;
             _sprite.enabled = !blinking || Mathf.Repeat(_invulnerableTimer, _blinkInterval * 2f) < _blinkInterval;
         }
+    }
+
+    // ---------------- Parry ----------------
+
+    public void OnParry(InputValue value)
+    {
+        if (!value.isPressed || !CanAct || _isDashing || Time.time < _parryReadyTime) return;
+
+        CancelAttack();                                  // parry can cancel an attack (defence first)
+        _parryActive = true;
+        _parryStartTime = Time.time;
+        _parryReadyTime = Time.time + _parryWindow + _parryWhiffCooldown;
+        _animator.SetTrigger("Parry");
+    }
+
+    // A parryable hit arrived while the parry window was open.
+    private void ResolveParry(DamageInfo info)
+    {
+        bool perfect = Time.time - _parryStartTime <= _perfectParryWindow;
+        _parryActive = false;
+        _parryReadyTime = Time.time + 0.05f;             // success: ready to parry the next attack almost at once
+
+        Vector2 contact = Vector2.Lerp(transform.position, info.SourcePosition, 0.5f) + Vector2.up * 0.2f;
+        var attacker = info.Source as Enemy;
+        CombatFx fx = CombatFx.Instance;
+
+        if (perfect)
+        {
+            if (attacker != null) attacker.OnParried(true, _perfectParryPosture, transform.position);
+            if (_ember.Add(1)) PublishEmber();
+            HitStop.Freeze(_parryHitStop);
+            CombatFx.Play(fx != null ? fx.PerfectParry : null, contact);
+        }
+        else
+        {
+            if (attacker != null) attacker.OnParried(false, _imperfectParryPosture, transform.position);
+
+            // Recoverable damage: costs hearts, but they can be won back by landing hits. Never lethal.
+            int damage = Mathf.Min(info.Amount, _health.CurrentHealth - 1);
+            if (damage > 0 && _health.TakeDamage(damage))
+            {
+                _recoverable.Add(damage, _health.MaxHealth - _health.CurrentHealth);
+                PublishHealthNow();
+            }
+            float dir = info.DirectionTo(transform.position);
+            _rb.linearVelocity = new Vector2(dir * _imperfectPushback, _rb.linearVelocity.y);
+            _invulnerableTimer = Mathf.Max(_invulnerableTimer, 0.2f);   // the same attack can't hit twice
+            CombatFx.Play(fx != null ? fx.ImperfectParry : null, contact);
+        }
+
+        Debug.Log(perfect ? "PERFECT parry" : "Imperfect parry");
+        EventBus<ParryEvent>.Publish(new ParryEvent { Perfect = perfect, Position = contact });
+    }
+
+    // Our attack landed: progress towards winning back a recoverable heart.
+    private void OnAttackLanded(Entity target)
+    {
+        if (_recoverable.RegisterHit())
+            _health.Heal(1);                             // raises HealthChanged -> HUD (recoverable already decremented)
     }
 
     // ---------------- Death & respawn ----------------
@@ -402,6 +515,8 @@ public class PlayerController : Entity
         transform.localScale = Vector3.one;
         _rb.simulated = true;
         _rb.linearVelocity = Vector2.zero;
+        _recoverable.Clear();
+        _parryActive = false;
         _health.ResetHealth();                  // raises HealthChanged -> HUD refills
         _invulnerableTimer = _respawnInvulnerability;
         _isRespawning = false;
