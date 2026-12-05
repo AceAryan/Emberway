@@ -2186,6 +2186,60 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!1 &972535016
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 972535017}
+  - component: {fileID: 972535018}
+  m_Layer: 0
+  m_Name: Embers
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &972535017
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 972535016}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1427453051}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 12, y: -38}
+  m_SizeDelta: {x: 120, y: 24}
+  m_Pivot: {x: 0, y: 1}
+--- !u!114 &972535018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 972535016}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50341f60996d8eb6a88e6c8c987b277f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Emberway::EmberHUD
+  _fullPip: {fileID: 510144616772346413, guid: 36b50a06fa375d98a73e0144fd79a4c7, type: 3}
+  _emptyPip: {fileID: -7563214908254907967, guid: 36b50a06fa375d98a73e0144fd79a4c7, type: 3}
+  _pipWidth: 18
+  _spacing: 2
+  _gainPopScale: 1.6
+  _popTime: 0.25
 --- !u!1 &988383781
 GameObject:
   m_ObjectHideFlags: 0
@@ -2218,6 +2272,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AttackHitbox
   _damage: 1
   _knockback: 0
+  _postureDamage: 0
 --- !u!61 &988383783
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -2577,6 +2632,15 @@ MonoBehaviour:
   _hurtLift: 5
   _respawnDelay: 1.2
   _respawnInvulnerability: 1.5
+  _perfectParryWindow: 0.12
+  _parryWindow: 0.3
+  _parryWhiffCooldown: 0.25
+  _perfectParryPosture: 40
+  _imperfectParryPosture: 10
+  _parryHitStop: 0.1
+  _imperfectPushback: 4
+  _hitsToRecoverHeart: 2
+  _maxEmber: 5
   _attackHitbox: {fileID: 988383781}
   _combo:
   - AnimatorTrigger: Attack
@@ -2585,18 +2649,21 @@ MonoBehaviour:
     Active: 0.125
     Recovery: 0.0625
     Knockback: 2
+    PostureDamage: 10
   - AnimatorTrigger: Attack2
     Damage: 1
     Startup: 0.0625
     Active: 0.125
     Recovery: 0.0625
     Knockback: 2
+    PostureDamage: 10
   - AnimatorTrigger: Attack3
     Damage: 2
     Startup: 0.125
     Active: 0.125
     Recovery: 0.125
     Knockback: 9
+    PostureDamage: 25
   _comboGraceTime: 0.25
   _finisherCooldown: 0.35
 --- !u!114 &1179449094
@@ -2830,6 +2897,7 @@ GameObject:
   - component: {fileID: 1187810856}
   - component: {fileID: 1187810855}
   - component: {fileID: 1187810854}
+  - component: {fileID: 1187810860}
   m_Layer: 0
   m_Name: PatrolEnemy
   m_TagString: Enemy
@@ -2855,8 +2923,21 @@ MonoBehaviour:
   _contactKnockback: 7
   _hurtStunTime: 0.25
   _hitFlashTime: 0.08
+  _parriedStunTime: 0.5
+  _breakHitStop: 0.15
+  _finisherHitStop: 0.12
   _patrolDistance: 4
   _chaseStopDistance: 0.1
+  _attackRange: 2.2
+  _attackHeightTolerance: 1
+  _windupTime: 0.55
+  _lungeTime: 0.22
+  _lungeSpeed: 10
+  _recoveryTime: 0.6
+  _attackCooldown: 1.2
+  _lungeDamage: 1
+  _lungeKnockback: 9
+  _telegraphColor: {r: 1, g: 0.95686275, b: 0.7607843, a: 1}
 --- !u!114 &1187810855
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3017,6 +3098,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1187810860
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1187810853}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9683254bee06a2c397b0f0910d80de3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Emberway::PostureComponent
+  _maxPosture: 100
+  _decayDelay: 1.5
+  _decayRate: 25
+  _breakDuration: 2
+  _showBar: 1
 --- !u!1 &1194758751
 GameObject:
   m_ObjectHideFlags: 0
@@ -3263,6 +3361,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1883813769}
+  - {fileID: 972535017}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -4017,6 +4116,7 @@ GameObject:
   - component: {fileID: 1697492237}
   - component: {fileID: 1697492236}
   - component: {fileID: 1697492235}
+  - component: {fileID: 1697492240}
   m_Layer: 0
   m_Name: 4 Enemy A
   m_TagString: Enemy
@@ -4057,8 +4157,21 @@ MonoBehaviour:
   _contactKnockback: 7
   _hurtStunTime: 0.25
   _hitFlashTime: 0.08
+  _parriedStunTime: 0.5
+  _breakHitStop: 0.15
+  _finisherHitStop: 0.12
   _patrolDistance: 4
   _chaseStopDistance: 0.1
+  _attackRange: 2.2
+  _attackHeightTolerance: 1
+  _windupTime: 0.55
+  _lungeTime: 0.22
+  _lungeSpeed: 10
+  _recoveryTime: 0.6
+  _attackCooldown: 1.2
+  _lungeDamage: 1
+  _lungeKnockback: 9
+  _telegraphColor: {r: 1, g: 0.95686275, b: 0.7607843, a: 1}
 --- !u!114 &1697492236
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4204,6 +4317,23 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &1697492240
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1697492233}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9683254bee06a2c397b0f0910d80de3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Emberway::PostureComponent
+  _maxPosture: 100
+  _decayDelay: 1.5
+  _decayRate: 25
+  _breakDuration: 2
+  _showBar: 1
 --- !u!1 &1759066433
 GameObject:
   m_ObjectHideFlags: 0
@@ -4218,6 +4348,7 @@ GameObject:
   - component: {fileID: 1759066437}
   - component: {fileID: 1759066436}
   - component: {fileID: 1759066435}
+  - component: {fileID: 1759066440}
   m_Layer: 0
   m_Name: 4 Enemy B
   m_TagString: Enemy
@@ -4258,8 +4389,21 @@ MonoBehaviour:
   _contactKnockback: 7
   _hurtStunTime: 0.25
   _hitFlashTime: 0.08
+  _parriedStunTime: 0.5
+  _breakHitStop: 0.15
+  _finisherHitStop: 0.12
   _patrolDistance: 4
   _chaseStopDistance: 0.1
+  _attackRange: 2.2
+  _attackHeightTolerance: 1
+  _windupTime: 0.55
+  _lungeTime: 0.22
+  _lungeSpeed: 10
+  _recoveryTime: 0.6
+  _attackCooldown: 1.2
+  _lungeDamage: 1
+  _lungeKnockback: 9
+  _telegraphColor: {r: 1, g: 0.95686275, b: 0.7607843, a: 1}
 --- !u!114 &1759066436
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4405,6 +4549,23 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &1759066440
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1759066433}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9683254bee06a2c397b0f0910d80de3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Emberway::PostureComponent
+  _maxPosture: 100
+  _decayDelay: 1.5
+  _decayRate: 25
+  _breakDuration: 2
+  _showBar: 1
 --- !u!1 &1785507228
 GameObject:
   m_ObjectHideFlags: 0
@@ -4790,6 +4951,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Emberway::HealthHUD
   _fullHeart: {fileID: -3763963002603043052, guid: f2e8e8530d6f2ffbc823362c57fe88d6, type: 3}
   _emptyHeart: {fileID: -8818426618972215901, guid: f2e8e8530d6f2ffbc823362c57fe88d6, type: 3}
+  _recoverableHeart: {fileID: -2756232214962662537, guid: 11258a9abe67cdf4ca6b431bc23c9e55, type: 3}
   _heartSize: 26
   _spacing: 3
   _lostPopScale: 1.5
