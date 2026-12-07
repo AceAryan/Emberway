@@ -99,3 +99,27 @@ FOREST_SKY = hexc("#1b2b28")     # camera background in forest rooms
 THATCH = hexc("#b89a5e")
 THATCH_SHADE = hexc("#8a7042")
 WINDOW_GLOW = hexc("#ffd27a")
+
+# Backdrops, lighting and atmosphere (Phase 5.5 graphics)
+SKY_TOP = hexc("#0f1c24")        # dusk sky, top of the screen
+SKY_MID = hexc("#183039")
+SKY_LOW = hexc("#27443f")
+SKY_GLOW = hexc("#4d6656")       # last light at the horizon
+MOON = hexc("#efe9cf")
+MOON_SHADE = hexc("#cfc8a8")
+STAR = hexc("#cfe3da")
+HILL = hexc("#223b3a")
+HILL_DARK = hexc("#1b3130")
+MIST = hexc("#4f6b63", 110)      # translucent fog bands
+PINE_FAR = hexc("#1f3633")
+PINE_NEAR = hexc("#172a27")
+TRUNK_NEAR = hexc("#14211e")
+CAVE_DEEP = hexc("#0d1412")
+CAVE_ROCK = hexc("#17201e")
+CAVE_ROCK_LIGHT = hexc("#22302c")
+MUSH_CAP = hexc("#3fa89a")
+MUSH_GLOW = hexc("#9ff5e0")
+FIREFLY = hexc("#e9ff9a")
+MOSS = hexc("#5e8a3a")
+ROOT = hexc("#4a3426")
+SHADE = (8, 6, 10, 255)          # depth shading overlay (used with alpha)
