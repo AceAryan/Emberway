@@ -45,4 +45,8 @@ Kinematic `Rigidbody2D` + trigger `BoxCollider2D`: it never pushes or blocks. Ea
 Events consumed: `ParryEvent` (perfect → cheer), `EnemyDefeatedEvent` (cheer), `PlayerRespawnedEvent` (`JoinPlayer`, unless it is already following next to Mira).
 
 ## Story gate (Phase 5)
-`CompanionDirector` (Core) keeps the dragon inactive until it is rescued from the hunters' Clearing (flag `dragon_rescued`), places it captive at the room's `DragonCaptiveSpot`, and calls `JoinPlayer` on every room entry afterwards. See [World](World.md).
+`CompanionDirector` (Core) keeps the dragon inactive until it is rescued from the hunters' Clearing (flag `dragon_rescued`), places it captive at the room's `DragonCaptiveSpot`, and calls `JoinPlayer` on every room entry afterwards. While a hunter in that room is alive, `NetLocked` makes `Strike` refuse (Alert notice, throttled to every 3 s). See [World](World.md).
+
+## Presence (Phase 5.5)
+- An ember glow `Light2D` (radius 2.6, flicker) is added in `Awake`, so the dragon lights up dark rooms.
+- Sounds: idle `dragon_chirp`, `dragon_cheer`, a repeating positional `dragon_cry` while netted (find it by ear), `net_cut` + `freed` on release.

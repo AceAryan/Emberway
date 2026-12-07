@@ -76,6 +76,21 @@ Sheets in `Sprites/World/Forest/forest_*.png`. Props are drawn standing on their
 
 Forest colours (`GRASS*`, `LEAF*`, `SOIL*`, `STONE*`, `BARK*`, `THORN*`, `FAR_TREE*`, `FOREST_SKY`, `THATCH*`, `WINDOW_GLOW`) are in `palette.py`.
 
+## Environment and cutscenes (Phase 5.5)
+
+`Tools/ArtGen/backdrop.py` → `Sprites/World/Environment/env_*`:
+
+| Sheet | Size | Notes |
+|---|---|---|
+| `env_bg_forest_{sky,hills,pines,trees}`, `env_bg_cave_{back,pillars}` | 640×360 | Parallax layers; tile seamlessly left-right (periodic shapes). Drawn unlit |
+| `env_decor_rock` / `_fern` / `_roots` / `_mushroom` | 32×16 ×3 / 32×32 ×2 / 32×32 ×3 / 16×16 ×2 | Roots hang from the TOP row; ferns are foreground |
+| `env_decor_shade` | 32×32 ×3 | Depth shade (alpha 70/125/170) |
+| `env_particle_{firefly,leaf,dust,ember}` | 8×8 | Particle sprites |
+
+`Tools/ArtGen/cutscenes.py` → `Resources/Cutscenes/cut_*.png` (320×180 storybook stills, loaded by name). Palette additions: `SKY_*`, `MOON*`, `STAR`, `HILL*`, `MIST`, `PINE_*`, `TRUNK_NEAR`, `CAVE_*`, `MUSH_*`, `FIREFLY`, `MOSS`, `ROOT`, `SHADE`.
+
+Sounds are generated the same way by `Tools/AudioGen` (see [Audio](Audio.md)).
+
 Later dragon evolution stages (hop, flutter) are added as new pose tables and sheets (`dragon_<stage>_*`).
 
 Animation clips for AI characters are not `.anim` files: `EnemySetupTool` slices sheets into named clips inside `SpriteAnimationSet` assets (`Assets/_Project/ScriptableObjects/Animations`), e.g. `hound_lunge` frames 0–1 = `lunge_windup`, 2–3 = `lunge`, 4–5 = `lunge_recover`. Changing a sheet's frame count requires updating that table (and deleting the sheet's `.meta` so it is re-sliced).

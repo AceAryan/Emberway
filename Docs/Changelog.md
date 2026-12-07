@@ -1,5 +1,24 @@
 # Changelog
 
+## Phase 5.5 — Polish pass (playtest feedback)
+
+### Added
+- **Rescue gate:** `DragonCompanion.NetLocked`; `CompanionDirector` keeps the net locked while a trapper or gunner in the room lives (`Guards`, `DragonHere`), then unlocks it with `HuntersDefeatedEvent` and notices. `EnemyDefeatedEvent.Enemy`.
+- **Notices:** `Notice.Show`, `NoticeStyle` (Tutorial / Story / Hint / Alert), `NoticeHUD`, `NoticeEvent`; `NoticeZone` and the `notice N:` layout key (`~` Story, `!` Alert). See [Notices & hints](Systems/Notices.md).
+- **Hints:** `HintBook`, `StuckTimer` (pure, `HintTests`), `HintDirector` (5 min without progress → hint, then every 2 min).
+- **Parry:** `ParryTimer` (pure, `ParryTimerTests`), `EnemyAttack.GlintLead`, two-beat telegraph (tint build-up, then glint at a fixed lead). [ADR 0011](Decisions/0011-parry-timing.md).
+- **Audio:** `Tools/AudioGen` (dsp, voices, build), `Resources/Audio` (~80 clips + 2 ambience loops), `AudioManager`, `Sfx`, `SoundEmitter`, `AudioSpatial` (`AudioTests`), `HunterVoice`, `Enemy.VoiceClip` / `Speak` / idle chatter, `Room.Ambience` and the `ambience:` layout key. [ADR 0010](Decisions/0010-synthesized-audio.md), [Audio](Systems/Audio.md).
+- **Graphics:** `RoomLighting` (global light per room, bloom, vignette), `LightFlicker`, `ParallaxLayer`, `AtmosphereFx` (fireflies, leaves, dust, embers), `Room.LightColor/LightIntensity` and the `light:` layout key, hearth glow + embers (`Hearth.SetEffects`), hut window light, dragon ember glow; builder adds depth shade, decor scatter (rocks, ferns, roots, mushrooms), backdrops, particles, an editing-only global light. Art: `env_bg_*` backdrops, `env_decor_*`, `env_particle_*`; palette additions. [Presentation](Systems/Presentation.md).
+- **Cutscenes:** `CutsceneScript` (`CutsceneTests`), `CutscenePlayer`, `CutsceneDirector`; illustrations `cut_*` (`Tools/ArtGen/cutscenes.py`) and scripts `prologue`, `hunters`, `freed`. [ADR 0012](Decisions/0012-still-cutscenes.md), [Cutscenes](Systems/Cutscenes.md).
+- `RoomLayout` validates that every grid digit is a declared sign or notice.
+
+### Changed
+- Room texts are now notices instead of signposts (all rooms).
+- Parry: perfect window 0.12 → 0.16 s; whiff cooldown replaced by 0.15 s re-arm + mash penalty; telegraph glint moved from windup start to a fixed lead before the hit.
+- `Emberway` / `Emberway.Editor` reference the URP Core, Universal and Universal 2D runtime assemblies.
+- `WorldManager` adds `HintDirector`, `RoomLighting` and `CutsceneDirector` to the World object at runtime.
+
+
 ## Phase 5 — World
 
 ### Added

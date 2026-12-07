@@ -10,10 +10,11 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 | 3 | Deflect & posture | Parry window, posture/stagger meter, perfect-parry rewards, hit-stop | ✅ |
 | 4 | Enemy AI & companion | Enemy FSM framework, telegraphed attacks, hunter archetypes, dragon companion follow AI | ✅ |
 | 5 | World | Tilemap rooms, room transitions, save points, save/load, death & respawn | ✅ |
+| 5.5 | Polish pass (playtest feedback) | Hunter-gated rescue, parry timing, notices, hints, synthesized audio, lighting/parallax/particles, storybook cutscenes | ✅ |
 | 6 | Progression | Dragon evolution stages (fireball, light, attack/defence), ability-gated areas, skill tree, ScriptableObject-driven data | ⬜ |
 | 7 | Bosses | Boss framework (phases, attack patterns), first boss | ⬜ |
-| 8 | Presentation | Menus, pause, world map, audio, VFX and game feel | ⬜ |
-| 9 | Narrative | Dialogue and cutscene system | ⬜ |
+| 8 | Presentation | Menus, pause, world map, music, VFX and game feel (audio, lighting, parallax started in 5.5) | ⬜ |
+| 9 | Narrative | Dialogue system, more cutscenes (cutscene player started in 5.5) | ⬜ |
 | 10 | Release | NG+ (memento), polish, performance, build pipeline | ⬜ |
 
 ## Phase 0 — Foundation
@@ -67,7 +68,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Net root on Mira (mash to escape), `PlayerState.Rooted`
 - [x] Baby dragon companion: follow, teleport catch-up, cheer, netted/carried, freed by Mira's attack
 - [x] Code-driven `SpriteAnimator` for AI characters; prefabs and setup tool; hunter camp test section
-- [ ] Enemy death animations, audio (Phase 8)
+- [ ] Enemy death animations (Phase 8); audio done in Phase 5.5
 - [ ] Player posture / guard break (carried over; revisit with bosses in Phase 7)
 
 ## Phase 5 — World
@@ -81,5 +82,17 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Forest biome art (tileset, props, hut, hearth) and seven rooms: Hut, Forest 01–04, Hollow, Clearing
 - [x] Story: the dragon is rescued from the hunters in the Clearing and follows Mira from then on
 - [ ] Main menu with save slots / new game (Phase 8)
-- [ ] Parallax backgrounds, ambient effects (Phase 8)
+- [x] Parallax backgrounds, ambient effects (done in Phase 5.5)
 - [ ] World map (Phase 8)
+
+## Phase 5.5 — Polish pass (playtest feedback)
+
+- [x] The dragon's net stays locked until every hunter in the Clearing is defeated
+- [x] Parry timing: glint at a fixed lead before the hit, perfect window 0.16 s, re-press instead of lockout, mash penalty, buffered press ([ADR 0011](Decisions/0011-parry-timing.md))
+- [x] On-screen notices (tutorial / story / hint / alert) replace most signposts; `notice N:` zones in layouts
+- [x] Stuck-player hints after 5 minutes without progress
+- [x] Synthesized audio: ~80 SFX, hunter / hound / dragon voices, forest and cave ambience; directional 2D mixing ([ADR 0010](Decisions/0010-synthesized-audio.md))
+- [x] URP 2D lighting per room (hearths, hut window, mushrooms, dragon glow), bloom and vignette
+- [x] Parallax backdrops, depth-shaded ground, scattered decor, ambient particles
+- [x] Storybook cutscenes: prologue, the hunters, the rescue ([ADR 0012](Decisions/0012-still-cutscenes.md))
+- [ ] Music (Phase 8)

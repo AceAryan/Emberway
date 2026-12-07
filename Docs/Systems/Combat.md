@@ -53,11 +53,16 @@ flowchart LR
 
 ## Parry (Phase 3)
 
+Timing rules live in the pure `ParryTimer` (`Systems/ParryTimer.cs`, `ParryTimerTests`), serialized on the player as `_parry` (Phase 5.5 rework, [ADR 0011](../Decisions/0011-parry-timing.md)):
+
 | Parameter | Default | Behaviour |
 |---|---|---|
-| `_parryWindow` | 0.3 s | Window opened by `OnParry` (Right mouse / gamepad left shoulder). The player is planted on the ground |
-| `_perfectParryWindow` | 0.12 s | Parryable hits within this time of the press are **perfect** |
-| `_parryWhiffCooldown` | 0.25 s | Added after a whiffed window. A successful parry re-arms after 0.05 s |
+| `Window` | 0.3 s | Window opened by `OnParry` (Right mouse / gamepad left shoulder). The player is planted on the ground |
+| `PerfectWindow` | 0.16 s | Parryable hits within this time of the press are **perfect** |
+| `Rearm` | 0.15 s | A new press is allowed this soon after the last one (an early press doesn't lock you out). Re-pressing during an open window counts the old one as a whiff |
+| `SpamPenalty` / `MinPerfectWindow` / `SpamMemory` | 0.04 / 0.06 / 0.8 s | Each whiff in the last 0.8 s shrinks the perfect window by 0.04 s (floor 0.06). A successful parry clears it |
+| `SuccessRearm` | 0.05 s | After a successful parry, ready again almost at once (combos) |
+| `_parryBuffer` | 0.1 s | A press during a dash / hurt fires as soon as parrying becomes possible |
 | `_perfectParryPosture` / `_imperfectParryPosture` | 40 / 10 | Posture dealt to the attacker (`Enemy.OnParried`) |
 | `_parryHitStop` | 0.1 s | Hit-stop on perfect parries |
 | `_hitsToRecoverHeart` | 2 | Landed hits per recoverable heart |
@@ -67,7 +72,9 @@ Only hits with `Parryable = true` can be deflected (enemy attacks; body contact 
 - **Perfect:** no damage, attacker stunned 0.5 s and pushed back, +1 ember (`EmberChangedEvent`), hit-stop, `fx_parry_perfect`.
 - **Imperfect:** `min(damage, HP − 1)` hearts become *recoverable* (never lethal), attacker stunned 0.2 s, player pushed back, 0.2 s invulnerability, `fx_parry_imperfect`.
 - **Recoverable hearts** (`RecoverableHealth`): each `AttackHitbox.Hit` advances recovery, and every 2 hits heals one heart. Any unblocked hit, or a respawn, clears them.
-- `ParryEvent { Perfect, Position }` is published for future audio and VFX listeners.
+- `ParryEvent { Perfect, Position }` is published for audio and VFX listeners.
+
+**Telegraph timing (Phase 5.5).** An attack's windup is shown in two beats: the tint builds slowly from the start of the windup, then the **glint** (sprite + `glint_parry` / `glint_danger` sound) fires a *fixed* time before the Active phase: `EnemyAttack.GlintLead` (default melee 0.3 s, body 0.22 s, projectile 0.15 s). With ~0.2 s human reaction time, pressing on the glint lands inside the perfect window regardless of how long the windup is.
 
 ## Posture (Phase 3)
 `PostureComponent` (added to every enemy, at runtime if missing) wraps `PostureMeter`:

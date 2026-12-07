@@ -20,6 +20,10 @@ Emberway is a 2D action-platformer with metroidvania structure, built in Unity 6
 | [Camera](Systems/Camera.md) | Cinemachine follow camera and setup tool |
 | [Combat](Systems/Combat.md) | Damage model, combo, hurt/i-frames, contact damage, respawn, parry, posture, hit-stop, HUD |
 | [Art Pipeline](Systems/ArtPipeline.md) | Code-generated pixel art, specs, asset replacement |
+| [Audio](Systems/Audio.md) | Synthesized sounds, AudioManager, directional 2D mixing |
+| [Presentation](Systems/Presentation.md) | 2D lighting, parallax backdrops, decor, ambient particles |
+| [Notices & hints](Systems/Notices.md) | On-screen notices, notice zones, stuck-player hints |
+| [Cutscenes](Systems/Cutscenes.md) | Storybook cutscene scripts, player and triggers |
 | **Decisions** | |
 | [0001 — Event bus for cross-system communication](Decisions/0001-event-bus.md) | |
 | [0002 — Inheritance for entities, composition for capabilities](Decisions/0002-entity-hierarchy.md) | |
@@ -30,3 +34,6 @@ Emberway is a 2D action-platformer with metroidvania structure, built in Unity 6
 | [0007 — Enemy AI as a plain state machine](Decisions/0007-enemy-state-machine.md) | |
 | [0008 — One scene per room next to a persistent Core](Decisions/0008-scene-per-room.md) | |
 | [0009 — JSON save files with atomic writes](Decisions/0009-json-save-files.md) | |
+| [0010 — Synthesized audio with hand-made 2D spatial mixing](Decisions/0010-synthesized-audio.md) | |
+| [0011 — Parry timing: fixed-lead telegraph, re-arm instead of lockout](Decisions/0011-parry-timing.md) | |
+| [0012 — Cutscenes as scripted illustrated stills](Decisions/0012-still-cutscenes.md) | |
