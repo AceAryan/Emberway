@@ -75,7 +75,17 @@ def draw(p):
     c.set(20, hy - 4, HORN)
     c.set(21, hy - 6, HORN)
     # eye: big, cute, with shine
-    if blink:
+    eye = p.get("eye")
+    if eye == "happy":                               # ^ closed smile
+        c.set(20, hy, EYE)
+        c.set(21, hy - 1, EYE)
+        c.set(22, hy, EYE)
+    elif eye == "squeeze":                           # > < scrunched (struggling)
+        c.set(20, hy - 1, EYE)
+        c.set(21, hy, EYE)
+        c.set(20, hy + 1, EYE)
+        c.set(23, hy + 2, EYE_SHINE)                 # tear
+    elif blink:
         c.line(20, hy, 22, hy, EYE)
     else:
         c.rect(20, hy - 2, 22, hy + 1, EYE)
@@ -110,7 +120,20 @@ WALK = [
     dict(by=-1, tail=2, legs=(0, 0, 0, 0)),
 ]
 
-ANIMATIONS = {"idle": IDLE, "walk": WALK}
+CHEER = [   # little hop of joy (perfect parry, enemy defeated, freed from a net)
+    dict(by=1, tail=0, eye="happy", legs=(0, 0, 0, 0)),
+    dict(by=-3, tail=2, wing=1, eye="happy", legs=(2, 2, 2, 2)),
+    dict(by=-4, tail=3, wing=1, eye="happy", legs=(1, 1, 1, 1)),
+    dict(by=0, tail=1, eye="happy"),
+]
+
+STRUGGLE = [   # caught in a net: wriggling
+    dict(by=1, tail=2, wing=1, eye="squeeze", legs=(1, 0, 0, 1)),
+    dict(by=0, tail=0, eye="squeeze", legs=(0, 1, 1, 0)),
+    dict(by=1, tail=1, wing=1, eye="squeeze", legs=(1, 0, 1, 0)),
+]
+
+ANIMATIONS = {"idle": IDLE, "walk": WALK, "cheer": CHEER, "struggle": STRUGGLE}
 
 
 def build():
