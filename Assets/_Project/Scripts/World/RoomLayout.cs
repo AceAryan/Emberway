@@ -9,6 +9,7 @@ using System.Globalization;
 //   name: Forest_01
 //   background: 1b2b28              (optional camera colour, hex)
 //   ambience: cave                  (optional sound bed, Resources/Audio/Ambience/amb_<name>; default forest)
+//   light: c3d9f5 0.85              (optional global light colour + intensity; default per ambience)
 //   door A: Hut B                   (letter A in the grid = door to room "Hut", arriving at its door B)
 //   sign 1: Hold JUMP to jump higher      (digit 1 in the grid = a signpost with this text)
 //   notice 2: Hunters!                    (digit 2 = an invisible zone: walking in shows an on-screen notice)
@@ -37,6 +38,8 @@ public class RoomLayout
     public string Name = "";
     public string Background = "";
     public string Ambience = "forest";
+    public string Light = "";            // ambient light colour (hex); empty = the ambience's default
+    public float LightIntensity = -1f;
     public int Width, Height;
     public readonly List<Door> Doors = new List<Door>();
     public readonly Dictionary<char, string> Signs = new Dictionary<char, string>();
@@ -108,6 +111,17 @@ public class RoomLayout
         if (key == "name") Name = value;
         else if (key == "background") Background = value.TrimStart('#');
         else if (key == "ambience") Ambience = value;
+        else if (key == "light")
+        {
+            string[] parts = value.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 2 && TryParseHex(parts[0], out _, out _, out _)
+                && float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float k))
+            {
+                Light = parts[0];
+                LightIntensity = k;
+            }
+            else Errors.Add($"line {lineNo}: light must be 'light: <hex colour> <intensity>'");
+        }
         else if (key.StartsWith("door ") && key.Length == 6 && char.IsUpper(key[5]))
         {
             string[] parts = value.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);

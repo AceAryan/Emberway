@@ -4,6 +4,7 @@ using Unity.Cinemachine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 
@@ -23,11 +24,17 @@ public static class WorldBuilder
     private const string ForestArt = "Assets/Art/Sprites/World/Forest/";
     private const string HearthSetPath = "Assets/_Project/ScriptableObjects/Animations/Hearth.asset";
     private const string SpriteLitMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat";
+    private const string SpriteUnlitMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
+    private const string EnvArt = "Assets/Art/Sprites/World/Environment/";
 
     // Sorting orders (see CLAUDE.md): far trees -20, trees -10, hut -5, bushes/signs -1, ground 0,
     // grass/planks 1, thorns/hearth 2, enemies 3, dragon 4, Mira 5, projectiles 30, effects 40, prompts 45.
     private const int FarTreeOrder = -20, TreeOrder = -10, HutOrder = -5, BackPropOrder = -1, GroundOrder = 0,
                       GrassOrder = 1, PlankOrder = 1, ThornOrder = 2, HearthOrder = 2, PromptOrder = 45, TextOrder = 50;
+    // Phase 5.5 graphics: backdrops far behind everything, depth shade over the ground, foreground ferns
+    // in front of the characters (but below projectiles / effects).
+    private const int SkyOrder = -100, ShadeOrder = 1, RootOrder = 1, RockOrder = 1, MushroomOrder = 1, FernOrder = 8;
+    private const int MaxMushroomLights = 8;
 
     private class Art
     {
@@ -35,7 +42,11 @@ public static class WorldBuilder
         public Sprite[] Plank, Thorns, Bush, Grass, Prompt;
         public Sprite Tree, FarTree, Hut, Sign;
         public SpriteAnimationSet Hearth;
-        public Material Material;
+        public Material Material, Unlit;
+        public Tile[] Shade;
+        public Sprite[] Rock, Fern, Roots, Mushroom, Leaf;
+        public Sprite Firefly, Dust, Ember;
+        public readonly Dictionary<string, Sprite> Backdrop = new Dictionary<string, Sprite>();
     }
 
     // =====================================================================
@@ -94,17 +105,32 @@ public static class WorldBuilder
             Hut = First(ForestArt + "forest_hut.png"),
             Sign = First(ForestArt + "forest_sign.png"),
             Material = AssetDatabase.LoadAssetAtPath<Material>(SpriteLitMaterial),
+            Unlit = AssetDatabase.LoadAssetAtPath<Material>(SpriteUnlitMaterial),
+            Rock = CombatSetupTool.LoadFrames(EnvArt + "env_decor_rock.png"),
+            Fern = CombatSetupTool.LoadFrames(EnvArt + "env_decor_fern.png"),
+            Roots = CombatSetupTool.LoadFrames(EnvArt + "env_decor_roots.png"),
+            Mushroom = CombatSetupTool.LoadFrames(EnvArt + "env_decor_mushroom.png"),
+            Leaf = CombatSetupTool.LoadFrames(EnvArt + "env_particle_leaf.png"),
+            Firefly = First(EnvArt + "env_particle_firefly.png"),
+            Dust = First(EnvArt + "env_particle_dust.png"),
+            Ember = First(EnvArt + "env_particle_ember.png"),
         };
+        foreach (string layer in new[] { "forest_sky", "forest_hills", "forest_pines", "forest_trees", "cave_back", "cave_pillars" })
+            art.Backdrop[layer] = First(EnvArt + "env_bg_" + layer + ".png");
         Sprite[] ground = CombatSetupTool.LoadFrames(ForestArt + "forest_ground.png");
-        if (ground.Length != 32 || art.Plank.Length != 3 || art.Tree == null)
+        Sprite[] shade = CombatSetupTool.LoadFrames(EnvArt + "env_decor_shade.png");
+        if (ground.Length != 32 || art.Plank.Length != 3 || art.Tree == null || shade.Length != 3 || art.Firefly == null)
         {
-            Debug.LogError("[WorldBuilder] Forest sprites missing. Run python Tools/ArtGen/build.py and let Unity import them.");
+            Debug.LogError("[WorldBuilder] Forest / environment sprites missing. Run python Tools/ArtGen/build.py and let Unity import them.");
             return null;
         }
         EnsureFolder(TilesFolder);
         art.Ground = new Tile[ground.Length];
         for (int i = 0; i < ground.Length; i++)
             art.Ground[i] = TileFor($"{TilesFolder}/forest_ground_{i:00}.asset", ground[i]);
+        art.Shade = new Tile[shade.Length];
+        for (int i = 0; i < shade.Length; i++)
+            art.Shade[i] = TileFor($"{TilesFolder}/depth_shade_{i}.asset", shade[i], Tile.ColliderType.None);
         art.Hearth = BuildHearthSet();
         AssetDatabase.SaveAssets();
         return art;
@@ -116,7 +142,7 @@ public static class WorldBuilder
         return s.Length > 0 ? s[0] : null;
     }
 
-    private static Tile TileFor(string path, Sprite sprite)
+    private static Tile TileFor(string path, Sprite sprite, Tile.ColliderType collider = Tile.ColliderType.Grid)
     {
         var tile = AssetDatabase.LoadAssetAtPath<Tile>(path);
         if (tile == null)
@@ -125,7 +151,7 @@ public static class WorldBuilder
             AssetDatabase.CreateAsset(tile, path);
         }
         tile.sprite = sprite;
-        tile.colliderType = Tile.ColliderType.Grid;   // full square collider whatever the sprite's shape
+        tile.colliderType = collider;   // Grid = full square collider whatever the sprite's shape
         EditorUtility.SetDirty(tile);
         return tile;
     }
@@ -310,7 +336,12 @@ public static class WorldBuilder
                     case '&':
                         Child(props, "DragonCaptiveSpot", new Vector3(x + 0.5f, y + 0.3f, 0f)).AddComponent<DragonCaptiveSpot>();
                         break;
-                    case 'u': Sprite(props, "Hut", art.Hut, new Vector3(x + 0.5f, y + 2f, 0f), HutOrder, art); break;
+                    case 'u':
+                        var hut = Sprite(props, "Hut", art.Hut, new Vector3(x + 0.5f, y + 2f, 0f), HutOrder, art);
+                        // the round window (forest.py hut: pixel 56,84 of 160x128) glows warm
+                        PointLight(hut, "Window Glow", new Vector3(x + 0.5f - 0.75f, y + 2f - 0.625f, 0f),
+                                   new Color(1f, 0.82f, 0.48f), 0.9f, 3.2f, 0.12f);
+                        break;
                     case '|': Sprite(props, "Tree", art.Tree, new Vector3(x + 0.5f, y + 3f, 0f), TreeOrder, art); break;
                     case '!': Sprite(props, "FarTree", art.FarTree, new Vector3(x + 0.5f, y + 3f, 0f), FarTreeOrder, art); break;
                     case 'b': Sprite(props, "Bush", art.Bush[Hash(x, y) % art.Bush.Length], new Vector3(x + 0.5f, y + 0.5f, 0f), BackPropOrder, art); break;
@@ -339,6 +370,12 @@ public static class WorldBuilder
             spawn = Child(root, "Spawn", p).transform;
         }
 
+        BuildDepthShade(grid, layout, art);
+        BuildDecor(props, layout, art);
+        BuildBackdrop(root, layout, art);
+        BuildAtmosphere(root, layout, art);
+        GlobalLightForEditing(root, layout);
+
         tilemap.CompressBounds();
         if (tilemap.GetUsedTilesCount() == 0 && layout.Height > 0)
             Debug.LogError($"[WorldBuilder] {layout.Name}: ground tilemap is empty (tiles failed to load).");
@@ -354,6 +391,8 @@ public static class WorldBuilder
         if (RoomLayout.TryParseHex(layout.Background, out float r, out float g, out float b)) bg = new Color(r, g, b);
         room.Configure(layout.Name, poly, spawn, bg);
         room.SetAmbience(layout.Ambience);
+        AmbientLight(layout, out Color lightColor, out float lightIntensity);
+        room.SetLighting(lightColor, lightIntensity);
 
         EditorSceneManager.SaveScene(scene, $"{RoomScenesFolder}/{layout.Name}.unity");
         return true;
@@ -407,7 +446,12 @@ public static class WorldBuilder
         string id = layout.Name.ToLowerInvariant() + "_hearth" + (index > 0 ? (index + 1).ToString() : "");
         // Rest spot: on the side with more floor (left by default).
         float side = layout.IsSolid(x - 1, y - 1) ? -1f : 1f;
-        go.AddComponent<Hearth>().Configure(id, prompt.GetComponent<SpriteRenderer>(), art.Prompt, new Vector2(side * 1f, 0.1f));
+        var hearth = go.AddComponent<Hearth>();
+        hearth.Configure(id, prompt.GetComponent<SpriteRenderer>(), art.Prompt, new Vector2(side * 1f, 0.1f));
+        Light2D glow = PointLight(go, "Glow", new Vector3(x + 0.5f, y + 0.8f, 0f), new Color(1f, 0.6f, 0.24f), 1.15f, 5.5f, 0.22f);
+        var embers = Child(go, "Embers", new Vector3(x + 0.5f, y + 0.75f, 0f)).AddComponent<ParticleSystem>();
+        AtmosphereFx.Embers(embers, art.Ember, art.Unlit);
+        hearth.SetEffects(glow, embers);
     }
 
     private static void BuildSign(GameObject parent, string text, int x, int y, Art art)
@@ -481,6 +525,159 @@ public static class WorldBuilder
         e.name = name;
         float bottom = e.TryGetComponent(out BoxCollider2D box) ? box.offset.y - box.size.y * 0.5f : -0.5f;
         e.transform.position = new Vector3(x + 0.5f, y - bottom + 0.02f, 0f);
+    }
+
+    // =====================================================================
+    // Atmosphere (Phase 5.5): depth shade, decor, backdrops, particles, lights
+    // =====================================================================
+
+    // Ground gets darker the deeper it is from any open air (4-neighbour distance): reads as volume
+    // instead of a flat brown wall. Surface tiles (distance 1) stay as drawn.
+    private static void BuildDepthShade(GameObject grid, RoomLayout layout, Art art)
+    {
+        var go = Child(grid, "DepthShade", Vector3.zero);
+        var map = go.AddComponent<Tilemap>();
+        var r = go.AddComponent<TilemapRenderer>();
+        r.sortingOrder = ShadeOrder;
+        if (art.Material != null) r.sharedMaterial = art.Material;
+
+        int w = layout.Width, h = layout.Height;
+        var dist = new int[w, h];
+        var queue = new Queue<Vector2Int>();
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                dist[x, y] = layout.IsSolid(x, y) ? int.MaxValue : 0;
+                if (dist[x, y] == 0) queue.Enqueue(new Vector2Int(x, y));
+            }
+        var steps = new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+        while (queue.Count > 0)
+        {
+            Vector2Int c = queue.Dequeue();
+            foreach (Vector2Int s in steps)
+            {
+                Vector2Int n = c + s;
+                if (n.x < 0 || n.y < 0 || n.x >= w || n.y >= h || dist[n.x, n.y] <= dist[c.x, c.y] + 1) continue;
+                dist[n.x, n.y] = dist[c.x, c.y] + 1;
+                queue.Enqueue(n);
+            }
+        }
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int d = dist[x, y];
+                if (d < 2) continue;
+                map.SetTile(new Vector3Int(x, y, 0), art.Shade[Mathf.Min(d - 2, art.Shade.Length - 1)]);
+            }
+    }
+
+    // Scattered by a per-cell hash (rebuilding gives the same room): rocks, glowing mushrooms (caves),
+    // hanging roots under ceilings, and the odd fern in the FOREGROUND.
+    private static void BuildDecor(GameObject parent, RoomLayout layout, Art art)
+    {
+        var decor = Child(parent, "Decor", Vector3.zero);
+        bool cave = layout.Ambience == "cave";
+        int mushroomLights = 0;
+        for (int y = 0; y < layout.Height; y++)
+            for (int x = 0; x < layout.Width; x++)
+            {
+                if (!layout.IsSolid(x, y)) continue;
+                bool floor = layout.At(x, y + 1) == '.' && y + 1 < layout.Height;
+                bool ceiling = layout.At(x, y - 1) == '.' && y > 0;
+                if (floor)
+                {
+                    if (Hash(x, y, 11) % 100 < 7)
+                        Sprite(decor, "Rock", art.Rock[Hash(x, y, 12) % art.Rock.Length], new Vector3(x + 0.5f, y + 1.25f, 0f), RockOrder, art);
+                    if (cave && Hash(x, y, 13) % 100 < 12)
+                    {
+                        var m = Sprite(decor, "Mushroom", art.Mushroom[Hash(x, y, 14) % art.Mushroom.Length],
+                                       new Vector3(x + 0.3f + (Hash(x, y, 15) % 40) / 100f, y + 1.25f, 0f), MushroomOrder, art);
+                        m.GetComponent<SpriteRenderer>().sharedMaterial = art.Unlit;   // they glow
+                        if (mushroomLights++ < MaxMushroomLights)
+                            PointLight(m, "Glow", m.transform.position + Vector3.up * 0.2f, new Color(0.45f, 0.95f, 0.85f), 0.7f, 1.8f, 0.08f);
+                    }
+                    if (!cave && Hash(x, y, 17) % 100 < 6 && layout.At(x, y + 2) == '.')
+                    {
+                        var fern = Sprite(decor, "Fern (foreground)", art.Fern[Hash(x, y, 18) % art.Fern.Length],
+                                          new Vector3(x + 0.5f, y + 1.35f, 0f), FernOrder, art);
+                        if (Hash(x, y, 19) % 2 == 0) fern.GetComponent<SpriteRenderer>().flipX = true;
+                    }
+                }
+                if (ceiling && Hash(x, y, 21) % 100 < (cave ? 30 : 18))
+                    Sprite(decor, "Roots", art.Roots[Hash(x, y, 22) % art.Roots.Length], new Vector3(x + 0.5f, y - 0.5f, 0f), RootOrder, art);
+            }
+    }
+
+    private static readonly (string sprite, float factor, float followY)[] ForestLayers =
+        { ("forest_sky", 0.97f, 0.97f), ("forest_hills", 0.88f, 0.93f), ("forest_pines", 0.75f, 0.9f), ("forest_trees", 0.5f, 0.85f) };
+    private static readonly (string sprite, float factor, float followY)[] CaveLayers =
+        { ("cave_back", 0.9f, 0.95f), ("cave_pillars", 0.6f, 0.88f) };
+
+    private static void BuildBackdrop(GameObject root, RoomLayout layout, Art art)
+    {
+        var backdrop = Child(root, "Backdrop", Vector3.zero);
+        var layers = layout.Ambience == "cave" ? CaveLayers : ForestLayers;
+        var centre = new Vector3(layout.Width * 0.5f, layout.Height * 0.5f, 0f);
+        for (int i = 0; i < layers.Length; i++)
+        {
+            if (!art.Backdrop.TryGetValue(layers[i].sprite, out Sprite sprite) || sprite == null) continue;
+            var go = Sprite(backdrop, layers[i].sprite, sprite, centre, SkyOrder + i * 5, art);
+            go.GetComponent<SpriteRenderer>().sharedMaterial = art.Unlit;   // painted values are final
+            go.AddComponent<ParallaxLayer>().Configure(layers[i].factor, layers[i].followY, 0f);
+        }
+    }
+
+    private static void BuildAtmosphere(GameObject root, RoomLayout layout, Art art)
+    {
+        var fx = Child(root, "Atmosphere", Vector3.zero);
+        var size = new Vector2(layout.Width, layout.Height);
+        var centre = new Vector3(layout.Width * 0.5f, layout.Height * 0.5f, 0f);
+        if (layout.Ambience == "cave")
+        {
+            AtmosphereFx.Dust(Child(fx, "Dust", centre).AddComponent<ParticleSystem>(), size, art.Dust, art.Unlit);
+            return;
+        }
+        // fireflies in the lower part of the room (where Mira walks), leaves from the top
+        var low = new Vector2(layout.Width, layout.Height * 0.55f);
+        AtmosphereFx.Fireflies(Child(fx, "Fireflies", new Vector3(centre.x, low.y * 0.5f + 1f, 0f)).AddComponent<ParticleSystem>(),
+                               low, art.Firefly, art.Unlit);
+        AtmosphereFx.Leaves(Child(fx, "Leaves", centre).AddComponent<ParticleSystem>(), size, art.Leaf, art.Unlit);
+    }
+
+    // Default ambient light per ambience; a layout's "light:" line overrides it.
+    private static void AmbientLight(RoomLayout layout, out Color color, out float intensity)
+    {
+        bool cave = layout.Ambience == "cave";
+        color = cave ? new Color(0.55f, 0.68f, 0.82f) : new Color(0.76f, 0.85f, 0.96f);
+        intensity = cave ? 0.5f : 0.85f;
+        if (RoomLayout.TryParseHex(layout.Light, out float r, out float g, out float b)) color = new Color(r, g, b);
+        if (layout.LightIntensity >= 0f) intensity = layout.LightIntensity;
+    }
+
+    // Only so the room looks right when edited on its own; Room.Awake turns it off in play (Core has one).
+    private static void GlobalLightForEditing(GameObject root, RoomLayout layout)
+    {
+        AmbientLight(layout, out Color color, out float intensity);
+        var go = Child(root, "Global Light (editing only)", Vector3.zero);
+        var light = go.AddComponent<Light2D>();
+        light.lightType = Light2D.LightType.Global;
+        light.color = color;
+        light.intensity = intensity;
+    }
+
+    private static Light2D PointLight(GameObject parent, string name, Vector3 position, Color color, float intensity,
+                                      float radius, float flicker)
+    {
+        var go = Child(parent, name, position);
+        var light = go.AddComponent<Light2D>();
+        light.lightType = Light2D.LightType.Point;
+        light.color = color;
+        light.intensity = intensity;
+        light.pointLightInnerRadius = radius * 0.08f;
+        light.pointLightOuterRadius = radius;
+        light.falloffIntensity = 0.6f;
+        if (flicker > 0f) go.AddComponent<LightFlicker>().Configure(flicker, 3f);
+        return light;
     }
 
     // =====================================================================

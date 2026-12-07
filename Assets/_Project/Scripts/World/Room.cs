@@ -22,6 +22,18 @@ public class Room : MonoBehaviour
     [SerializeField] private string _ambience = "forest";
     public string Ambience => _ambience;
     public void SetAmbience(string ambience) => _ambience = ambience;
+
+    [Tooltip("Global 2D light in this room (RoomLighting eases to it on entry).")]
+    [SerializeField] private Color _lightColor = new Color(0.76f, 0.85f, 0.96f);
+    [SerializeField] private float _lightIntensity = 0.85f;
+    public Color LightColor => _lightColor;
+    public float LightIntensity => _lightIntensity;
+
+    public void SetLighting(Color color, float intensity)
+    {
+        _lightColor = color;
+        _lightIntensity = intensity;
+    }
     public Vector2 DefaultSpawn => _defaultSpawn != null ? (Vector2)_defaultSpawn.position : (Vector2)transform.position;
 
     // World-space rectangle of the room (from the camera bounds).
@@ -52,6 +64,15 @@ public class Room : MonoBehaviour
             if (c.TryGetComponent(out UnityEngine.Tilemaps.TilemapCollider2D tiles)) tiles.ProcessTilemapChanges();
             c.GenerateGeometry();
         }
+    }
+
+    private void Awake()
+    {
+        // Rooms carry a global light only so they look right when edited on their own. In play, Core's
+        // global light (RoomLighting) is the one that counts: two would add up.
+        foreach (var light in GetComponentsInChildren<UnityEngine.Rendering.Universal.Light2D>(true))
+            if (light.lightType == UnityEngine.Rendering.Universal.Light2D.LightType.Global && WorldManager.Instance != null)
+                light.gameObject.SetActive(false);
     }
 
     private void OnEnable() => Current = this;

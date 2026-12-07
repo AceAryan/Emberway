@@ -80,6 +80,7 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
         _sprite = GetComponent<SpriteRenderer>();
         _baseSortingOrder = _sprite.sortingOrder;
         if (_groundLayer.value == 0) _groundLayer = LayerMask.GetMask("Ground");
+        AddEmberGlow();
 
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (player != null)
@@ -172,6 +173,23 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
         if (_brain.Current != _follow || Time.time < _nextCheerTime) return;
         _nextCheerTime = Time.time + _cheerCooldown;
         _brain.ChangeState(_cheer);
+    }
+
+    // A fire dragon gives off a little warm light (most visible in caves). Created in code: no prefab change.
+    private void AddEmberGlow()
+    {
+        if (GetComponentInChildren<UnityEngine.Rendering.Universal.Light2D>() != null) return;
+        var go = new GameObject("Ember Glow");
+        go.transform.SetParent(transform, false);
+        go.transform.localPosition = new Vector3(0f, 0.25f, 0f);
+        var light = go.AddComponent<UnityEngine.Rendering.Universal.Light2D>();
+        light.lightType = UnityEngine.Rendering.Universal.Light2D.LightType.Point;
+        light.color = new Color(1f, 0.62f, 0.3f);   // palette EMBER, softened
+        light.intensity = 0.75f;
+        light.pointLightInnerRadius = 0.2f;
+        light.pointLightOuterRadius = 2.6f;
+        light.falloffIntensity = 0.7f;
+        go.AddComponent<LightFlicker>().Configure(0.12f, 2.2f);
     }
 
     // ---------------- net, capture, rescue ----------------
