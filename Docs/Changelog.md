@@ -14,6 +14,7 @@
 - `CombatFx`: telegraphs, poof, sparkle, blast, net, pellet, net trap. `OneShotEffect` flip and follow.
 - `PostureComponent._barHeight`.
 - Art: hound (idle, run, lunge), trapper club and carry, gunner blast, dragon cheer and struggle, `fx_{telegraph_parry,telegraph_danger,poof,sparkle,blast}`, `proj_{net,pellet,net_trap}`; palette `DANGER`, `HOUND`.
+- Enemy perception (`AI/Awareness`): sight height, line of sight, memory, territory box around spawn, aggro when hit, Alert state with `fx_alert` `!`, ReturnHome state that resets health and posture. Trapper only grabs a netted dragon inside its territory.
 - Prefabs `Hound`, `Trapper`, `Gunner`, `BabyDragon`; **Emberway → Setup → Phase 4 Enemies & Dragon**. Test course: hounds in section 4, hunter camp section 6.
 
 ### Changed
@@ -23,6 +24,8 @@
 
 ### Fixed
 - Enemies walked and lunged off platform edges.
+- Mira and enemies stuck to walls when pressing into them mid-air (frictionless `PhysicsMaterials.Frictionless` on bodies).
+- Enemies chased the player onto other platforms and floors, and ignored the player until hit (replaced range-only detection with perception + territory).
 
 ## Phase 3 — Deflect & posture
 

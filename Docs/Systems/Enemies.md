@@ -8,13 +8,15 @@ Every enemy owns a `StateMachine` (`Brain`): one current `IState` with `Enter` /
 
 ```mermaid
 stateDiagram-v2
-    [*] --> DecideState
-    DecideState --> Patrol: player not detected
+    [*] --> Patrol
+    Patrol --> Alert: sees player
+    Alert --> DecideState: after _alertTime
     DecideState --> Engage: player detected (subclass state)
-    Patrol --> DecideState: player detected
     Engage --> Attack: StartAttack(attack)
     Attack --> DecideState: finished
-    Engage --> Patrol: player lost
+    Engage --> ReturnHome: player lost (Patrol property)
+    ReturnHome --> DecideState: sees player again
+    ReturnHome --> Patrol: home (reset health/posture)
     Patrol --> Stunned: hit / parried / broken
     Engage --> Stunned
     Attack --> Stunned: (attack cancelled)
@@ -23,7 +25,9 @@ stateDiagram-v2
 
 | Shared state (in `Enemy`) | Behaviour |
 |---|---|
-| **Patrol** | Walks ±`_patrolDistance` around the spawn point, turning at ledges and walls. Hands over to `DecideState()` when the player is detected. |
+| **Patrol** | Walks ±`_patrolDistance` around the spawn point, turning at ledges and walls. Goes to Alert when the player is detected. |
+| **Alert** | Stops, faces the player, shows the `!` effect (`CombatFx.Alert`) for `_alertTime`, then `DecideState()`. |
+| **ReturnHome** | Walks back to the spawn x at `_returnSpeedMultiplier`. Re-engages if the player is seen again. At home (or blocked for 2 s) it calms down and, with `_resetWhenHome`, refills health and posture. |
 | **Attack** | Runs one `EnemyAttack` through `AttackSequence`: **Windup** (tint pulse + glint FX, `<name>_windup` clip) → **Active** (hit, `<name>` clip) → **Recovery** (`<name>_recover` clip). Leaving early (stun) cancels it. Cooldown starts on exit either way. |
 | **Stunned** | No decisions; knockback velocity plays out. Ends after the timer unless posture is broken. |
 
@@ -31,7 +35,18 @@ Subclass contract:
 - `protected abstract IState DecideState()`: chooses what to do whenever a shared state hands back control.
 - `OnAttackPhase(attack, phase)`: hook for projectile spawns and effects.
 - `OnStunned()`: cleanup when interrupted (e.g. drop what's carried).
-- Helpers: `PlayerDetected`, `PlayerLost` (beyond detection × `_loseInterestMultiplier`, or the player is dead/respawning), `InAttackRange`, `CanWalk` (ledge + wall raycasts on `_groundLayer`), `Walk`, `Face`, `FacePlayer`, `StartAttack`, `PlayAnim`.
+- `Patrol` property: the "calm down" state. It returns ReturnHome while the enemy is aggro and plain Patrol otherwise, so `ChangeState(Patrol)` in subclasses always walks home first.
+- Helpers: `PlayerDetected` / `PlayerLost` (see Perception), `InTerritory(point)`, `InAttackRange`, `CanWalk` (ledge + wall raycasts on `_groundLayer`, and never further out of the territory), `Walk`, `Face`, `FacePlayer`, `StartAttack`, `PlayAnim`.
+
+### Perception & territory
+
+Hollow Knight-style: an enemy guards a **territory** (`_territoryExtents`, a half-size box around its spawn point, default 8 × 3). It only hunts the player inside it and never walks out of it. The rules live in the pure class `AI/Awareness` (tested in `AiCoreTests`).
+
+- **Seeing** (checked every Update): the player is targetable and inside the territory, within `_detectionRange` (× `_loseInterestMultiplier` once aggro), within `_sightHeight` vertically (default 2.5, so no chasing someone on another floor), and, with `_needsLineOfSight`, a `Linecast` on `_groundLayer` from the eye to the player is clear.
+- **Provoked:** being hit or parried by the player while they are in the territory counts as seeing them.
+- **Detected** = aggro, player in territory, and seen within the last `_memoryTime` seconds (1.5). Otherwise the enemy is "lost" and walks home.
+- **Reset:** when home, `Awareness.Calm()`; health and posture refill if `_resetWhenHome`.
+- Gizmos: cyan box = territory, red box = detection range × sight height.
 
 ### EnemyAttack (data)
 
