@@ -32,6 +32,8 @@ public abstract class Enemy : Entity, IParryReceiver
     [SerializeField] private float _memoryTime = 1.5f;
     [Tooltip("Half-size of the area guarded around the spawn point. Never leaves it; gives up when the player does.")]
     [SerializeField] protected Vector2 _territoryExtents = new Vector2(8f, 3f);
+    [Tooltip("While calm, can't see the player BEHIND it, except within this 'hearing' distance.")]
+    [SerializeField] private float _hearingRange = 1.5f;
     [Tooltip("'Noticed you!' pause before engaging.")]
     [SerializeField] private float _alertTime = 0.35f;
     [Tooltip("Walking home after giving up: speed multiplier.")]
@@ -207,6 +209,9 @@ public abstract class Enemy : Entity, IParryReceiver
         Vector2 d = ToPlayer;
         float range = _awareness.IsAggro ? _detectionRange * _loseInterestMultiplier : _detectionRange;
         if (d.magnitude > range || Mathf.Abs(d.y) > _sightHeight) return false;
+        // A calm enemy only looks where it's facing (sneak up from behind); once hunting it tracks you anyway.
+        bool behind = d.x != 0f && Mathf.Sign(d.x) != Facing;
+        if (!_awareness.IsAggro && behind && d.magnitude > _hearingRange) return false;
         if (!_needsLineOfSight) return true;
         Vector2 eye = (Vector2)transform.position + Vector2.up * 0.3f;
         return !Physics2D.Linecast(eye, _player.position, _groundLayer);

@@ -43,6 +43,7 @@ Subclass contract:
 Hollow Knight-style: an enemy guards a **territory** (`_territoryExtents`, a half-size box around its spawn point, default 8 × 3). It only hunts the player inside it and never walks out of it. The rules live in the pure class `AI/Awareness` (tested in `AiCoreTests`).
 
 - **Seeing** (checked every Update): the player is targetable and inside the territory, within `_detectionRange` (× `_loseInterestMultiplier` once aggro), within `_sightHeight` vertically (default 2.5, so no chasing someone on another floor), and, with `_needsLineOfSight`, a `Linecast` on `_groundLayer` from the eye to the player is clear.
+- **Facing:** while calm, an enemy can't see the player behind it unless they're within `_hearingRange` (1.5). Once aggro it tracks them in any direction.
 - **Provoked:** being hit or parried by the player while they are in the territory counts as seeing them.
 - **Detected** = aggro, player in territory, and seen within the last `_memoryTime` seconds (1.5). Otherwise the enemy is "lost" and walks home.
 - **Reset:** when home, `Awareness.Calm()`; health and posture refill if `_resetWhenHome`.
