@@ -13,6 +13,8 @@ public class PostureComponent : MonoBehaviour
     [Tooltip("How long a posture break (stagger) lasts.")]
     [SerializeField] private float _breakDuration = 2f;
     [SerializeField] private bool _showBar = true;
+    [Tooltip("Height of the posture bar above the pivot.")]
+    [SerializeField] private float _barHeight = 0.8f;
 
     public PostureMeter Meter { get; private set; }
     public bool IsBroken => Meter != null && Meter.IsBroken;
@@ -29,7 +31,7 @@ public class PostureComponent : MonoBehaviour
         Meter = new PostureMeter(_maxPosture, _decayDelay, _decayRate, _breakDuration);
         Meter.Broken += () => Broken?.Invoke();
         Meter.Recovered += () => Recovered?.Invoke();
-        if (_showBar) PostureBar.Create(this);
+        if (_showBar) PostureBar.Create(this, _barHeight);
     }
 
     private void Update() => Meter.Tick(Time.deltaTime);

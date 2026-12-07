@@ -192,11 +192,13 @@ public abstract class Enemy : Entity, IParryReceiver
     }
 
     // Physics step: walk at `speed` in `direction` (or stand if blocked), playing the matching clip.
-    protected void Walk(float direction, float speed, string clip = "walk")
+    // Returns true if it actually moved.
+    protected bool Walk(float direction, float speed, string clip = "walk", string idleClip = "idle")
     {
         float vx = direction != 0f && CanWalk(direction) ? Mathf.Sign(direction) * speed : 0f;
         _rb.linearVelocity = new Vector2(vx, _rb.linearVelocity.y);
-        PlayAnim(vx != 0f ? clip : "idle");
+        PlayAnim(vx != 0f ? clip : idleClip);
+        return vx != 0f;
     }
 
     protected void StopMoving()
