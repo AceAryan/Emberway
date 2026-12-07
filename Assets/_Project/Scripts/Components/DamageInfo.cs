@@ -13,6 +13,9 @@ public struct DamageInfo
     public float PostureDamage;      // added to the target's posture meter
     public bool Parryable;           // can the player deflect this? (attacks yes, body contact no)
 
+    // Phase 4
+    public IParryReceiver ParryReceiver;   // who reacts to a parry; null = the Source (if it can). Projectiles set themselves.
+
     public DamageInfo(int amount, Vector2 sourcePosition, float knockback = 0f)
     {
         Amount = amount;
@@ -21,7 +24,11 @@ public struct DamageInfo
         Source = null;
         PostureDamage = 0f;
         Parryable = false;
+        ParryReceiver = null;
     }
+
+    // Whoever should react when this hit is parried.
+    public IParryReceiver Receiver => ParryReceiver ?? Source as IParryReceiver;
 
     // +1 if the target is to the right of the source, -1 if to the left.
     public float DirectionTo(Vector2 targetPosition) => targetPosition.x >= SourcePosition.x ? 1f : -1f;

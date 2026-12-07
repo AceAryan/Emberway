@@ -9,15 +9,20 @@ public class OneShotEffect : MonoBehaviour
     private float _time;
     private SpriteRenderer _renderer;
 
-    public static OneShotEffect Spawn(Sprite[] frames, Vector3 position, float fps = 20f, int sortingOrder = 40)
+    // flipX: mirror the sprite (effects drawn facing right, e.g. the blast cone).
+    // follow: parent to this transform so the effect moves with it (telegraph glint over a walking enemy).
+    public static OneShotEffect Spawn(Sprite[] frames, Vector3 position, float fps = 20f, int sortingOrder = 40,
+                                      bool flipX = false, Transform follow = null)
     {
         if (frames == null || frames.Length == 0) return null;
 
         var go = new GameObject("FX " + frames[0].name);
         go.transform.position = position;
+        if (follow != null) go.transform.SetParent(follow, true);
         var sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = frames[0];
         sr.sortingOrder = sortingOrder;
+        sr.flipX = flipX;
 
         var fx = go.AddComponent<OneShotEffect>();
         fx._frames = frames;

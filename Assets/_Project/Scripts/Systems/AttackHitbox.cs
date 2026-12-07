@@ -29,6 +29,13 @@ public class AttackHitbox : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        // Non-enemy things the attack can hit (Phase 4: the net holding the dragon).
+        if (other.TryGetComponent(out IStrikeable strikeable))
+        {
+            strikeable.Strike(_owner);
+            return;
+        }
+
         if (!other.CompareTag("Enemy")) return;
         if (!other.TryGetComponent(out Entity entity)) return;
 
