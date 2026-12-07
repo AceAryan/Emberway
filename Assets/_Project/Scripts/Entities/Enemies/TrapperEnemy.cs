@@ -55,8 +55,7 @@ public class TrapperEnemy : Enemy
     private static DragonCompanion Dragon => DragonCompanion.Active;
 
     // A netted dragon lying nearby: go get it.
-    private bool DragonNeedsGrab => Dragon != null && Dragon.IsNetted
-        && Vector2.Distance(Dragon.transform.position, transform.position) <= _detectionRange * 1.5f;
+    private bool DragonNeedsGrab => Dragon != null && Dragon.IsNetted && InTerritory(Dragon.transform.position);
 
     protected override void Awake()
     {

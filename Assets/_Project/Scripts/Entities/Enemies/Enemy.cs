@@ -1,9 +1,13 @@
 using UnityEngine;
 
 // Base class for every enemy. Owns a StateMachine ("Brain") and the states every enemy shares:
-//   Patrol  - walk back and forth around the start point until the player is detected
-//   Attack  - run one EnemyAttack: Windup (telegraph) -> Active -> Recovery
-//   Stunned - knocked back, parried or posture-broken: no decisions until it ends
+//   Patrol     - walk back and forth around the start point until it SEES the player
+//   Alert      - short "noticed you!" pause before engaging
+//   Attack     - run one EnemyAttack: Windup (telegraph) -> Active -> Recovery
+//   Stunned    - knocked back, parried or posture-broken: no decisions until it ends
+//   ReturnHome - gave up (player left its territory / out of sight too long): walk home, reset
+// Each enemy guards a TERRITORY (a box around its spawn point). It never leaves it, and only hunts
+// the player inside it (Hollow Knight-style). Perception rules: AI/Awareness.cs.
 // Subclasses add their own states (Chase, Engage, Grab...) and implement DecideState(),
 // which picks what to do whenever a shared state finishes. See Docs/Systems/Enemies.md.
 public abstract class Enemy : Entity, IParryReceiver
@@ -18,6 +22,22 @@ public abstract class Enemy : Entity, IParryReceiver
     [SerializeField] protected float _patrolDistance = 4f;
     [Tooltip("Walls and floors (for ledge and wall checks). Defaults to the 'Ground' layer.")]
     [SerializeField] protected LayerMask _groundLayer;
+
+    [Header("Perception & territory")]
+    [Tooltip("Only notices the player within this vertical distance (no chasing someone on another floor).")]
+    [SerializeField] protected float _sightHeight = 2.5f;
+    [Tooltip("Walls and floors (Ground layer) block sight.")]
+    [SerializeField] private bool _needsLineOfSight = true;
+    [Tooltip("Keeps hunting this long after losing sight of the player.")]
+    [SerializeField] private float _memoryTime = 1.5f;
+    [Tooltip("Half-size of the area guarded around the spawn point. Never leaves it; gives up when the player does.")]
+    [SerializeField] protected Vector2 _territoryExtents = new Vector2(8f, 3f);
+    [Tooltip("'Noticed you!' pause before engaging.")]
+    [SerializeField] private float _alertTime = 0.35f;
+    [Tooltip("Walking home after giving up: speed multiplier.")]
+    [SerializeField] private float _returnSpeedMultiplier = 1.3f;
+    [Tooltip("Back home: full health and posture again (Hollow Knight-style reset).")]
+    [SerializeField] private bool _resetWhenHome = true;
 
     [Header("Combat Feel")]
     [Tooltip("Knockback speed applied to the player on touch.")]
@@ -60,13 +80,17 @@ public abstract class Enemy : Entity, IParryReceiver
     private int _patrolDirection = 1;
 
     private PatrolState _patrol;
+    private AlertState _alert;
+    private ReturnHomeState _returnHome;
     private StunnedState _stunned;
     private AttackState _attack;
+    private Awareness _awareness;
 
     public bool IsStunned => Brain.Current == _stunned;
     public bool IsBroken => _posture != null && _posture.IsBroken;
     public string CurrentStateName => Brain.Current?.ToString() ?? "-";
-    protected IState Patrol => _patrol;
+    // "Calm down": patrol if it never noticed anything, otherwise walk home first (and reset there).
+    protected IState Patrol => _awareness.IsAggro ? _returnHome : _patrol;
     protected bool IsAttacking => Brain.Current == _attack;
     protected EnemyAttack CurrentAttack => IsAttacking ? _attack.Attack : null;
     protected AttackPhase CurrentAttackPhase => IsAttacking ? _attack.Phase : AttackPhase.None;
@@ -106,7 +130,10 @@ public abstract class Enemy : Entity, IParryReceiver
                 Physics2D.IgnoreCollision(_bodyCollider, _playerCollider);
         }
 
+        _awareness = new Awareness(_memoryTime);
         _patrol = new PatrolState(this);
+        _alert = new AlertState(this);
+        _returnHome = new ReturnHomeState(this);
         _stunned = new StunnedState(this);
         _attack = new AttackState(this);
     }
@@ -131,7 +158,8 @@ public abstract class Enemy : Entity, IParryReceiver
     {
         if (IsDead) return;
         UpdateTint();
-        Brain.Tick(Time.deltaTime);          // decisions
+        _awareness.Update(Time.time, CanSeePlayer());   // perception first, then decisions
+        Brain.Tick(Time.deltaTime);
     }
 
     protected virtual void FixedUpdate()
@@ -160,9 +188,36 @@ public abstract class Enemy : Entity, IParryReceiver
     private bool PlayerIsTargetable => _player != null && _playerController != null
                                        && !_playerController.IsDead && !_playerController.IsRespawning;
 
-    protected bool PlayerDetected => PlayerIsTargetable && ToPlayer.magnitude <= _detectionRange;
+    // Is the player being hunted right now? (seen recently, or hit us recently, and inside our territory)
+    protected bool PlayerDetected => PlayerIsTargetable && _awareness.IsAware(Time.time, InTerritory(_player.position));
 
-    protected bool PlayerLost => !PlayerIsTargetable || ToPlayer.magnitude > _detectionRange * _loseInterestMultiplier;
+    protected bool PlayerLost => !PlayerDetected;
+
+    // Inside the box this enemy guards (centred on its spawn point)?
+    protected bool InTerritory(Vector2 point)
+    {
+        return Mathf.Abs(point.x - StartPosition.x) <= _territoryExtents.x
+            && Mathf.Abs(point.y - StartPosition.y) <= _territoryExtents.y;
+    }
+
+    // Seeing = in range (longer once hunting), about the same height, in the territory, nothing solid between.
+    private bool CanSeePlayer()
+    {
+        if (!PlayerIsTargetable || !InTerritory(_player.position)) return false;
+        Vector2 d = ToPlayer;
+        float range = _awareness.IsAggro ? _detectionRange * _loseInterestMultiplier : _detectionRange;
+        if (d.magnitude > range || Mathf.Abs(d.y) > _sightHeight) return false;
+        if (!_needsLineOfSight) return true;
+        Vector2 eye = (Vector2)transform.position + Vector2.up * 0.3f;
+        return !Physics2D.Linecast(eye, _player.position, _groundLayer);
+    }
+
+    // Getting hit or parried by the player always gets our attention (if they're in our territory).
+    private void Provoke(Entity attacker)
+    {
+        if (attacker is PlayerController && PlayerIsTargetable && InTerritory(_player.position))
+            _awareness.Provoke(Time.time);
+    }
 
     protected bool InAttackRange(EnemyAttack attack, float heightTolerance = 1f)
     {
@@ -189,7 +244,10 @@ public abstract class Enemy : Entity, IParryReceiver
         Vector2 wallOrigin = new Vector2(b.center.x, b.center.y);
         if (Physics2D.Raycast(wallOrigin, Vector2.right * dir, b.extents.x + 0.1f, _groundLayer)) return false;
         Vector2 ledgeOrigin = new Vector2(b.center.x + dir * (b.extents.x + 0.1f), b.min.y + 0.1f);
-        return Physics2D.Raycast(ledgeOrigin, Vector2.down, 0.6f, _groundLayer);
+        if (!Physics2D.Raycast(ledgeOrigin, Vector2.down, 0.6f, _groundLayer)) return false;
+        // Territory edge: may not walk further OUT (walking back in is always fine).
+        float offset = transform.position.x - StartPosition.x;
+        return !(Mathf.Abs(offset) >= _territoryExtents.x && Mathf.Sign(offset) == dir);
     }
 
     // Physics step: walk at `speed` in `direction` (or stand if blocked), playing the matching clip.
@@ -282,6 +340,7 @@ public abstract class Enemy : Entity, IParryReceiver
 
         if (!base.TakeDamage(info)) return false;
         _flashTimer = _hitFlashTime;
+        Provoke(info.Source);
 
         if (finisher)
         {
@@ -306,6 +365,7 @@ public abstract class Enemy : Entity, IParryReceiver
     // IParryReceiver: the player deflected one of this enemy's attacks.
     public virtual void OnParried(bool perfect, float postureDamage, Vector2 parrierPosition)
     {
+        Provoke(_playerEntity);
         _posture.Add(postureDamage);
         if (IsBroken || IsDead) return;
         float dir = transform.position.x >= parrierPosition.x ? 1f : -1f;
@@ -379,10 +439,76 @@ public abstract class Enemy : Entity, IParryReceiver
         public override void Tick(float dt)
         {
             if (Owner.PlayerDetected)
-                Owner.Brain.ChangeState(Owner.DecideState());
+                Owner.Brain.ChangeState(Owner._alert);
         }
 
         public override void FixedTick(float dt) => Owner.Walk(Owner.PatrolDirection(), Owner._moveSpeed);
+    }
+
+    // "!" - stop, turn to the player, then engage. Makes enemies readable instead of instantly charging.
+    private class AlertState : State<Enemy>
+    {
+        private float _timeLeft;
+
+        public AlertState(Enemy owner) : base(owner) { }
+
+        public override void Enter()
+        {
+            _timeLeft = Owner._alertTime;
+            Owner.FacePlayer();
+            Owner.PlayAnim("idle");
+            CombatFx fx = CombatFx.Instance;
+            Vector3 pos = Owner.transform.position + Vector3.up * Owner._telegraphHeight;
+            CombatFx.Play(fx != null ? fx.Alert : null, pos, false, Owner.transform);
+        }
+
+        public override void Tick(float dt)
+        {
+            _timeLeft -= dt;
+            if (_timeLeft <= 0f) Owner.Brain.ChangeState(Owner.DecideState());
+        }
+
+        public override void FixedTick(float dt) => Owner.StopMoving();
+    }
+
+    // Gave up: walk back to the spawn point, then reset and patrol. Spotting the player again re-engages.
+    private class ReturnHomeState : State<Enemy>
+    {
+        private float _blockedTime;
+
+        public ReturnHomeState(Enemy owner) : base(owner) { }
+
+        public override void Enter() => _blockedTime = 0f;
+
+        public override void Tick(float dt)
+        {
+            if (Owner.PlayerDetected)
+            {
+                Owner.Brain.ChangeState(Owner.DecideState());
+                return;
+            }
+            bool home = Mathf.Abs(Owner.transform.position.x - Owner.StartPosition.x) <= 0.25f;
+            if (home || _blockedTime > 2f)   // can't get home (knocked off its platform): reset where it is
+            {
+                Owner.ResetAtHome();
+                Owner.Brain.ChangeState(Owner._patrol);
+            }
+        }
+
+        public override void FixedTick(float dt)
+        {
+            float dir = Mathf.Sign(Owner.StartPosition.x - Owner.transform.position.x);
+            bool moved = Owner.Walk(dir, Owner._moveSpeed * Owner._returnSpeedMultiplier);
+            _blockedTime = moved ? 0f : _blockedTime + dt;
+        }
+    }
+
+    private void ResetAtHome()
+    {
+        _awareness.Calm();
+        if (!_resetWhenHome) return;
+        _health?.ResetHealth();
+        _posture.EndBreak();
     }
 
     private class StunnedState : State<Enemy>
@@ -484,6 +610,10 @@ public abstract class Enemy : Entity, IParryReceiver
         Vector3 center = Application.isPlaying ? (Vector3)StartPosition : transform.position;
         Gizmos.color = Color.yellow;
         Gizmos.DrawLine(center + Vector3.left * _patrolDistance, center + Vector3.right * _patrolDistance);
+        Gizmos.color = new Color(0.4f, 0.9f, 1f, 0.8f);   // territory
+        Gizmos.DrawWireCube(center, new Vector3(_territoryExtents.x * 2f, _territoryExtents.y * 2f, 0f));
+        Gizmos.color = new Color(1f, 0.3f, 0.3f, 0.5f);   // sight height band
+        Gizmos.DrawWireCube(transform.position, new Vector3(_detectionRange * 2f, _sightHeight * 2f, 0f));
     }
 
     // Draw an attack's reach (orange) and, for melee, its hitbox (red).

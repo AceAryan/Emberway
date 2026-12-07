@@ -145,6 +145,7 @@ public static class EnemySetupTool
         fx.Poof = CombatSetupTool.LoadFrames(Sprites + "FX/fx_poof.png");
         fx.Sparkle = CombatSetupTool.LoadFrames(Sprites + "FX/fx_sparkle.png");
         fx.Blast = CombatSetupTool.LoadFrames(Sprites + "FX/fx_blast.png");
+        fx.Alert = CombatSetupTool.LoadFrames(Sprites + "FX/fx_alert.png");
         fx.Net = CombatSetupTool.LoadFrames(Sprites + "Projectiles/proj_net.png");
         fx.Pellet = CombatSetupTool.LoadFrames(Sprites + "Projectiles/proj_pellet.png");
         fx.NetTrap = CombatSetupTool.LoadFrames(Sprites + "Projectiles/proj_net_trap.png");

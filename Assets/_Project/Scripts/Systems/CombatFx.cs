@@ -15,6 +15,7 @@ public class CombatFx : ScriptableObject
     [Header("Phase 4: telegraphs and effects")]
     public Sprite[] TelegraphParry;    // gold glint: this attack can be parried
     public Sprite[] TelegraphDanger;   // red glint: unblockable, dodge it
+    public Sprite[] Alert;             // "!" when an enemy notices the player
     public Sprite[] Poof;              // smoke puff
     public Sprite[] Sparkle;           // dragon cheer
     public Sprite[] Blast;             // blunderbuss cone, muzzle at the left edge

@@ -179,6 +179,54 @@ public class AiCoreTests
         Assert.AreEqual(1.5f, root.Remaining, 1e-5f);
     }
 
+    // ---------------- Awareness ----------------
+
+    [Test]
+    public void Awareness_UnseenPlayer_IsNotAware()
+    {
+        var a = new Awareness(1.5f);
+        a.Update(0f, false);
+        Assert.IsFalse(a.IsAware(0f, true));
+    }
+
+    [Test]
+    public void Awareness_RemembersForMemoryTime_ThenForgets()
+    {
+        var a = new Awareness(1.5f);
+        a.Update(0f, true);
+        a.Update(1.4f, false);
+        Assert.IsTrue(a.IsAware(1.4f, true));
+        a.Update(1.6f, false);
+        Assert.IsFalse(a.IsAware(1.6f, true));
+        Assert.IsTrue(a.IsAggro, "still aggro until it walks home and calms down");
+    }
+
+    [Test]
+    public void Awareness_PlayerOutsideTerritory_IsNotAware()
+    {
+        var a = new Awareness(1.5f);
+        a.Update(0f, true);
+        Assert.IsFalse(a.IsAware(0f, false));
+    }
+
+    [Test]
+    public void Awareness_ProvokeWithoutSight_IsAware()
+    {
+        var a = new Awareness(1.5f);
+        a.Provoke(2f);
+        Assert.IsTrue(a.IsAware(2.5f, true));
+    }
+
+    [Test]
+    public void Awareness_Calm_ClearsAggro()
+    {
+        var a = new Awareness(1.5f);
+        a.Update(0f, true);
+        a.Calm();
+        Assert.IsFalse(a.IsAggro);
+        Assert.IsFalse(a.IsAware(0f, true));
+    }
+
     // ---------------- SpriteAnimationClock ----------------
 
     [Test]
