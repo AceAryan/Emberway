@@ -7,6 +7,7 @@
 Phase 4 (own frame sizes):
 - fx_telegraph_parry  16x16 : gold glint above an enemy = "this attack can be PARRIED" (4 frames)
 - fx_telegraph_danger 16x16 : red glint = UNBLOCKABLE, dodge it (4 frames)
+- fx_alert          16x16 : "!" popping up when an enemy notices Mira (5 frames)
 - fx_poof             32x32 : smoke puff (teleport, enemy defeated, projectile fizzle) (5 frames)
 - fx_sparkle          16x16 : little stars over the dragon when it cheers (4 frames)
 - fx_blast            64x32 : blunderbuss point-blank cone, muzzle on the LEFT edge (4 frames)
@@ -151,6 +152,21 @@ def blast():
     return frames
 
 
+def alert():
+    """'!' that pops up (overshoot), holds, then fades out."""
+    frames = []
+    for i, (lift, alpha) in enumerate(((3, 255), (0, 255), (1, 255), (1, 255), (1, 120))):
+        c = Canvas(16, 16)
+        col = SPARK if alpha == 255 else (SPARK[0], SPARK[1], SPARK[2], alpha)
+        top = 3 + lift
+        c.rect(6.5, top, 8.5, top + 6, col)        # bar
+        c.rect(6.5, top + 8, 8.5, top + 9, col)    # dot
+        c.set(7.5, top + 1, EYE_SHINE if alpha == 255 else col)
+        c.outline(OUTLINE)
+        frames.append(c)
+    return frames
+
+
 ANIMATIONS = {
     "parry_perfect": perfect(),
     "parry_imperfect": imperfect(),
@@ -160,6 +176,7 @@ ANIMATIONS = {
     "poof": poof(),
     "sparkle": sparkle(),
     "blast": blast(),
+    "alert": alert(),
 }
 
 
