@@ -426,7 +426,8 @@ public abstract class Enemy : Entity, IParryReceiver
         public override void FixedTick(float dt)
         {
             bool active = _sequence.Phase == AttackPhase.Active;
-            float vx = active && Attack.LungeSpeed > 0f ? Owner.Facing * Attack.LungeSpeed : 0f;
+            bool lunging = active && Attack.LungeSpeed > 0f && Owner.CanWalk(Owner.Facing);   // never lunge off a ledge
+            float vx = lunging ? Owner.Facing * Attack.LungeSpeed : 0f;
             Owner._rb.linearVelocity = new Vector2(vx, Owner._rb.linearVelocity.y);
 
             if (active && Attack.Kind == AttackHitKind.Melee && !_hitDone)

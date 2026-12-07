@@ -248,8 +248,20 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
 
     private float PlayerFacing => _player != null ? Mathf.Sign(_player.localScale.x) : 1f;
 
-    // The spot it wants to be at: a little behind Mira.
-    private float FollowTargetX => _player.position.x - PlayerFacing * _followDistance;
+    // The spot it wants to be at: a little to the side of Mira it's already on. (Using "behind her" made
+    // it run through her to the other side every time she turned around mid-fight.) When she walks
+    // away, the side it's on IS behind her.
+    private float FollowTargetX
+    {
+        get
+        {
+            float side = transform.position.x <= _player.position.x ? -1f : 1f;
+            return _player.position.x + side * _followDistance;
+        }
+    }
+
+    // Teleport destination: behind Mira, where she's coming from.
+    private float BehindPlayerX => _player.position.x - PlayerFacing * _followDistance;
 
     private void TeleportToPlayer()
     {
@@ -258,7 +270,7 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
         CombatFx.Play(fx != null ? fx.Poof : null, transform.position);
 
         // Land behind Mira if there's floor there, else right at her feet.
-        Vector2 target = new Vector2(FollowTargetX, _player.position.y);
+        Vector2 target = new Vector2(BehindPlayerX, _player.position.y);
         RaycastHit2D floor = Physics2D.Raycast(target + Vector2.up * 0.5f, Vector2.down, 3f, _groundLayer);
         if (!floor) target.x = _player.position.x;
 
