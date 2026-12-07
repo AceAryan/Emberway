@@ -18,6 +18,10 @@ public class Room : MonoBehaviour
     public string RoomId => _roomId;
     public PolygonCollider2D CameraBounds => _cameraBounds;
     public Color Background => _background;
+    [Tooltip("Ambience bed: Resources/Audio/Ambience/amb_<name> (forest, cave...).")]
+    [SerializeField] private string _ambience = "forest";
+    public string Ambience => _ambience;
+    public void SetAmbience(string ambience) => _ambience = ambience;
     public Vector2 DefaultSpawn => _defaultSpawn != null ? (Vector2)_defaultSpawn.position : (Vector2)transform.position;
 
     // World-space rectangle of the room (from the camera bounds).

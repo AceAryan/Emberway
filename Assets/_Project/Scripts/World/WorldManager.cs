@@ -156,6 +156,7 @@ public class WorldManager : MonoBehaviour
         _busy = true;
         _player.SetControlLocked(true);
         _player.SetFrozen(true);                   // no falling while the floor is being swapped
+        Sfx.UI("door", 0.8f);
         yield return _fader.FadeTo(1f, _fadeOutTime);
 
         yield return SwapRoom(targetRoom);
@@ -188,6 +189,7 @@ public class WorldManager : MonoBehaviour
         string roomId = Room.Current.RoomId;
         Hearth hearth = Room.Current.FindHearth(hearthId);
         if (hearth != null) hearth.Light();
+        Sfx.UI("rest", 0.8f);
 
         yield return new WaitForSecondsRealtime(0.5f);   // watch the fire catch
         yield return _fader.FadeTo(1f, 0.4f);

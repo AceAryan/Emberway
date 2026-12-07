@@ -353,6 +353,7 @@ public static class WorldBuilder
         Color bg = new Color(0.106f, 0.169f, 0.157f);
         if (RoomLayout.TryParseHex(layout.Background, out float r, out float g, out float b)) bg = new Color(r, g, b);
         room.Configure(layout.Name, poly, spawn, bg);
+        room.SetAmbience(layout.Ambience);
 
         EditorSceneManager.SaveScene(scene, $"{RoomScenesFolder}/{layout.Name}.unity");
         return true;

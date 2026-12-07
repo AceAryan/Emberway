@@ -25,6 +25,19 @@ public class HoundEnemy : Enemy
         _chase = new ChaseState(this);
     }
 
+    protected override string VoiceClip(VoiceLine line)
+    {
+        switch (line)
+        {
+            case VoiceLine.Alert: return "hound_bark";
+            case VoiceLine.Idle: return Random.value < 0.6f ? "hound_sniff" : "hound_growl";
+            case VoiceLine.Death: return "hound_death";
+            default: return null;   // its lunge has its own sound (atk_lunge)
+        }
+    }
+
+    protected override Vector2 IdleVoiceInterval => new Vector2(5f, 10f);
+
     protected override IState DecideState() => PlayerDetected ? _chase : Patrol;
 
     private class ChaseState : State<HoundEnemy>

@@ -164,7 +164,38 @@ public abstract class Enemy : Entity, IParryReceiver
         UpdateTint();
         _awareness.Update(Time.time, CanSeePlayer());   // perception first, then decisions
         Brain.Tick(Time.deltaTime);
+        UpdateIdleVoice();
     }
+
+    // ---------------- voice (Phase 5.5 audio) ----------------
+
+    public enum VoiceLine { Alert, Idle, Hurt, Attack, Death }
+
+    // Which clip (Resources/Audio/Sfx id) this enemy uses for a line; null = silent. Override per archetype.
+    protected virtual string VoiceClip(VoiceLine line) => null;
+    protected virtual float VoicePitch => 1f;
+    protected virtual Vector2 IdleVoiceInterval => new Vector2(6f, 12f);
+
+    private float _nextIdleVoice = -1f;
+
+    // Talking / sniffing while calm: positional, so you can hear WHERE the hunters are before you see them.
+    private void UpdateIdleVoice()
+    {
+        if (_awareness.IsAggro || IsStunnedOrBroken) { _nextIdleVoice = -1f; return; }
+        Vector2 range = IdleVoiceInterval;
+        if (_nextIdleVoice < 0f) _nextIdleVoice = Time.time + Random.Range(range.x * 0.3f, range.y);
+        if (Time.time < _nextIdleVoice) return;
+        _nextIdleVoice = Time.time + Random.Range(range.x, range.y);
+        Speak(VoiceLine.Idle);
+    }
+
+    protected void Speak(VoiceLine line, float volume = 1f)
+    {
+        string clip = VoiceClip(line);
+        if (clip != null) Sfx.Follow(clip, transform, volume, VoicePitch, 0.04f);
+    }
+
+    private bool IsStunnedOrBroken => IsBroken || IsStunned;
 
     protected virtual void FixedUpdate()
     {
@@ -348,6 +379,7 @@ public abstract class Enemy : Entity, IParryReceiver
         if (!base.TakeDamage(info)) return false;
         _flashTimer = _hitFlashTime;
         Provoke(info.Source);
+        if (!IsDead && Random.value < 0.6f) Speak(VoiceLine.Hurt, 0.8f);
 
         if (finisher)
         {
@@ -385,6 +417,7 @@ public abstract class Enemy : Entity, IParryReceiver
         Stun(_posture.Meter.BreakTimeLeft, new Vector2(0f, _rb != null ? _rb.linearVelocity.y : 0f));
         HitStop.Freeze(_breakHitStop);
         CombatFx.Play(CombatFx.Instance != null ? CombatFx.Instance.PostureBreak : null, transform.position);
+        Sfx.Play("posture_break", transform.position);
         Debug.Log($"{name} posture BROKEN");
     }
 
@@ -431,6 +464,9 @@ public abstract class Enemy : Entity, IParryReceiver
     {
         Debug.Log($"{gameObject.name} defeated.");
         CombatFx.Play(CombatFx.Instance != null ? CombatFx.Instance.Poof : null, transform.position);
+        string deathClip = VoiceClip(VoiceLine.Death);
+        if (deathClip != null) Sfx.Play(deathClip, transform.position, 1f, VoicePitch);
+        Sfx.Play("poof", transform.position, 0.8f);
         EventBus<EnemyDefeatedEvent>.Publish(new EnemyDefeatedEvent { Position = transform.position, Enemy = this });
         Destroy(gameObject);
     }
@@ -467,6 +503,7 @@ public abstract class Enemy : Entity, IParryReceiver
             CombatFx fx = CombatFx.Instance;
             Vector3 pos = Owner.transform.position + Vector3.up * Owner._telegraphHeight;
             CombatFx.Play(fx != null ? fx.Alert : null, pos, false, Owner.transform);
+            Owner.Speak(VoiceLine.Alert);
         }
 
         public override void Tick(float dt)
@@ -600,10 +637,13 @@ public abstract class Enemy : Entity, IParryReceiver
                 case AttackPhase.Windup:
                     Owner.TelegraphTint = Attack.Unblockable ? Owner._dangerTelegraph : Owner._parryTelegraph;
                     Owner.TelegraphWeight = 0.1f;   // the glint comes later (Tick), at a fixed lead before the hit
+                    Sfx.Play("windup_" + Attack.Name, Owner.transform.position, 0.9f);
                     Owner.PlayAnim(Attack.Name + "_windup", true);
                     break;
                 case AttackPhase.Active:
                     Owner.TelegraphTint = null;
+                    Sfx.Play("atk_" + Attack.Name, Owner.transform.position);
+                    if (Random.value < 0.5f) Owner.Speak(VoiceLine.Attack, 0.7f);
                     Owner.PlayAnim(Attack.Name, true);
                     break;
                 case AttackPhase.Recovery:
@@ -622,6 +662,7 @@ public abstract class Enemy : Entity, IParryReceiver
             if (fx == null) return;
             Vector3 pos = Owner.transform.position + Vector3.up * Owner._telegraphHeight;
             CombatFx.Play(Attack.Unblockable ? fx.TelegraphDanger : fx.TelegraphParry, pos, false, Owner.transform);
+            Sfx.Play(Attack.Unblockable ? "glint_danger" : "glint_parry", pos, 1f, 1f, 0f);   // the audible parry cue
         }
     }
 

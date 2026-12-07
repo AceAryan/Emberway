@@ -15,13 +15,17 @@ public class NetProjectile : Projectile
         _flightSpeed = flightSpeed;
     }
 
-    protected override void OnHitPlayer(PlayerController player) => player.TryNet(_rootTime);
+    protected override void OnHitPlayer(PlayerController player)
+    {
+        if (player.TryNet(_rootTime)) Sfx.Play("net_snare", player.transform.position);
+    }
 
     // The dragon (or anything else nettable that isn't the player).
     protected override bool TryHitOther(Collider2D col)
     {
         if (!col.TryGetComponent(out INettable target) || target is PlayerController) return false;
         if (!target.TryNet(_rootTime)) return false;   // already caught: fly past
+        Sfx.Play("net_snare", transform.position);
         Despawn(false);
         return true;
     }

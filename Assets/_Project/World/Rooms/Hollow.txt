@@ -1,6 +1,7 @@
 # A hollow under the forest floor. One hound, thorns, planks back up.
 name: Hollow
 background: 141f1d
+ambience: cave
 door A: Forest_03 C
 door B: Clearing A
 notice 1: Climb the planks to get back up

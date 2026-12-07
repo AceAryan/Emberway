@@ -71,6 +71,11 @@ public class TrapperEnemy : Enemy
         }
     }
 
+    // ---------------- voice ----------------
+
+    protected override string VoiceClip(VoiceLine line) => HunterVoice.Clip(line);
+    protected override float VoicePitch => 1.08f;
+
     protected override IState DecideState()
     {
         if (DragonNeedsGrab) return _grab;

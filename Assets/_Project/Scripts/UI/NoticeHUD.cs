@@ -78,6 +78,7 @@ public class NoticeHUD : MonoBehaviour
             NoticeEvent e = slot.Queue.Dequeue();
             slot.Showing = e.Text;
             Layout(slot, e.Text);
+            PlayChime(e.Style);
             float start = slot.Group.alpha;
             for (float t = 0f; t < FadeIn; t += Time.unscaledDeltaTime)
             {
@@ -98,6 +99,17 @@ public class NoticeHUD : MonoBehaviour
             slot.Showing = null;
         }
         slot.Routine = null;
+    }
+
+    private static void PlayChime(NoticeStyle style)
+    {
+        switch (style)
+        {
+            case NoticeStyle.Tutorial: Sfx.UI("notice", 0.8f); break;
+            case NoticeStyle.Hint: Sfx.UI("hint"); break;
+            case NoticeStyle.Story: Sfx.UI("story"); break;
+            // Alerts come with an action that already makes a sound.
+        }
     }
 
     // Size the frame to the text: wrap at MaxWidth, never wider than the text needs.

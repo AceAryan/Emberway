@@ -46,6 +46,11 @@ public class GunnerEnemy : Enemy
         _engage = new EngageState(this);
     }
 
+    // ---------------- voice ----------------
+
+    protected override string VoiceClip(VoiceLine line) => HunterVoice.Clip(line);
+    protected override float VoicePitch => 0.88f;
+
     protected override IState DecideState() => PlayerDetected ? _engage : Patrol;
 
     protected override void OnAttackPhase(EnemyAttack attack, AttackPhase phase)

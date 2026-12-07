@@ -147,6 +147,7 @@ public class Projectile : MonoBehaviour, IParryReceiver
     protected virtual void Reflect()
     {
         Reflected = true;
+        Sfx.Play("reflect", transform.position);
         Vector2 target = Owner != null ? (Vector2)Owner.transform.position : (Vector2)transform.position - Velocity;
         Vector2 dir = (target - (Vector2)transform.position).normalized;
         Velocity = dir * Velocity.magnitude * 1.4f;

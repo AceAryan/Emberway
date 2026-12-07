@@ -177,6 +177,7 @@ public class PlayerController : Entity, INettable
     private void Update()
     {
         CheckGround();
+        UpdateFootsteps();
         UpdateSafeGround();
         UpdateJumpTimers();
         UpdateDashTimers();
@@ -212,6 +213,7 @@ public class PlayerController : Entity, INettable
             // the release event came before the jump existed, so apply the short-hop cut right away.
             float jumpVelocity = _jumpHeld ? _jumpForce : _jumpForce * _jumpCutMultiplier;
             _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, jumpVelocity);
+            Sfx.Play("jump", transform.position, 1f, 1f, 0.08f);
             _jumpBufferTimer = 0f;   // use the press only once
             _coyoteTimer = 0f;       // no second jump from the same grace window
         }
@@ -270,6 +272,7 @@ public class PlayerController : Entity, INettable
         // Dash where the stick points; if neutral, where we're facing.
         _dashDirection = Mathf.Abs(_moveInput.x) > 0.1f ? Mathf.Sign(_moveInput.x) : Mathf.Sign(transform.localScale.x);
         _isDashing = true;
+        Sfx.Play("dash", transform.position);
         _dashTimer = _dashDuration;
         _dashCooldownTimer = _dashCooldown;
         if (!_isGrounded) _canAirDash = false;
@@ -355,6 +358,36 @@ public class PlayerController : Entity, INettable
             transform.localScale = new Vector3(-1, 1, 1);
     }
 
+    // Footsteps every `_stepDistance` units walked on the ground; a landing thud after a real fall.
+    [Header("Audio")]
+    [SerializeField] private float _stepDistance = 1.15f;
+    private float _stepTravel;
+    private bool _wasGroundedForAudio = true;
+    private float _fallSpeed;
+
+    private void UpdateFootsteps()
+    {
+        Vector2 v = _rb.linearVelocity;
+        if (!_isGrounded)
+        {
+            _fallSpeed = Mathf.Min(_fallSpeed, v.y);
+            _wasGroundedForAudio = false;
+            return;
+        }
+        if (!_wasGroundedForAudio)
+        {
+            if (_fallSpeed < -6f) Sfx.Play("land", transform.position, Mathf.InverseLerp(-6f, -20f, _fallSpeed) * 0.6f + 0.4f);
+            _stepTravel = _stepDistance * 0.5f;
+        }
+        _wasGroundedForAudio = true;
+        _fallSpeed = 0f;
+        if (_isDashing || Mathf.Abs(v.x) < 0.5f) { _stepTravel = Mathf.Min(_stepTravel, _stepDistance * 0.6f); return; }
+        _stepTravel += Mathf.Abs(v.x) * Time.deltaTime;
+        if (_stepTravel < _stepDistance) return;
+        _stepTravel = 0f;
+        Sfx.Play("step", transform.position, 1f, 1f, 0.1f);
+    }
+
     // Checks if the player is currently touching the ground using a small circle overlap for jump logic
     private void CheckGround()
     {
@@ -406,6 +439,7 @@ public class PlayerController : Entity, INettable
 
         yield return new WaitForSeconds(step.Startup);
         EnableHitbox(step);
+        Sfx.Play("swing", transform.position, 1f, 1f + 0.07f * index);
         yield return new WaitForSeconds(step.Active);
         DisableHitbox();
         yield return new WaitForSeconds(step.Recovery);
@@ -465,6 +499,7 @@ public class PlayerController : Entity, INettable
         if (!base.TakeDamage(info)) return false;
         if (IsDead) return true;                         // Die() takes over
 
+        Sfx.Play("hurt", transform.position);
         _hurtTimer = _hurtStunTime;
         _invulnerableTimer = _invulnerabilityTime;
         CancelAttack();
@@ -525,6 +560,7 @@ public class PlayerController : Entity, INettable
             if (_ember.Add(1)) PublishEmber();
             HitStop.Freeze(_parryHitStop);
             CombatFx.Play(fx != null ? fx.PerfectParry : null, contact);
+            Sfx.Play("parry_perfect", contact, 1f, 1f, 0.03f);
         }
         else
         {
@@ -541,6 +577,7 @@ public class PlayerController : Entity, INettable
             _rb.linearVelocity = new Vector2(dir * _imperfectPushback, _rb.linearVelocity.y);
             _invulnerableTimer = Mathf.Max(_invulnerableTimer, 0.2f);   // the same attack can't hit twice
             CombatFx.Play(fx != null ? fx.ImperfectParry : null, contact);
+            Sfx.Play("parry_imperfect", contact);
         }
 
         Debug.Log(perfect ? "PERFECT parry" : "Imperfect parry");
@@ -550,6 +587,7 @@ public class PlayerController : Entity, INettable
     // Our attack landed: progress towards winning back a recoverable heart.
     private void OnAttackLanded(Entity target)
     {
+        if (target != null) Sfx.Play("hit", target.transform.position, 1f, 1f, 0.08f);
         if (_recoverable.RegisterHit())
             _health.Heal(1);                             // raises HealthChanged -> HUD (recoverable already decremented)
     }
@@ -563,6 +601,7 @@ public class PlayerController : Entity, INettable
     public override void Die()
     {
         Debug.Log("Player died.");
+        Sfx.Play("death", transform.position, 1f, 1f, 0f);
         EventBus<PlayerDiedEvent>.Publish(new PlayerDiedEvent());
         StartCoroutine(DeathRoutine());
     }
@@ -658,6 +697,7 @@ public class PlayerController : Entity, INettable
     {
         if (_isRespawning || IsDead) return false;
         _recoverable.Clear();
+        Sfx.Play("thorns", transform.position);
         _health.TakeDamage(damage);              // lethal -> Died -> Die()
         if (IsDead) return false;
         CancelAttack();

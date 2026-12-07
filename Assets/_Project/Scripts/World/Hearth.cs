@@ -38,6 +38,7 @@ public class Hearth : MonoBehaviour
         _lit = GameSession.Instance != null && GameSession.Instance.Data.IsHearthLit(_hearthId);
         _anim.Play(_lit ? "lit" : "unlit");
         if (_prompt != null) _prompt.enabled = false;
+        if (_lit) SoundEmitter.Attach(gameObject, "hearth_loop", 0.9f);
     }
 
     private void Update()
@@ -62,6 +63,8 @@ public class Hearth : MonoBehaviour
         if (_lit) return;
         _lit = true;
         _anim.Play("lit");
+        Sfx.Play("hearth_ignite", transform.position);
+        SoundEmitter.Attach(gameObject, "hearth_loop", 0.9f);
         CombatFx fx = CombatFx.Instance;
         CombatFx.Play(fx != null ? fx.Sparkle : null, transform.position + Vector3.up * 0.4f);
     }

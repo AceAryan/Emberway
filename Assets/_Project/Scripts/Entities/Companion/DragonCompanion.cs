@@ -227,6 +227,11 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
         _verticalSpeed = 0f;
         CombatFx.Play(CombatFx.Instance != null ? CombatFx.Instance.Poof : null, transform.position);
         if (announce)
+        {
+            Sfx.Play("net_cut", transform.position);
+            Sfx.UI("freed", 0.8f);
+        }
+        if (announce)
             EventBus<DragonCapturedEvent>.Publish(new DragonCapturedEvent { Captured = false, Position = Position });
     }
 
@@ -349,9 +354,12 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
 
         public FollowState(DragonCompanion owner) : base(owner) { }
 
+        private float _nextChirp;
+
         public override void Enter()
         {
             _stuckTime = 0f;
+            _nextChirp = Time.time + Random.Range(4f, 10f);
             Owner.SetCaughtVisuals(false, Owner._baseSortingOrder);
         }
 
@@ -359,6 +367,11 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
         {
             DragonCompanion d = Owner;
             if (d._player == null) return;
+            if (Time.time >= _nextChirp)
+            {
+                _nextChirp = Time.time + Random.Range(8f, 16f);   // happy little noises now and then
+                Sfx.Follow("dragon_chirp", d.transform, 0.8f, 1f, 0.08f);
+            }
             if (d._playerController != null && d._playerController.IsRespawning)
             {
                 _vx = 0f;
@@ -402,6 +415,7 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
         {
             Owner.SetCaughtVisuals(false, Owner._baseSortingOrder);
             Owner._anim.Play("cheer", true);
+            Sfx.Follow("dragon_cheer", Owner.transform);
             CombatFx fx = CombatFx.Instance;
             CombatFx.Play(fx != null ? fx.Sparkle : null, Owner.transform.position + Vector3.up * 0.55f, false, Owner.transform);
         }
@@ -416,12 +430,23 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
 
     private class NettedState : State<DragonCompanion>
     {
+        private float _nextCry;
+
         public NettedState(DragonCompanion owner) : base(owner) { }
 
         public override void Enter()
         {
             Owner.SetCaughtVisuals(true, Owner._baseSortingOrder);
             Owner._anim.Play("struggle");
+            _nextCry = Time.time + 0.5f;
+        }
+
+        // Crying for help on repeat: positional, so Mira can find the dragon by ear.
+        public override void Tick(float dt)
+        {
+            if (Time.time < _nextCry) return;
+            _nextCry = Time.time + Random.Range(2.5f, 4.5f);
+            Sfx.Follow("dragon_cry", Owner.transform, 0.9f);
         }
 
         public override void FixedTick(float dt) => Owner.Step(0f, dt);   // falls if dropped mid-air
