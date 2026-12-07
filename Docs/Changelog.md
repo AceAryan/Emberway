@@ -1,5 +1,28 @@
 # Changelog
 
+## Phase 5 — World
+
+### Added
+- `Core` scene (persistent: player, dragon, camera, HUD, managers) + one additive room scene at a time. `WorldManager`: boot, doors, rest, death, hazards, pits; `ScreenFader`. [ADR 0008](Decisions/0008-scene-per-room.md).
+- Text room layouts (`World/Rooms/*.txt`, `RoomLayout` parser) and **Emberway → Setup → Phase 5 World** / **World → Rebuild Rooms** (`WorldBuilder`): autotiled ground `Tilemap` with composite collider, planks, thorns, decor, enemies, doors, hearths, signs, build scene list. `PlayFromRoom`: Play in a room scene boots through Core.
+- `Room`, `RoomDoor`, `Hearth`, `HazardZone`, `DragonCaptiveSpot`, `ProximityText`, `CompanionDirector`.
+- Save system: `SaveData`, `SaveSerializer`, `SaveStore` (atomic write, `.bak` fallback), `GameSession`, `WorldFlags`. **World → Delete Save / Open Save Folder**. [ADR 0009](Decisions/0009-json-save-files.md).
+- Events `RoomEnteredEvent`, `HearthRestedEvent`, `GameSavedEvent`.
+- Player: `Teleport`, `SetControlLocked`, `SetFrozen`, `RestoreFull`, `HazardHit`, `RespawnAt`, `ExternalRespawn`, `LastSafePosition`, interact via UP or the `Interact` action (`ConsumeInteract`).
+- Dragon: `JoinPlayer`, `MakeCaptive`; it joins Mira only after being rescued in the Clearing (flag `dragon_rescued`).
+- Art: forest tileset (32-frame autotile), plank, thorns, tree, far tree, bush, grass, hut, sign, hearth (unlit/lit), prompt; forest palette.
+- Rooms: Hut, Forest_01, Forest_02, Forest_03, Hollow, Clearing, Forest_04. `WorldTests` (11 tests).
+- Enemies: calm enemies can't see Mira behind them beyond `_hearingRange`.
+
+### Changed
+- Player death: respawn location is decided by the world (last hearth) when a `WorldManager` exists; test scenes keep respawn-at-start.
+- `Interact` action: Hold interaction removed (instant press).
+- `Emberway` assembly references `Unity.Cinemachine` (confiner per room).
+
+### Removed
+- `CheckpointReachedEvent` (replaced by `HearthRestedEvent`).
+
+
 ## Phase 4 — Enemy AI & companion
 
 ### Added

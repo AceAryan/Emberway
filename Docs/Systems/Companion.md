@@ -39,4 +39,10 @@ Kinematic `Rigidbody2D` + trigger `BoxCollider2D`: it never pushes or blocks. Ea
 - `TryPickUp(carrier, carryPoint)` / `Drop(carrier)` — used by `TrapperEnemy`.
 - `DragonCompanion.Active` — the scene's dragon, for enemy targeting.
 
-Events consumed: `ParryEvent` (perfect → cheer), `EnemyDefeatedEvent` (cheer), `PlayerRespawnedEvent` (freed + teleported to Mira).
+- `JoinPlayer()` — freed if caught, teleported next to Mira, Follow (room changes, respawn).
+- `MakeCaptive(position)` — story: placed in the Netted state at a `DragonCaptiveSpot`.
+
+Events consumed: `ParryEvent` (perfect → cheer), `EnemyDefeatedEvent` (cheer), `PlayerRespawnedEvent` (`JoinPlayer`, unless it is already following next to Mira).
+
+## Story gate (Phase 5)
+`CompanionDirector` (Core) keeps the dragon inactive until it is rescued from the hunters' Clearing (flag `dragon_rescued`), places it captive at the room's `DragonCaptiveSpot`, and calls `JoinPlayer` on every room entry afterwards. See [World](World.md).

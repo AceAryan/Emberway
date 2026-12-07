@@ -15,6 +15,8 @@ Emberway is a 2D action-platformer with metroidvania structure, built in Unity 6
 | [Player](Systems/Player.md) | Movement, input, state machine, attack |
 | [Enemies](Systems/Enemies.md) | Enemy AI framework (state machine, attacks) and archetypes |
 | [Companion](Systems/Companion.md) | Baby dragon follow AI, capture and rescue |
+| [World](Systems/World.md) | Rooms, doors, hearths, hazards, death & respawn, room layouts |
+| [Save System](Systems/SaveSystem.md) | Save data, JSON files, versioning |
 | [Camera](Systems/Camera.md) | Cinemachine follow camera and setup tool |
 | [Combat](Systems/Combat.md) | Damage model, combo, hurt/i-frames, contact damage, respawn, parry, posture, hit-stop, HUD |
 | [Art Pipeline](Systems/ArtPipeline.md) | Code-generated pixel art, specs, asset replacement |
@@ -26,3 +28,5 @@ Emberway is a 2D action-platformer with metroidvania structure, built in Unity 6
 | [0005 — Gameplay rules as plain C# classes](Decisions/0005-pure-rule-classes.md) | |
 | [0006 — Code-driven sprite animation for AI characters](Decisions/0006-code-driven-sprite-animation.md) | |
 | [0007 — Enemy AI as a plain state machine](Decisions/0007-enemy-state-machine.md) | |
+| [0008 — One scene per room next to a persistent Core](Decisions/0008-scene-per-room.md) | |
+| [0009 — JSON save files with atomic writes](Decisions/0009-json-save-files.md) | |

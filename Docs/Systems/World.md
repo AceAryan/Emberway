@@ -1,0 +1,113 @@
+# World
+
+Phase 5. Rooms, transitions, hearths (save points), hazards, death and respawn. Scripts: `Scripts/World`, editor tools `Editor/WorldBuilder.cs` and `Editor/PlayFromRoom.cs`. Saving: see [Save System](SaveSystem.md).
+
+## Scenes
+
+The game runs as one persistent **Core** scene plus exactly one **room** scene at a time, loaded additively ([ADR 0008](../Decisions/0008-scene-per-room.md)).
+
+| Scene | Contents |
+|---|---|
+| `Scenes/Core.unity` | Mira, the baby dragon, Main Camera + Cinemachine, HUD, Global Light 2D, GameManager, `World` object (`WorldManager`, `GameSession`, `CompanionDirector`). Never unloaded |
+| `Scenes/Rooms/<Room>.unity` | Generated from `World/Rooms/<Room>.txt`: ground tilemap, platforms, thorns, props, enemies, doors, hearths, signs, `Room` root |
+| `Scenes/SampleScene.unity` | Phase 0–4 test course. Self-contained (no world flow) |
+
+Build scene list: Core first, then the rooms (set by the setup tool). **Play from Core**, or from any room scene: `PlayFromRoom` boots through Core and starts in the open room.
+
+## WorldManager
+
+```mermaid
+sequenceDiagram
+    participant D as RoomDoor
+    participant W as WorldManager
+    participant P as PlayerController
+    participant S as SceneManager
+    D->>W: UseDoor(door)
+    W->>P: SetControlLocked(true), SetFrozen(true)
+    W->>W: fade to black (unscaled)
+    W->>S: UnloadSceneAsync(current room)
+    W->>S: LoadSceneAsync(target, Additive), SetActiveScene
+    W->>W: confiner + background from Room
+    W->>P: SetFrozen(false), Teleport(arrival door spawn)
+    W-->>W: publish RoomEnteredEvent
+    W->>W: fade in, unlock
+```
+
+| Flow | Trigger | What happens |
+|---|---|---|
+| Boot | `Start` | Room = editor play-from-room override, else the save's hearth room, else `_newGameRoom` (`Hut`). Fade in, `GameState.Playing` |
+| Door | `RoomDoor` trigger | Swap rooms, place at the target door's arrival point. Arriving through a floor opening pops Mira up (`_upwardArrivalSpeed`) |
+| Rest | `Hearth` (UP / Interact) | Light the hearth, fade, `RestoreFull`, record + save, **reload the room** (enemies return), place at the hearth, `HearthRestedEvent` |
+| Death | `PlayerDiedEvent` | `PlayerController.ExternalRespawn` is set, so the player only plays the death. Wait, fade, reload the hearth's room (or new-game room), `RespawnAt(hearth)` |
+| Hazard | `HazardZone` / pit | `PlayerController.HazardHit` (ignores i-frames, dash, parry). If she survives: quick fade to `LastSafePosition` |
+| Pit | `Update` | Mira below the room's bottom edge − `_pitDepth` = hazard hit (`_pitDamage`) |
+
+Spawned projectiles and effects go into the active scene (the room) and are unloaded with it.
+
+## Rooms from text
+
+Rooms are authored as text in `Assets/_Project/World/Rooms/<Name>.txt` and turned into scenes by **Emberway → Setup → Phase 5 World** (everything) or **Emberway → World → Rebuild Rooms**. Rebuilding overwrites the room scenes, so edit the `.txt` files, not the scenes.
+
+```
+# comment
+name: Forest_01                 (must match the file name)
+background: 1b2b28              (camera colour, optional)
+door A: Hut A                   (grid letter A leads to room Hut, door A)
+sign 1: Hold JUMP for the full height     (\n = new line)
+---
+<grid: 1 char = 1 tile = 1 unit, first row = top>
+```
+
+| Char | Meaning | Built as |
+|---|---|---|
+| `.` / space | air | |
+| `#` | ground | `Tilemap` tile (autotiled by open sides), one `CompositeCollider2D`, layer Ground |
+| `-` | wooden platform | run → one `BoxCollider2D` (top 10 px of the cell), layer Ground |
+| `^` | thorns | run → `HazardZone` trigger at the bottom of the cell |
+| `@` | default spawn | `Spawn` transform (new game, play-from-room) |
+| `*` | ember hearth | `Hearth` + `SpriteAnimator` (`Hearth.asset`), id `<room>_hearth` |
+| `&` | captive dragon spot | `DragonCaptiveSpot` |
+| `u` `\|` `!` `b` | hut, tree, far tree, bush | decor sprites standing on the cell |
+| `1`–`9` | sign | post + `TextMesh` that fades in nearby (`ProximityText`) |
+| `h` `t` `g` | hound, trapper, gunner | prefab instances standing on the cell |
+| `A`–`Z` | door cells | trigger strip on the room's edge (must be declared with `door X:`) |
+
+Door arrival points: side doors 2 tiles inside the room on the door's floor; top doors 1 tile below the opening (Mira falls in); bottom doors on the floor beside the hole. The builder logs errors for unknown tiles, undeclared doors, doors off the edge, unknown target rooms or doors. It logs a warning for one-way connections.
+
+Grass tufts are scattered on open ground tops with a per-cell hash, so rebuilds look identical.
+
+### Current world
+
+```mermaid
+flowchart LR
+    Hut -- A/A --- F1[Forest_01] -- B/A --- F2[Forest_02] -- B/A --- F3[Forest_03<br/>hearth]
+    F3 -- "C (hole) / A (top)" --- Hollow -- B/A --- Clearing[Clearing<br/>hunters + captive dragon] -- B/A --- F4[Forest_04<br/>hearth, end]
+```
+
+## Components
+
+| Component | Scene | Role |
+|---|---|---|
+| `WorldManager` | Core | Flows above. `IsBusy` during any transition |
+| `GameSession` | Core | Owns `SaveData`, `Save()`, `SetFlag()` (saves immediately) |
+| `CompanionDirector` | Core | Story gate for the dragon (below) |
+| `ScreenFader` | Core (runtime) | Overlay canvas (sorting 1000), unscaled fades |
+| `Room` | room root | Id (= scene name), camera bounds, default spawn, background. `Room.Current` |
+| `RoomDoor` | room | Trigger. Target room/door, edge, arrival point |
+| `Hearth` | room | Prompt when Mira can interact. UP/Interact → `WorldManager.RestAt` |
+| `HazardZone` | room | Trigger. `HazardZone.IsNear` keeps safe-ground tracking away from hazards |
+| `DragonCaptiveSpot` | room | Where the dragon waits before the rescue |
+| `ProximityText` | room | Fades sign text in within 4 units |
+
+## Dragon rescue (story gate)
+
+Until the flag `dragon_rescued` is set, the dragon is inactive. On entering a room with a `DragonCaptiveSpot` it is placed there in the Netted state (`DragonCompanion.MakeCaptive`); the trapper may grab and carry it as usual. Hitting the net publishes `DragonCapturedEvent { Captured = false }`; the director sets the flag and saves. After that, every `RoomEnteredEvent` calls `DragonCompanion.JoinPlayer()` (released if caught, teleported to Mira, Follow).
+
+## Player API (Phase 5)
+
+`Teleport(position, facing, velocity)`, `SetControlLocked(bool)` (no input; gravity still applies), `SetFrozen(bool)` (`Rigidbody2D.simulated`), `RestoreFull()`, `HazardHit(damage)`, `RespawnAt(position, facing)`, `ExternalRespawn`, `LastSafePosition` (grounded ≥ 0.15 s, not within 1.2 of a hazard), `CanInteract`, `ConsumeInteract()` (UP press or the `Interact` action, E / gamepad north; the Hold interaction was removed).
+
+## Adding a room
+1. Create `World/Rooms/<Name>.txt` (copy an existing one). Minimum size 20 × 12 so the camera (≈ 17.8 × 10) fits.
+2. Connect doors both ways (`door A: <Other> <Letter>` in both files).
+3. **Emberway → World → Rebuild Rooms**, then open the room scene and press Play.

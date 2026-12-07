@@ -9,7 +9,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 | 2 | Combat core | Attack combo, hurt state with knockback and i-frames, enemy contact damage, health UI | ✅ |
 | 3 | Deflect & posture | Parry window, posture/stagger meter, perfect-parry rewards, hit-stop | ✅ |
 | 4 | Enemy AI & companion | Enemy FSM framework, telegraphed attacks, hunter archetypes, dragon companion follow AI | ✅ |
-| 5 | World | Tilemap rooms, room transitions, save points, save/load, death & respawn | ⬜ |
+| 5 | World | Tilemap rooms, room transitions, save points, save/load, death & respawn | ✅ |
 | 6 | Progression | Dragon evolution stages (fireball, light, attack/defence), ability-gated areas, skill tree, ScriptableObject-driven data | ⬜ |
 | 7 | Bosses | Boss framework (phases, attack patterns), first boss | ⬜ |
 | 8 | Presentation | Menus, pause, world map, audio, VFX and game feel | ⬜ |
@@ -42,7 +42,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] 3-hit combo (palm, rising palm, spinning-kick finisher) with input buffer, grace window and finisher cooldown
 - [x] Player hurt: knockback, stun, blinking invulnerability; dash invulnerability
 - [x] Enemy contact damage with player pass-through; enemy hit flash and knockback stun
-- [x] Respawn at start on death (interim until checkpoints in Phase 5)
+- [x] Respawn at start on death (replaced by hearth respawn in Phase 5)
 - [x] Heart HUD (5 hearts); health bar to be reconsidered with upgrades in Phase 6
 - [x] Combo/hurt animations and HUD via setup tool
 
@@ -69,3 +69,17 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Code-driven `SpriteAnimator` for AI characters; prefabs and setup tool; hunter camp test section
 - [ ] Enemy death animations, audio (Phase 8)
 - [ ] Player posture / guard break (carried over; revisit with bosses in Phase 7)
+
+## Phase 5 — World
+
+- [x] Scene per room loaded next to a persistent Core scene; `WorldManager` with fades ([ADR 0008](Decisions/0008-scene-per-room.md))
+- [x] Rooms authored as text layouts, generated into Tilemap scenes (autotiled ground, composite collider, platforms, thorns, props, enemies, doors, signs)
+- [x] Doors on room edges (side, top, bottom openings) with validated two-way connections; play-from-any-room in the Editor
+- [x] Ember hearths: rest (UP / Interact) to heal, save, reset the room's enemies and set the respawn point
+- [x] Save/load: versioned JSON, atomic writes with backup ([ADR 0009](Decisions/0009-json-save-files.md)); world flags
+- [x] Death → respawn at the last hearth (room reloaded); hazards and pits → damage and return to the last safe ground
+- [x] Forest biome art (tileset, props, hut, hearth) and seven rooms: Hut, Forest 01–04, Hollow, Clearing
+- [x] Story: the dragon is rescued from the hunters in the Clearing and follows Mira from then on
+- [ ] Main menu with save slots / new game (Phase 8)
+- [ ] Parallax backgrounds, ambient effects (Phase 8)
+- [ ] World map (Phase 8)

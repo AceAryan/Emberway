@@ -15,6 +15,7 @@
 | Dash | Left Shift / gamepad right shoulder | `OnDash(InputValue)` |
 | Parry | Right mouse / gamepad left shoulder | `OnParry(InputValue)`: opens the parry window (see [Combat](Combat.md)) |
 | Attack | Left mouse / Enter / gamepad West | `OnAttack(InputValue)`: 3-hit combo (see [Combat](Combat.md)) |
+| Interact | E / gamepad North (also: pressing UP) | `OnInteract(InputValue)`: rest at a hearth (`ConsumeInteract`, see [World](World.md)) |
 
 The template's unused `Sprint` action is also bound to Left Shift. It has no receiver and does nothing.
 
@@ -66,4 +67,4 @@ Direction is the horizontal input, or the facing direction when the input is neu
 | Dead | → Idle when the respawn completes |
 
 ## Attack, hurt, death
-See [Combat](Combat.md): the 3-hit combo (`AttackStep` data, input buffer), hurt knockback and invulnerability (also while dashing), and respawn at the start position. Input is ignored while hurt, rooted or respawning (`CanAct`); while rooted, presses struggle instead (see Combat → Net root). The player GameObject is never destroyed.
+See [Combat](Combat.md): the 3-hit combo (`AttackStep` data, input buffer), hurt knockback and invulnerability (also while dashing), and respawn at the start position. Input is ignored while hurt, rooted or respawning (`CanAct`); while rooted, presses struggle instead (see Combat → Net root). The player GameObject is never destroyed. With a `WorldManager` the respawn point is the last hearth (`ExternalRespawn`, `RespawnAt`); see [World](World.md) for doors, hazards and the control-lock API.

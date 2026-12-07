@@ -22,7 +22,8 @@ Requires Python 3 with Pillow (`pip install pillow`).
 | `projectiles.py` | Net, pellet, net-trap overlay |
 | `metagen.py` | Writes `.meta` files for new sheets and folders: pre-sliced, Point filter, no compression, 32 PPU, deterministic IDs. Never overwrites an existing `.meta` |
 | `ui.py` | HUD art (hearts, recoverable heart, ember pips) |
-| `fx.py` | Combat effects (parry sparks, posture break, telegraph glints, poof, sparkle, blast cone) |
+| `fx.py` | Combat effects (parry sparks, posture break, telegraph glints, poof, sparkle, blast cone, alert `!`) |
+| `forest.py` | Forest biome: autotile ground, plank, thorns, trees, bush, grass, hut, sign, hearth, interact prompt |
 | `build.py` | Builds every target listed in `TARGETS` |
 
 ## Specifications
@@ -56,6 +57,24 @@ Animation clips reference sprites by the texture's GUID (in `.meta`) and the spr
 | Hunter (trapper) | `Sprites/Enemies/Hunters/hunter_trapper_{idle,walk,attack,club,carry}.png` | 48×48 | 39 (0.5 below pivot) | 4 / 4 / 4 / 4 / 4 |
 | Hunter (gunner) | `Sprites/Enemies/Hunters/hunter_gunner_{idle,walk,attack,blast}.png` | 48×48 | 39 (0.5 below pivot) | 4 / 4 / 4 / 5 |
 | Hound | `Sprites/Enemies/Hound/hound_{idle,run,lunge}.png` | 48×32 | 27 (0.375 below pivot) | 4 / 4 / 6 |
+
+## World (forest)
+
+Sheets in `Sprites/World/Forest/forest_*.png`. Props are drawn standing on their bottom pixel row; the room builder puts the sprite's bottom edge on the floor.
+
+| Sheet | Frame size | Frames | Notes |
+|---|---|---|---|
+| `forest_ground` | 32×32 | 32 | Autotile: frame = mask × 2 + variant. Mask bits 1 top, 2 left, 4 right, 8 bottom = open side. Grass on open tops, outline on open sides, rounded outer corners |
+| `forest_plank` | 32×16 | 3 | Left cap, middle, right cap. Wood in the top 10 px (collider height) |
+| `forest_thorns` | 32×16 | 2 | Rooted on the bottom row |
+| `forest_tree` / `forest_fartree` | 96×192 / 64×192 | 1 / 1 | Mid-ground tree; flat far silhouette |
+| `forest_bush`, `forest_grass` | 48×32, 16×16 | 2, 5 | Grass: tuft, tall, red flowers, yellow flowers, mushrooms |
+| `forest_hut` | 160×128 | 1 | Mira's hut |
+| `forest_sign` | 32×32 | 1 | Signpost |
+| `forest_hearth_unlit` / `_lit` | 32×32 | 1 / 6 | Save point; `Hearth.asset` clips `unlit`, `lit` (10 fps) |
+| `forest_prompt` | 16×16 | 2 | "Press UP" bubble (bobs) |
+
+Forest colours (`GRASS*`, `LEAF*`, `SOIL*`, `STONE*`, `BARK*`, `THORN*`, `FAR_TREE*`, `FOREST_SKY`, `THATCH*`, `WINDOW_GLOW`) are in `palette.py`.
 
 Later dragon evolution stages (hop, flutter) are added as new pose tables and sheets (`dragon_<stage>_*`).
 
