@@ -38,12 +38,10 @@ public class PlayerController : Entity, INettable
     [SerializeField] private float _respawnInvulnerability = 1.5f;
 
     [Header("Parry (Phase 3)")]
-    [Tooltip("Pressing parry this soon before a hit = PERFECT (no damage, big posture damage, +1 ember).")]
-    [SerializeField] private float _perfectParryWindow = 0.12f;
-    [Tooltip("Total parry window. Hits after the perfect window but inside this = IMPERFECT (recoverable damage).")]
-    [SerializeField] private float _parryWindow = 0.3f;
-    [Tooltip("Extra wait after a whiffed parry before the next one (prevents mashing).")]
-    [SerializeField] private float _parryWhiffCooldown = 0.25f;
+    [Tooltip("Parry timing: perfect / total window, re-arm time, anti-mash penalty (see Systems/ParryTimer).")]
+    [SerializeField] private ParryTimer _parry = new ParryTimer();
+    [Tooltip("A parry pressed while it can't start yet (dash, hurt) still fires if it becomes possible this soon.")]
+    [SerializeField] private float _parryBuffer = 0.1f;
     [SerializeField] private float _perfectParryPosture = 40f;
     [SerializeField] private float _imperfectParryPosture = 10f;
     [SerializeField] private float _parryHitStop = 0.1f;
@@ -96,9 +94,7 @@ public class PlayerController : Entity, INettable
     private float _invulnerableTimer;  // > 0 while hits are ignored (blinking)
     private bool _isRespawning;
     private Vector3 _spawnPoint;
-    private bool _parryActive;
-    private float _parryStartTime;
-    private float _parryReadyTime;     // Time.time when the next parry is allowed
+    private float _parryBufferedAt = float.NegativeInfinity;
     private RecoverableHealth _recoverable;
     private EmberMeter _ember;
     private RootStatus _root;
@@ -116,7 +112,7 @@ public class PlayerController : Entity, INettable
     public bool IsDashing => _isDashing;
     public bool IsAttacking => _isAttacking;
     public bool IsHurt => _hurtTimer > 0f;
-    public bool IsParrying => _parryActive;
+    public bool IsParrying => _parry.IsActive;
     public bool IsRooted => _root != null && _root.IsActive;
     public int Ember => _ember != null ? _ember.Current : 0;
     public bool IsRespawning => _isRespawning;
@@ -133,7 +129,7 @@ public class PlayerController : Entity, INettable
     // the player respawns at its start position by itself.
     public bool ExternalRespawn { get; set; }
     // Free to start an interaction (rest at a hearth): standing on ground, not busy.
-    public bool CanInteract => CanAct && _isGrounded && !_isDashing && !_isAttacking && !_parryActive;
+    public bool CanInteract => CanAct && _isGrounded && !_isDashing && !_isAttacking && !_parry.IsActive;
 
     protected override void Awake()
     {
@@ -186,8 +182,8 @@ public class PlayerController : Entity, INettable
         UpdateDashTimers();
         UpdateHurtTimers();
         UpdateNet();
-        if (_parryActive && Time.time - _parryStartTime > _parryWindow)
-            _parryActive = false;   // window over: whiffed
+        _parry.Tick(Time.time);                                     // window over: whiffed
+        if (Time.time - _parryBufferedAt <= _parryBuffer) StartParry();   // buffered press (after a dash...)
         if (!_isDashing && CanAct)
             TryConsumeBufferedJump();   // a buffered jump fires as soon as the dash/hurt ends
         _animator.SetBool("IsGrounded", _isGrounded);
@@ -500,21 +496,23 @@ public class PlayerController : Entity, INettable
     public void OnParry(InputValue value)
     {
         if (TryStruggle(value.isPressed)) return;
-        if (!value.isPressed || !CanAct || _isDashing || Time.time < _parryReadyTime) return;
+        if (!value.isPressed) return;
+        _parryBufferedAt = Time.time;
+        StartParry();
+    }
 
+    private void StartParry()
+    {
+        if (!CanAct || _isDashing || !_parry.TryStart(Time.time)) return;
+        _parryBufferedAt = float.NegativeInfinity;
         CancelAttack();                                  // parry can cancel an attack (defence first)
-        _parryActive = true;
-        _parryStartTime = Time.time;
-        _parryReadyTime = Time.time + _parryWindow + _parryWhiffCooldown;
         _animator.SetTrigger("Parry");
     }
 
     // A parryable hit arrived while the parry window was open.
     private void ResolveParry(DamageInfo info)
     {
-        bool perfect = Time.time - _parryStartTime <= _perfectParryWindow;
-        _parryActive = false;
-        _parryReadyTime = Time.time + 0.05f;             // success: ready to parry the next attack almost at once
+        bool perfect = _parry.Resolve(Time.time) == ParryResult.Perfect;   // also re-arms almost at once
 
         Vector2 contact = Vector2.Lerp(transform.position, info.SourcePosition, 0.5f) + Vector2.up * 0.2f;
         // Who reacts: the attacking enemy (posture, stagger), or a projectile (bounces back / breaks).
@@ -597,7 +595,7 @@ public class PlayerController : Entity, INettable
         _rb.simulated = true;
         _rb.linearVelocity = Vector2.zero;
         _recoverable.Clear();
-        _parryActive = false;
+        _parry.Cancel();
         _root.Clear();
         _health.ResetHealth();                  // raises HealthChanged -> HUD refills
         _invulnerableTimer = _respawnInvulnerability;
@@ -620,7 +618,7 @@ public class PlayerController : Entity, INettable
         if (facing != 0f) transform.localScale = new Vector3(Mathf.Sign(facing), 1f, 1f);
         CancelAttack();
         _isDashing = false;
-        _parryActive = false;
+        _parry.Cancel();
         _jumpBufferTimer = 0f;
         _coyoteTimer = 0f;
         _groundedTime = 0f;
@@ -635,7 +633,7 @@ public class PlayerController : Entity, INettable
         if (!locked) return;
         CancelAttack();
         _isDashing = false;
-        _parryActive = false;
+        _parry.Cancel();
         _jumpBufferTimer = 0f;
     }
 
@@ -686,7 +684,7 @@ public class PlayerController : Entity, INettable
         _root.Apply(duration);
         CancelAttack();
         _isDashing = false;
-        _parryActive = false;
+        _parry.Cancel();
         _jumpBufferTimer = 0f;
         if (_netOverlay != null) _netOverlay.enabled = true;
         return true;

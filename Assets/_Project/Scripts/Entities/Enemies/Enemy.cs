@@ -99,6 +99,8 @@ public abstract class Enemy : Entity, IParryReceiver
 
     // Pulsing tint during an attack wind-up (the "tell"). Set by AttackState.
     protected Color? TelegraphTint { get; set; }
+    // 0..1 how strongly the tint shows: ramps up through the windup, full (and flickering) after the glint.
+    protected float TelegraphWeight { get; set; } = 1f;
 
     protected override void Awake()
     {
@@ -421,7 +423,7 @@ public abstract class Enemy : Entity, IParryReceiver
         else if (IsBroken)
             color = Color.Lerp(_baseColor, new Color(0.44f, 0.83f, 0.82f), 0.5f + 0.5f * Mathf.Sin(Time.time * 20f));
         else if (TelegraphTint.HasValue)
-            color = Color.Lerp(_baseColor, TelegraphTint.Value, 0.5f + 0.5f * Mathf.Sin(Time.time * 30f));
+            color = Color.Lerp(_baseColor, TelegraphTint.Value, TelegraphWeight);
         _sprite.color = color;
     }
 
@@ -537,6 +539,7 @@ public abstract class Enemy : Entity, IParryReceiver
         private readonly AttackSequence _sequence = new AttackSequence();
         private bool _hitDone;
         private bool _exiting;
+        private bool _glinted;
 
         public AttackPhase Phase => _sequence.Phase;
 
@@ -549,11 +552,27 @@ public abstract class Enemy : Entity, IParryReceiver
         {
             _hitDone = false;
             _exiting = false;
+            _glinted = false;
             Owner.StopMoving();
             _sequence.Start(Attack.Windup, Attack.Active, Attack.Recovery);
         }
 
-        public override void Tick(float dt) => _sequence.Tick(dt);
+        public override void Tick(float dt)
+        {
+            _sequence.Tick(dt);
+            if (_sequence.Phase != AttackPhase.Windup) return;
+            // Telegraph in two beats: a slow build-up (something is coming), then the glint at a FIXED time
+            // before the hit (press parry now). The fixed lead is what makes the timing learnable.
+            float lead = Attack.EffectiveGlintLead;
+            float left = _sequence.PhaseTimeLeft;
+            if (!_glinted && left <= lead)
+            {
+                _glinted = true;
+                ShowTelegraphGlint();
+            }
+            float build = Attack.Windup > lead ? Mathf.Clamp01(1f - (left - lead) / (Attack.Windup - lead)) : 1f;
+            Owner.TelegraphWeight = _glinted ? 0.75f + 0.25f * Mathf.Sin(Time.time * 40f) : Mathf.Lerp(0.1f, 0.4f, build);
+        }
 
         public override void FixedTick(float dt)
         {
@@ -580,7 +599,7 @@ public abstract class Enemy : Entity, IParryReceiver
             {
                 case AttackPhase.Windup:
                     Owner.TelegraphTint = Attack.Unblockable ? Owner._dangerTelegraph : Owner._parryTelegraph;
-                    ShowTelegraphGlint();
+                    Owner.TelegraphWeight = 0.1f;   // the glint comes later (Tick), at a fixed lead before the hit
                     Owner.PlayAnim(Attack.Name + "_windup", true);
                     break;
                 case AttackPhase.Active:

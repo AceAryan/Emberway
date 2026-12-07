@@ -27,6 +27,11 @@ public class EnemyAttack
     [Tooltip("After the attack (finished or interrupted), it can't be used again for this long.")]
     [Min(0f)] public float Cooldown = 1.5f;
 
+    [Tooltip("The glint flashes this long BEFORE the Active phase: the 'press parry now' cue. Negative = default: " +
+             "melee 0.3 s; body 0.22 s (the lunge still has to travel); projectile 0.15 s (the shot itself is the " +
+             "main cue). Clamped to the windup.")]
+    public float GlintLead = -1f;
+
     public int Damage = 1;
     public float Knockback = 8f;
 
@@ -35,6 +40,11 @@ public class EnemyAttack
     [Tooltip("Melee: hitbox centre, in front of the enemy (x is mirrored when facing left).")]
     public Vector2 HitboxOffset = new Vector2(0.8f, 0f);
     public Vector2 HitboxSize = new Vector2(1.2f, 1f);
+
+    public float EffectiveGlintLead => Mathf.Min(Windup, GlintLead >= 0f ? GlintLead : DefaultGlintLead(Kind));
+
+    public static float DefaultGlintLead(AttackHitKind kind) =>
+        kind == AttackHitKind.Projectile ? 0.15f : kind == AttackHitKind.Body ? 0.22f : 0.3f;
 
     [NonSerialized] public float ReadyAt;   // Time.time when the cooldown ends (runtime only)
     public bool IsReady => Time.time >= ReadyAt;

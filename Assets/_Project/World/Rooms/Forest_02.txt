@@ -4,7 +4,7 @@ background: 1b2b28
 door A: Forest_01 B
 door B: Forest_03 A
 notice 1: Thorns hurt even while you dash.  Jump over them.
-notice 2: Hounds lunge when they see you.  PARRY the gold glint (right click)
+notice 2: Enemies glow before they strike.  PARRY (right click) the moment the GOLD GLINT flashes
 ---
 #..................................................#
 #..................................................#
