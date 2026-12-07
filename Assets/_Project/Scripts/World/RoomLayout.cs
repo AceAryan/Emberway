@@ -9,14 +9,15 @@ using System.Globalization;
 //   name: Forest_01
 //   background: 1b2b28              (optional camera colour, hex)
 //   door A: Hut B                   (letter A in the grid = door to room "Hut", arriving at its door B)
-//   sign 1: Hold JUMP to jump higher
+//   sign 1: Hold JUMP to jump higher      (digit 1 in the grid = a signpost with this text)
+//   notice 2: Hunters!                    (digit 2 = an invisible zone: walking in shows an on-screen notice)
 //   ---
 //   <grid, one character per 1x1 tile, top row first>
 //
 // Grid legend (see Docs/Systems/World.md):
 //   . or space  air          #  ground            -  wooden platform      ^  thorns (hazard)
 //   @  default spawn         *  hearth            &  captive-dragon spot  u  hut
-//   |  tree                  !  far tree          b  bush                 1-9 sign
+//   |  tree                  !  far tree          b  bush                 1-9 sign / notice
 //   h  hound                 t  trapper           g  gunner
 //   A-Z door cells (must be declared with "door X:" and touch the room's edge)
 public class RoomLayout
@@ -37,6 +38,7 @@ public class RoomLayout
     public int Width, Height;
     public readonly List<Door> Doors = new List<Door>();
     public readonly Dictionary<char, string> Signs = new Dictionary<char, string>();
+    public readonly Dictionary<char, string> Notices = new Dictionary<char, string>();
     public readonly List<string> Errors = new List<string>();
 
     private char[,] _cells;
@@ -85,6 +87,7 @@ public class RoomLayout
         while (rows.Count > 0 && rows[rows.Count - 1].Length == 0) rows.RemoveAt(rows.Count - 1);
         layout.BuildGrid(rows);
         layout.CollectDoors(doorTargets);
+        layout.CheckDigits();
         return layout;
     }
 
@@ -112,6 +115,8 @@ public class RoomLayout
         }
         else if (key.StartsWith("sign ") && key.Length == 6 && char.IsDigit(key[5]) && key[5] != '0')
             Signs[key[5]] = value.Replace("\\n", "\n");
+        else if (key.StartsWith("notice ") && key.Length == 8 && char.IsDigit(key[7]) && key[7] != '0')
+            Notices[key[7]] = value.Replace("\\n", "\n");
         else
             Errors.Add($"line {lineNo}: unknown key '{key}'");
     }
@@ -137,6 +142,20 @@ public class RoomLayout
             }
         }
         if (Width == 0 || Height == 0) Errors.Add("empty grid");
+    }
+
+    // Every digit in the grid must be exactly one of: a sign, a notice.
+    private void CheckDigits()
+    {
+        foreach (char d in Signs.Keys)
+            if (Notices.ContainsKey(d)) Errors.Add($"{d} is declared as both a sign and a notice");
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+            {
+                char ch = _cells[x, y];
+                if (char.IsDigit(ch) && !Signs.ContainsKey(ch) && !Notices.ContainsKey(ch))
+                    Errors.Add($"grid ({x},{y}): '{ch}' has no 'sign {ch}:' or 'notice {ch}:' line");
+            }
     }
 
     private void CollectDoors(Dictionary<char, (string room, char door)> targets)

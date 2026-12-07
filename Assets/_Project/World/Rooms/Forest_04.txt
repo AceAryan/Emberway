@@ -2,8 +2,8 @@
 name: Forest_04
 background: 1b2b28
 door A: Clearing B
-sign 1: Rest.  The little dragon curls up by the fire.
-sign 2: The road home goes on...  (to be continued in Phase 6)
+notice 1: ~Rest.  The little dragon curls up by the fire.
+notice 2: ~The road home goes on...  (to be continued in Phase 6)
 ---
 #....................................#
 #....................................#

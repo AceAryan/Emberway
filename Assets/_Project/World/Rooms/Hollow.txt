@@ -3,7 +3,7 @@ name: Hollow
 background: 141f1d
 door A: Forest_03 C
 door B: Clearing A
-sign 1: Climb the planks to get back up
+notice 1: Climb the planks to get back up
 ---
 ###AAAAA##############################
 ###.....##############################

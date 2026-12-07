@@ -10,5 +10,7 @@ public struct HearthRestedEvent { public string HearthId; public string RoomId; 
 public struct GameSavedEvent { }
 public struct GameCompletedEvent { }
 public struct CollectiblePickedUpEvent { public string CollectibleID; }
-public struct EnemyDefeatedEvent { public Vector2 Position; }
+public struct EnemyDefeatedEvent { public Vector2 Position; public Enemy Enemy; }
 public struct DragonCapturedEvent { public bool Captured; public Vector2 Position; }   // Captured = false: freed
+public struct NoticeEvent { public string Text; public NoticeStyle Style; public float Duration; }       // on-screen message (UI/NoticeHUD)
+public struct HuntersDefeatedEvent { public string RoomId; }                                            // last hunter guarding the dragon fell

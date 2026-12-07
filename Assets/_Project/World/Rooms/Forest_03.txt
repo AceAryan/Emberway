@@ -3,8 +3,8 @@ name: Forest_03
 background: 1b2b28
 door A: Forest_02 B
 door C: Hollow A
-sign 1: A quiet glade.  Rest here.
-sign 2: The path is blocked.  Something rustles below...
+notice 1: ~A quiet glade.  Rest here.
+notice 2: ~The path is blocked.  Something rustles below...
 ---
 #...................................######
 #...................................######

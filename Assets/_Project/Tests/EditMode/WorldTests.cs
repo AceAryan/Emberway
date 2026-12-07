@@ -33,6 +33,38 @@ public class WorldTests
     }
 
     [Test]
+    public void Layout_ParsesNotices()
+    {
+        RoomLayout l = RoomLayout.Parse("name: N\nnotice 2: ~Hunters!\n---\n.2.\n###\n");
+        Assert.IsTrue(l.IsValid, string.Join("; ", l.Errors));
+        Assert.AreEqual("~Hunters!", l.Notices['2']);
+        Assert.IsFalse(l.Signs.ContainsKey('2'));
+    }
+
+    [Test]
+    public void Layout_DigitWithoutSignOrNotice_IsAnError()
+    {
+        RoomLayout l = RoomLayout.Parse("name: N\n---\n.3.\n###\n");
+        Assert.IsFalse(l.IsValid);
+    }
+
+    [Test]
+    public void Layout_DigitCannotBeSignAndNotice()
+    {
+        RoomLayout l = RoomLayout.Parse("name: N\nsign 1: a\nnotice 1: b\n---\n.1.\n###\n");
+        Assert.IsFalse(l.IsValid);
+    }
+
+    [TestCase("~A thought", NoticeStyle.Story, "A thought")]
+    [TestCase("! Watch out", NoticeStyle.Alert, "Watch out")]
+    [TestCase("SPACE: jump", NoticeStyle.Tutorial, "SPACE: jump")]
+    public void NoticeStyle_FromPrefix(string raw, NoticeStyle style, string text)
+    {
+        Assert.AreEqual(style, NoticeZone.ParseStyle(ref raw));
+        Assert.AreEqual(text, raw);
+    }
+
+    [Test]
     public void Layout_FirstTextRowIsTheTop()
     {
         RoomLayout l = RoomLayout.Parse(Sample);

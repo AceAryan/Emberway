@@ -320,6 +320,8 @@ public static class WorldBuilder
                     default:
                         if (char.IsDigit(c) && layout.Signs.TryGetValue(c, out string text))
                             BuildSign(props, text, x, y, art);
+                        else if (char.IsDigit(c) && layout.Notices.TryGetValue(c, out string notice))
+                            BuildNoticeZone(props, c, notice, x, y);
                         break;
                 }
             }
@@ -423,6 +425,18 @@ public static class WorldBuilder
         mr.sharedMaterial = tm.font.material;
         mr.sortingOrder = TextOrder;
         label.AddComponent<ProximityText>();
+    }
+
+    // Invisible 3x6 trigger standing on the cell: walking through it shows the notice on screen.
+    private static void BuildNoticeZone(GameObject parent, char id, string text, int x, int y)
+    {
+        var go = Child(parent, $"Notice {id}", new Vector3(x + 0.5f, y + 3f, 0f));
+        go.layer = 2;   // Ignore Raycast
+        var box = go.AddComponent<BoxCollider2D>();
+        box.isTrigger = true;
+        box.size = new Vector2(3f, 6f);
+        NoticeStyle style = NoticeZone.ParseStyle(ref text);
+        go.AddComponent<NoticeZone>().Configure(id.ToString(), text, style);
     }
 
     private static RoomDoor BuildDoor(GameObject parent, RoomLayout layout, RoomLayout.Door d)
