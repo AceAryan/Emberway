@@ -68,3 +68,10 @@ SMOKE = hexc("#cfc8bd")
 # FX
 SPARK = hexc("#fff4c2")
 EMBER = hexc("#ff9a3c")
+DANGER = hexc("#ff4a3d")        # unblockable-attack telegraph (must read as "don't parry")
+DANGER_DARK = hexc("#a81e2a")
+
+# Hound
+HOUND = hexc("#8b6b4f")
+HOUND_SHADE = hexc("#654b38")
+HOUND_LIGHT = hexc("#b58e68")
