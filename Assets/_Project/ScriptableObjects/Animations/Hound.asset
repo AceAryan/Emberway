@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0d534ad2c195b99881ce39763df77d0, type: 3}
+  m_Name: Hound
+  m_EditorClassIdentifier: Emberway::SpriteAnimationSet
+  Clips:
+  - Name: idle
+    Frames:
+    - {fileID: -6481347646074630593, guid: 711bb72504ca01ead4a2d53dd0eaa1eb, type: 3}
+    - {fileID: 6711802078994693680, guid: 711bb72504ca01ead4a2d53dd0eaa1eb, type: 3}
+    - {fileID: 7791100222555779541, guid: 711bb72504ca01ead4a2d53dd0eaa1eb, type: 3}
+    - {fileID: 3716679593328785895, guid: 711bb72504ca01ead4a2d53dd0eaa1eb, type: 3}
+    Fps: 6
+    Loop: 1
+  - Name: walk
+    Frames:
+    - {fileID: 5307555875436004961, guid: 5c25c818c404f0d9c77a05980f7446cd, type: 3}
+    - {fileID: -3146899411150173151, guid: 5c25c818c404f0d9c77a05980f7446cd, type: 3}
+    - {fileID: -7584136236932884708, guid: 5c25c818c404f0d9c77a05980f7446cd, type: 3}
+    - {fileID: -7112249582833160094, guid: 5c25c818c404f0d9c77a05980f7446cd, type: 3}
+    Fps: 7
+    Loop: 1
+  - Name: run
+    Frames:
+    - {fileID: 5307555875436004961, guid: 5c25c818c404f0d9c77a05980f7446cd, type: 3}
+    - {fileID: -3146899411150173151, guid: 5c25c818c404f0d9c77a05980f7446cd, type: 3}
+    - {fileID: -7584136236932884708, guid: 5c25c818c404f0d9c77a05980f7446cd, type: 3}
+    - {fileID: -7112249582833160094, guid: 5c25c818c404f0d9c77a05980f7446cd, type: 3}
+    Fps: 12
+    Loop: 1
+  - Name: lunge_windup
+    Frames:
+    - {fileID: 247705426945814362, guid: ec91ce4efe082aeed397cf4c4e53de80, type: 3}
+    - {fileID: -4166497318581685035, guid: ec91ce4efe082aeed397cf4c4e53de80, type: 3}
+    Fps: 4
+    Loop: 0
+  - Name: lunge
+    Frames:
+    - {fileID: 8652092411325329981, guid: ec91ce4efe082aeed397cf4c4e53de80, type: 3}
+    - {fileID: 3899233835638181968, guid: ec91ce4efe082aeed397cf4c4e53de80, type: 3}
+    Fps: 10
+    Loop: 1
+  - Name: lunge_recover
+    Frames:
+    - {fileID: 7113576111715762430, guid: ec91ce4efe082aeed397cf4c4e53de80, type: 3}
+    - {fileID: -7568583468994121301, guid: ec91ce4efe082aeed397cf4c4e53de80, type: 3}
+    Fps: 5
+    Loop: 0

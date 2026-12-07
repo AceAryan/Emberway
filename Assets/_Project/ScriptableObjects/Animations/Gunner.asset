@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0d534ad2c195b99881ce39763df77d0, type: 3}
+  m_Name: Gunner
+  m_EditorClassIdentifier: Emberway::SpriteAnimationSet
+  Clips:
+  - Name: idle
+    Frames:
+    - {fileID: 6619817680250193399, guid: 361e02f9d1eba9771b38ea96778e3db9, type: 3}
+    - {fileID: -2465218830122300012, guid: 361e02f9d1eba9771b38ea96778e3db9, type: 3}
+    - {fileID: 8507011785944426035, guid: 361e02f9d1eba9771b38ea96778e3db9, type: 3}
+    - {fileID: -9079260618854316118, guid: 361e02f9d1eba9771b38ea96778e3db9, type: 3}
+    Fps: 5
+    Loop: 1
+  - Name: walk
+    Frames:
+    - {fileID: -3428250773796957768, guid: 22f80d3ea0984f20cc489a33066de203, type: 3}
+    - {fileID: 4844157920449845775, guid: 22f80d3ea0984f20cc489a33066de203, type: 3}
+    - {fileID: 6895480809086647512, guid: 22f80d3ea0984f20cc489a33066de203, type: 3}
+    - {fileID: -981344746831627368, guid: 22f80d3ea0984f20cc489a33066de203, type: 3}
+    Fps: 8
+    Loop: 1
+  - Name: shoot_windup
+    Frames:
+    - {fileID: -7068856763110333499, guid: 82cb679d912c78b0421628f7692be9d1, type: 3}
+    Fps: 1
+    Loop: 0
+  - Name: shoot
+    Frames:
+    - {fileID: 5588026081960373286, guid: 82cb679d912c78b0421628f7692be9d1, type: 3}
+    - {fileID: 6612558881402643250, guid: 82cb679d912c78b0421628f7692be9d1, type: 3}
+    Fps: 12
+    Loop: 0
+  - Name: shoot_recover
+    Frames:
+    - {fileID: 8913994151538865396, guid: 82cb679d912c78b0421628f7692be9d1, type: 3}
+    Fps: 1
+    Loop: 0
+  - Name: blast_windup
+    Frames:
+    - {fileID: 3495294982623812809, guid: 1696d37e03401ac229c1a39e5ab6d835, type: 3}
+    - {fileID: -101849442293721660, guid: 1696d37e03401ac229c1a39e5ab6d835, type: 3}
+    Fps: 3
+    Loop: 0
+  - Name: blast
+    Frames:
+    - {fileID: -616028028503083503, guid: 1696d37e03401ac229c1a39e5ab6d835, type: 3}
+    - {fileID: -4919285639066682788, guid: 1696d37e03401ac229c1a39e5ab6d835, type: 3}
+    Fps: 10
+    Loop: 0
+  - Name: blast_recover
+    Frames:
+    - {fileID: -4750622166119882966, guid: 1696d37e03401ac229c1a39e5ab6d835, type: 3}
+    Fps: 1
+    Loop: 0

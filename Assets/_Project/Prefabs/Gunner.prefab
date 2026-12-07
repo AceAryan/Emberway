@@ -1,0 +1,283 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7581800587822782542
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4972104400188004503}
+  - component: {fileID: 1839168824740148507}
+  - component: {fileID: 498183485921955607}
+  - component: {fileID: 442950163179876897}
+  - component: {fileID: 5805278605246194576}
+  - component: {fileID: 1492824034230612865}
+  - component: {fileID: 1425711176234993224}
+  - component: {fileID: 8883706843419350941}
+  m_Layer: 0
+  m_Name: Gunner
+  m_TagString: Enemy
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4972104400188004503
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7581800587822782542}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &1839168824740148507
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7581800587822782542}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 3
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 6619817680250193399, guid: 361e02f9d1eba9771b38ea96778e3db9, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1.5, y: 1.5}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+--- !u!114 &498183485921955607
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7581800587822782542}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d9b61aa364a3ab21bdb0f232c7566be, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Emberway::SpriteAnimator
+  _set: {fileID: 11400000, guid: 452ca733cccd7324788e5b3c25715434, type: 2}
+  _defaultClip: idle
+--- !u!50 &442950163179876897
+Rigidbody2D:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7581800587822782542}
+  m_BodyType: 0
+  m_Simulated: 1
+  m_UseFullKinematicContacts: 0
+  m_UseAutoMass: 0
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_GravityScale: 2
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_Interpolate: 0
+  m_SleepingMode: 1
+  m_CollisionDetection: 1
+  m_Constraints: 4
+--- !u!61 &5805278605246194576
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7581800587822782542}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: -0.05}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 1.5, y: 1.5}
+    newSize: {x: 1.5, y: 1.5}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 0.6, y: 0.9}
+  m_EdgeRadius: 0
+--- !u!114 &1492824034230612865
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7581800587822782542}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22384cf1e0fdad440be2b10ed9a4d2ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Emberway::HealthComponent
+  _maxHealth: 4
+--- !u!114 &1425711176234993224
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7581800587822782542}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9683254bee06a2c397b0f0910d80de3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Emberway::PostureComponent
+  _maxPosture: 100
+  _decayDelay: 1.5
+  _decayRate: 25
+  _breakDuration: 2
+  _showBar: 1
+  _barHeight: 1.25
+--- !u!114 &8883706843419350941
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7581800587822782542}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 297f6f3c72ce9f5c6a62bbb1b4f1c1fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Emberway::GunnerEnemy
+  _moveSpeed: 1.5
+  _damage: 1
+  _detectionRange: 9
+  _loseInterestMultiplier: 1.6
+  _patrolDistance: 3
+  _groundLayer:
+    serializedVersion: 2
+    m_Bits: 8
+  _contactKnockback: 7
+  _hurtStunTime: 0.25
+  _hitFlashTime: 0.08
+  _hitFlashColor: {r: 1, g: 0.45, b: 0.4, a: 1}
+  _parriedStunTime: 0.5
+  _breakHitStop: 0.15
+  _finisherHitStop: 0.12
+  _parryTelegraph: {r: 1, g: 0.95686275, b: 0.7607843, a: 1}
+  _dangerTelegraph: {r: 1, g: 0.2901961, b: 0.23921569, a: 1}
+  _telegraphHeight: 0.9
+  _engageSpeed: 2
+  _retreatSpeed: 3
+  _preferredMin: 4.5
+  _preferredMax: 7.5
+  _shotHeightTolerance: 3
+  _shot:
+    Name: shoot
+    Kind: 2
+    Unblockable: 0
+    Range: 9
+    Windup: 0.6
+    Active: 0.2
+    Recovery: 0.5
+    Cooldown: 1.8
+    Damage: 1
+    Knockback: 5
+    LungeSpeed: 0
+    HitboxOffset: {x: 0.8, y: 0}
+    HitboxSize: {x: 1.2, y: 1}
+  _pelletSpeed: 11
+  _pelletReflectPosture: 35
+  _muzzleOffset: {x: 0.55, y: -0.08}
+  _blast:
+    Name: blast
+    Kind: 1
+    Unblockable: 1
+    Range: 2.2
+    Windup: 0.75
+    Active: 0.2
+    Recovery: 0.9
+    Cooldown: 3
+    Damage: 2
+    Knockback: 11
+    LungeSpeed: 0
+    HitboxOffset: {x: 1.4, y: 0}
+    HitboxSize: {x: 2.4, y: 1.2}

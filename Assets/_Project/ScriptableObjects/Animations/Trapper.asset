@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0d534ad2c195b99881ce39763df77d0, type: 3}
+  m_Name: Trapper
+  m_EditorClassIdentifier: Emberway::SpriteAnimationSet
+  Clips:
+  - Name: idle
+    Frames:
+    - {fileID: -4054888558334781663, guid: b960d126044da0759a7953b3ed44f788, type: 3}
+    - {fileID: 8490991114261938934, guid: b960d126044da0759a7953b3ed44f788, type: 3}
+    - {fileID: 7974772772700039642, guid: b960d126044da0759a7953b3ed44f788, type: 3}
+    - {fileID: 6606336156207947044, guid: b960d126044da0759a7953b3ed44f788, type: 3}
+    Fps: 5
+    Loop: 1
+  - Name: walk
+    Frames:
+    - {fileID: -3802902345537490797, guid: f286698007c231966e89bf245912be9f, type: 3}
+    - {fileID: 5275281465654699012, guid: f286698007c231966e89bf245912be9f, type: 3}
+    - {fileID: -6682460457475427684, guid: f286698007c231966e89bf245912be9f, type: 3}
+    - {fileID: -414521507077552005, guid: f286698007c231966e89bf245912be9f, type: 3}
+    Fps: 8
+    Loop: 1
+  - Name: carry
+    Frames:
+    - {fileID: 6360575530814314645, guid: 198a88cde69837c4e916d712b39e2061, type: 3}
+    - {fileID: 7774963693532885450, guid: 198a88cde69837c4e916d712b39e2061, type: 3}
+    - {fileID: 5415455578808084318, guid: 198a88cde69837c4e916d712b39e2061, type: 3}
+    - {fileID: -5272387105588835225, guid: 198a88cde69837c4e916d712b39e2061, type: 3}
+    Fps: 7
+    Loop: 1
+  - Name: throw_windup
+    Frames:
+    - {fileID: -1256533611816295147, guid: c9cb25f14e489fff6e0ab9bf57e44c53, type: 3}
+    Fps: 1
+    Loop: 0
+  - Name: throw
+    Frames:
+    - {fileID: 5030198424466460757, guid: c9cb25f14e489fff6e0ab9bf57e44c53, type: 3}
+    - {fileID: -2654090607740541967, guid: c9cb25f14e489fff6e0ab9bf57e44c53, type: 3}
+    Fps: 10
+    Loop: 0
+  - Name: throw_recover
+    Frames:
+    - {fileID: 862975373122670065, guid: c9cb25f14e489fff6e0ab9bf57e44c53, type: 3}
+    Fps: 1
+    Loop: 0
+  - Name: club_windup
+    Frames:
+    - {fileID: 8662477879721057597, guid: dfa2730be921afa66f2a1696dd9507af, type: 3}
+    Fps: 1
+    Loop: 0
+  - Name: club
+    Frames:
+    - {fileID: -3602244669513328139, guid: dfa2730be921afa66f2a1696dd9507af, type: 3}
+    - {fileID: 2825314328746826734, guid: dfa2730be921afa66f2a1696dd9507af, type: 3}
+    Fps: 14
+    Loop: 0
+  - Name: club_recover
+    Frames:
+    - {fileID: -2433573970881532263, guid: dfa2730be921afa66f2a1696dd9507af, type: 3}
+    Fps: 1
+    Loop: 0

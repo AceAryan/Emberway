@@ -30,3 +30,39 @@ MonoBehaviour:
   - {fileID: -5055369043429011009, guid: 4ce987c5c5e95651129f38e1b9dba0cc, type: 3}
   - {fileID: -8460169147259006773, guid: 4ce987c5c5e95651129f38e1b9dba0cc, type: 3}
   Fps: 20
+  TelegraphParry:
+  - {fileID: 4398073282300214813, guid: ede718c9b9e422f2142da88f6a0c27fa, type: 3}
+  - {fileID: 7248225576183163947, guid: ede718c9b9e422f2142da88f6a0c27fa, type: 3}
+  - {fileID: 2272860551321201557, guid: ede718c9b9e422f2142da88f6a0c27fa, type: 3}
+  - {fileID: -3610483768802847718, guid: ede718c9b9e422f2142da88f6a0c27fa, type: 3}
+  TelegraphDanger:
+  - {fileID: 2649812684666395823, guid: 7e5a9f7a9aadd8857d2d88fffce7cc6c, type: 3}
+  - {fileID: 5041915425108223461, guid: 7e5a9f7a9aadd8857d2d88fffce7cc6c, type: 3}
+  - {fileID: 6094129366091100182, guid: 7e5a9f7a9aadd8857d2d88fffce7cc6c, type: 3}
+  - {fileID: 2980966887999018809, guid: 7e5a9f7a9aadd8857d2d88fffce7cc6c, type: 3}
+  Poof:
+  - {fileID: -3922933883781541946, guid: 6ae7bb17ad0ff29875c2107205584272, type: 3}
+  - {fileID: 3175832465623307882, guid: 6ae7bb17ad0ff29875c2107205584272, type: 3}
+  - {fileID: 8885110776404811449, guid: 6ae7bb17ad0ff29875c2107205584272, type: 3}
+  - {fileID: -3990732421700350755, guid: 6ae7bb17ad0ff29875c2107205584272, type: 3}
+  - {fileID: -8282019118664253285, guid: 6ae7bb17ad0ff29875c2107205584272, type: 3}
+  Sparkle:
+  - {fileID: -7679832541526696021, guid: 57909d2c3aa6204bd585b7f3dfbc5880, type: 3}
+  - {fileID: 8358177593568627335, guid: 57909d2c3aa6204bd585b7f3dfbc5880, type: 3}
+  - {fileID: -6251002737620967717, guid: 57909d2c3aa6204bd585b7f3dfbc5880, type: 3}
+  - {fileID: 738400515006148953, guid: 57909d2c3aa6204bd585b7f3dfbc5880, type: 3}
+  Blast:
+  - {fileID: -5730652920359703129, guid: 54f9cfddcc0ae12864e55afa0ac32c80, type: 3}
+  - {fileID: -7173811419492289811, guid: 54f9cfddcc0ae12864e55afa0ac32c80, type: 3}
+  - {fileID: -4806636405853805541, guid: 54f9cfddcc0ae12864e55afa0ac32c80, type: 3}
+  - {fileID: 4670772470968195782, guid: 54f9cfddcc0ae12864e55afa0ac32c80, type: 3}
+  Net:
+  - {fileID: 5896835917435053788, guid: 9b2ffab07282fda64aaf29a2c0bc128a, type: 3}
+  - {fileID: -4962948033450516338, guid: 9b2ffab07282fda64aaf29a2c0bc128a, type: 3}
+  - {fileID: -6886369545238833801, guid: 9b2ffab07282fda64aaf29a2c0bc128a, type: 3}
+  Pellet:
+  - {fileID: 6035593380337647242, guid: b99f33847cf60aae3f0e4ed9c7f35a50, type: 3}
+  - {fileID: 4766773186598416691, guid: b99f33847cf60aae3f0e4ed9c7f35a50, type: 3}
+  NetTrap:
+  - {fileID: -5701287164800082201, guid: ec348a021ab1934b8559f737d924ac2e, type: 3}
+  - {fileID: -613394275796227234, guid: ec348a021ab1934b8559f737d924ac2e, type: 3}
