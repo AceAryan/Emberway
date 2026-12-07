@@ -5,7 +5,9 @@ public struct PlayerRespawnedEvent { }
 public struct PlayerHealthChangedEvent { public int Current; public int Max; public int Recoverable; }
 public struct EmberChangedEvent { public int Current; public int Max; }
 public struct ParryEvent { public bool Perfect; public Vector2 Position; }
-public struct CheckpointReachedEvent { public int CheckpointIndex; }
+public struct RoomEnteredEvent { public string RoomId; public bool FirstVisit; }     // Phase 5: after a room loaded and Mira is placed
+public struct HearthRestedEvent { public string HearthId; public string RoomId; }  // rested + saved (replaces CheckpointReachedEvent)
+public struct GameSavedEvent { }
 public struct GameCompletedEvent { }
 public struct CollectiblePickedUpEvent { public string CollectibleID; }
 public struct EnemyDefeatedEvent { public Vector2 Position; }

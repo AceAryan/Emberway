@@ -108,7 +108,10 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
         EventBus<PlayerRespawnedEvent>.Unsubscribe(OnPlayerRespawned);
     }
 
-    private void Start() => _brain.ChangeState(_follow);
+    private void Start()
+    {
+        if (_brain.Current == null) _brain.ChangeState(_follow);   // MakeCaptive may have set a state already
+    }
 
     private void Update()
     {
@@ -134,10 +137,30 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
 
     private void OnPlayerRespawned(PlayerRespawnedEvent e)
     {
-        // Mira lost: the dragon is back with her (freed if it was caught).
+        // Mira lost: the dragon is back with her (freed if it was caught). The world may already
+        // have brought it over (room reload): then don't poof twice.
+        if (_brain.Current == _follow && _player != null && Vector2.Distance(_player.position, Position) < 2.5f) return;
+        JoinPlayer();
+    }
+
+    // Back at Mira's side, following (after a room change, respawn...). Frees it if it was caught.
+    public void JoinPlayer()
+    {
         if (IsCaptured) Release(false);
         TeleportToPlayer();
         _brain.ChangeState(_follow);
+    }
+
+    // Story (before the rescue): waiting at `position`, caught in the hunters' net.
+    public void MakeCaptive(Vector2 position)
+    {
+        Carrier = null;
+        _carryPoint = null;
+        _verticalSpeed = 0f;
+        _grounded = false;
+        if (_rb != null) _rb.position = position;
+        transform.position = position;
+        _brain.ChangeState(_netted);
     }
 
     private void TryCheer()

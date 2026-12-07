@@ -104,8 +104,13 @@ public class PlayerController : Entity, INettable
     private RootStatus _root;
     private SpriteRenderer _netOverlay;
     private float _lastMoveSign;
+    private bool _controlLocked;              // Phase 5: room transitions, resting at a hearth
+    private bool _upHeld;
+    private float _interactPressedTime = float.NegativeInfinity;
+    private float _groundedTime;              // how long we've been standing still on ground (safe-spot tracking)
+    private Vector2 _lastSafePosition;
     public bool IsGrounded => _isGrounded;
-    public bool IsMoving => Mathf.Abs(_moveInput.x) > 0.1f;
+    public bool IsMoving => !_controlLocked && Mathf.Abs(_moveInput.x) > 0.1f;
     public bool IsFalling => _rb.linearVelocity.y < -0.1f;
     public bool IsJumping => _rb.linearVelocity.y > 0.1f;
     public bool IsDashing => _isDashing;
@@ -117,7 +122,18 @@ public class PlayerController : Entity, INettable
     public bool IsRespawning => _isRespawning;
     // Dash = dodge: dashing, the post-hit window and respawning all ignore damage.
     public bool IsInvulnerable => _invulnerableTimer > 0f || _isDashing || _isRespawning;
-    private bool CanAct => !IsHurt && !IsRooted && !_isRespawning && !IsDead;
+    private bool CanAct => !IsHurt && !IsRooted && !_isRespawning && !IsDead && !_controlLocked;
+
+    // ---- Phase 5 (world) ----
+    public bool ControlLocked => _controlLocked;
+    public float Facing => Mathf.Sign(transform.localScale.x);
+    // Last spot she stood on solid ground away from hazards: thorns and pits send her back here.
+    public Vector2 LastSafePosition => _lastSafePosition;
+    // Set by the WorldManager: it decides WHERE to respawn (last hearth). Without one (test scenes),
+    // the player respawns at its start position by itself.
+    public bool ExternalRespawn { get; set; }
+    // Free to start an interaction (rest at a hearth): standing on ground, not busy.
+    public bool CanInteract => CanAct && _isGrounded && !_isDashing && !_isAttacking && !_parryActive;
 
     protected override void Awake()
     {
@@ -135,6 +151,7 @@ public class PlayerController : Entity, INettable
         _root.Released += OnNetReleased;
         _netOverlay = CreateNetOverlay();
         _spawnPoint = transform.position;
+        _lastSafePosition = transform.position;
         if (_health != null) _health.HealthChanged += PublishHealth;
     }
 
@@ -164,6 +181,7 @@ public class PlayerController : Entity, INettable
     private void Update()
     {
         CheckGround();
+        UpdateSafeGround();
         UpdateJumpTimers();
         UpdateDashTimers();
         UpdateHurtTimers();
@@ -207,6 +225,14 @@ public class PlayerController : Entity, INettable
     private void FixedUpdate()
     {
         if (_isRespawning) return;
+        if (_controlLocked)
+        {
+            // Cutscene-ish moments (doors, resting): stand still, but gravity still works.
+            _rb.linearVelocity = new Vector2(0f, _rb.linearVelocity.y);
+            _animator.SetFloat("Speed", 0f);
+            ApplyJumpGravity();
+            return;
+        }
         if (IsHurt)
         {
             // No control while hurt: the knockback velocity plays out under normal gravity.
@@ -283,6 +309,26 @@ public class PlayerController : Entity, INettable
         float sign = Mathf.Abs(_moveInput.x) > 0.5f ? Mathf.Sign(_moveInput.x) : 0f;
         if (sign != 0f && sign != _lastMoveSign) TryStruggle(true);
         if (sign != 0f) _lastMoveSign = sign;
+
+        // Pressing UP (like Hollow Knight's benches) counts as "interact".
+        bool up = _moveInput.y > 0.7f && Mathf.Abs(_moveInput.x) < 0.5f;
+        if (up && !_upHeld) _interactPressedTime = Time.time;
+        _upHeld = up;
+    }
+
+    // Interact action (E / gamepad north).
+    public void OnInteract(InputValue value)
+    {
+        if (TryStruggle(value.isPressed)) return;
+        if (value.isPressed) _interactPressedTime = Time.time;
+    }
+
+    // Hearths etc. ask: "was interact pressed just now?" A press is used up once.
+    public bool ConsumeInteract(float window = 0.2f)
+    {
+        if (Time.time - _interactPressedTime > window) return false;
+        _interactPressedTime = float.NegativeInfinity;
+        return true;
     }
 
     public void OnJump(InputValue value)
@@ -513,16 +559,17 @@ public class PlayerController : Entity, INettable
     // ---------------- Death & respawn ----------------
 
     // Called by Entity when HealthComponent raises Died.
-    // The player is NOT destroyed (camera, UI need it): announce the death, then respawn at the start.
-    // Phase 5 replaces the start position with the last checkpoint.
+    // The player is NOT destroyed (camera, UI need it): announce the death, play it, then respawn.
+    // With a WorldManager (ExternalRespawn) the world reloads the last hearth's room and calls RespawnAt;
+    // without one (test scenes) she respawns at her start position.
     public override void Die()
     {
         Debug.Log("Player died.");
         EventBus<PlayerDiedEvent>.Publish(new PlayerDiedEvent());
-        StartCoroutine(RespawnRoutine());
+        StartCoroutine(DeathRoutine());
     }
 
-    private IEnumerator RespawnRoutine()
+    private IEnumerator DeathRoutine()
     {
         _isRespawning = true;
         CancelAttack();
@@ -534,10 +581,19 @@ public class PlayerController : Entity, INettable
 
         yield return new WaitForSeconds(0.4f);  // let the hit read
         if (_sprite != null) _sprite.enabled = false;
+        if (ExternalRespawn) yield break;       // the WorldManager takes it from here
         yield return new WaitForSeconds(_respawnDelay);
+        RespawnAt(_spawnPoint, 1f);
+    }
 
-        transform.position = _spawnPoint;
-        transform.localScale = Vector3.one;
+    // Back to life at `position`, full health, briefly invulnerable.
+    public void RespawnAt(Vector2 position, float facing)
+    {
+        StopAllCoroutines();
+        _isRespawning = true;
+        transform.position = position;
+        _rb.position = position;
+        transform.localScale = new Vector3(facing < 0f ? -1f : 1f, 1f, 1f);
         _rb.simulated = true;
         _rb.linearVelocity = Vector2.zero;
         _recoverable.Clear();
@@ -546,9 +602,79 @@ public class PlayerController : Entity, INettable
         _health.ResetHealth();                  // raises HealthChanged -> HUD refills
         _invulnerableTimer = _respawnInvulnerability;
         _isRespawning = false;
+        _controlLocked = false;
+        _lastSafePosition = position;
         if (_sprite != null) _sprite.enabled = true;
 
         EventBus<PlayerRespawnedEvent>.Publish(new PlayerRespawnedEvent());
+    }
+
+    // ---------------- World (Phase 5) ----------------
+
+    // Instantly move (room doors, hazard respawn). Cancels whatever she was doing.
+    public void Teleport(Vector2 position, float facing, Vector2 velocity)
+    {
+        transform.position = position;
+        _rb.position = position;
+        _rb.linearVelocity = velocity;
+        if (facing != 0f) transform.localScale = new Vector3(Mathf.Sign(facing), 1f, 1f);
+        CancelAttack();
+        _isDashing = false;
+        _parryActive = false;
+        _jumpBufferTimer = 0f;
+        _coyoteTimer = 0f;
+        _groundedTime = 0f;
+        _root.Clear();
+        _lastSafePosition = position;
+    }
+
+    // No player control (but physics still runs). Used while fading between rooms and resting.
+    public void SetControlLocked(bool locked)
+    {
+        _controlLocked = locked;
+        if (!locked) return;
+        CancelAttack();
+        _isDashing = false;
+        _parryActive = false;
+        _jumpBufferTimer = 0f;
+    }
+
+    // Physics off: while the room is being swapped there's no floor to stand on.
+    public void SetFrozen(bool frozen)
+    {
+        if (frozen) _rb.linearVelocity = Vector2.zero;
+        _rb.simulated = !frozen;
+    }
+
+    // Resting at a hearth: full health, recoverable hearts settled, net gone.
+    public void RestoreFull()
+    {
+        _recoverable.Clear();
+        _root.Clear();
+        _health.ResetHealth();
+    }
+
+    // Thorns / falling into a pit: damage that ignores i-frames, dashing and parries.
+    // Returns true if she survived (the world then puts her back on safe ground).
+    public bool HazardHit(int damage)
+    {
+        if (_isRespawning || IsDead) return false;
+        _recoverable.Clear();
+        _health.TakeDamage(damage);              // lethal -> Died -> Die()
+        if (IsDead) return false;
+        CancelAttack();
+        _isDashing = false;
+        _invulnerableTimer = _invulnerabilityTime;
+        _animator.SetTrigger("Hurt");
+        return true;
+    }
+
+    private void UpdateSafeGround()
+    {
+        bool standing = _isGrounded && !IsJumping && !_isRespawning && !_controlLocked;
+        _groundedTime = standing ? _groundedTime + Time.deltaTime : 0f;
+        if (_groundedTime > 0.15f && !HazardZone.IsNear(transform.position, 1.2f))
+            _lastSafePosition = transform.position;
     }
 
     // ---------------- Net (Phase 4) ----------------

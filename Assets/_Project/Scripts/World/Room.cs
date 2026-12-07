@@ -1,0 +1,62 @@
+using UnityEngine;
+
+// Root component of a room scene. The WorldManager uses it to place Mira, limit the camera and
+// colour the background. Rooms are built from text layouts by Emberway > Setup > Phase 5 World.
+public class Room : MonoBehaviour
+{
+    // The room currently loaded (one at a time).
+    public static Room Current { get; private set; }
+
+    [Tooltip("Must equal the scene name: doors and saves refer to rooms by it.")]
+    [SerializeField] private string _roomId;
+    [Tooltip("Camera confiner shape (trigger, covers the whole room).")]
+    [SerializeField] private PolygonCollider2D _cameraBounds;
+    [Tooltip("Where a new game / 'play this room' starts.")]
+    [SerializeField] private Transform _defaultSpawn;
+    [SerializeField] private Color _background = new Color(0.106f, 0.169f, 0.157f);
+
+    public string RoomId => _roomId;
+    public PolygonCollider2D CameraBounds => _cameraBounds;
+    public Color Background => _background;
+    public Vector2 DefaultSpawn => _defaultSpawn != null ? (Vector2)_defaultSpawn.position : (Vector2)transform.position;
+
+    // World-space rectangle of the room (from the camera bounds).
+    public Rect Area
+    {
+        get
+        {
+            if (_cameraBounds == null) return new Rect(transform.position, Vector2.one);
+            Bounds b = _cameraBounds.bounds;
+            return new Rect(b.min, b.size);
+        }
+    }
+
+    public void Configure(string roomId, PolygonCollider2D bounds, Transform spawn, Color background)
+    {
+        _roomId = roomId;
+        _cameraBounds = bounds;
+        _defaultSpawn = spawn;
+        _background = background;
+    }
+
+    private void OnEnable() => Current = this;
+
+    private void OnDisable()
+    {
+        if (Current == this) Current = null;
+    }
+
+    public RoomDoor FindDoor(string doorId)
+    {
+        foreach (RoomDoor d in GetComponentsInChildren<RoomDoor>())
+            if (d.DoorId == doorId) return d;
+        return null;
+    }
+
+    public Hearth FindHearth(string hearthId)
+    {
+        foreach (Hearth h in GetComponentsInChildren<Hearth>())
+            if (h.HearthId == hearthId) return h;
+        return null;
+    }
+}
