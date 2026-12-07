@@ -341,6 +341,13 @@ public static class WorldBuilder
         if (tilemap.GetUsedTilesCount() == 0 && layout.Height > 0)
             Debug.LogError($"[WorldBuilder] {layout.Name}: ground tilemap is empty (tiles failed to load).");
 
+        // The tilemap collider normally builds its shapes on a LATER editor update, so the composite
+        // would be saved with no geometry (= no floor). Build both now, before saving.
+        tc.ProcessTilemapChanges();
+        composite.GenerateGeometry();
+        if (composite.pathCount == 0 && tilemap.GetUsedTilesCount() > 0)
+            Debug.LogError($"[WorldBuilder] {layout.Name}: ground collider has no shape.");
+
         Color bg = new Color(0.106f, 0.169f, 0.157f);
         if (RoomLayout.TryParseHex(layout.Background, out float r, out float g, out float b)) bg = new Color(r, g, b);
         room.Configure(layout.Name, poly, spawn, bg);

@@ -39,6 +39,17 @@ public class Room : MonoBehaviour
         _background = background;
     }
 
+    private void Start()
+    {
+        // Safety net: a merged (composite) ground collider saved without geometry would mean no floor.
+        foreach (CompositeCollider2D c in GetComponentsInChildren<CompositeCollider2D>())
+        {
+            if (c.pathCount > 0) continue;
+            if (c.TryGetComponent(out UnityEngine.Tilemaps.TilemapCollider2D tiles)) tiles.ProcessTilemapChanges();
+            c.GenerateGeometry();
+        }
+    }
+
     private void OnEnable() => Current = this;
 
     private void OnDisable()

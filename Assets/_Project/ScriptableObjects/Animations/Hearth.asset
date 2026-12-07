@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0d534ad2c195b99881ce39763df77d0, type: 3}
+  m_Name: Hearth
+  m_EditorClassIdentifier: Emberway::SpriteAnimationSet
+  Clips:
+  - Name: unlit
+    Frames:
+    - {fileID: 6308370491352974306, guid: 8c62585f6b9f0e40220e4d52d70ce31b, type: 3}
+    Fps: 1
+    Loop: 1
+  - Name: lit
+    Frames:
+    - {fileID: 2069112739134669389, guid: b7e1b61c881ff16e78b3451f9b60e2a5, type: 3}
+    - {fileID: -296394625544230616, guid: b7e1b61c881ff16e78b3451f9b60e2a5, type: 3}
+    - {fileID: -6876873771853130681, guid: b7e1b61c881ff16e78b3451f9b60e2a5, type: 3}
+    - {fileID: -3113633000093739634, guid: b7e1b61c881ff16e78b3451f9b60e2a5, type: 3}
+    - {fileID: 7107929121251311362, guid: b7e1b61c881ff16e78b3451f9b60e2a5, type: 3}
+    - {fileID: -2415918795578210262, guid: b7e1b61c881ff16e78b3451f9b60e2a5, type: 3}
+    Fps: 10
+    Loop: 1
