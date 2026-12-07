@@ -53,6 +53,7 @@ public class WorldManager : MonoBehaviour
         Instance = this;
         if (!TryGetComponent(out HintDirector _)) gameObject.AddComponent<HintDirector>();   // stuck-player hints
         if (!TryGetComponent(out RoomLighting _)) gameObject.AddComponent<RoomLighting>();   // ambient light + bloom
+        if (!TryGetComponent(out CutsceneDirector _)) gameObject.AddComponent<CutsceneDirector>();   // story stills
         _fader = ScreenFader.Create(transform);
         _fader.SetAlpha(1f);   // start black; Boot fades in
     }

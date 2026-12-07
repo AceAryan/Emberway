@@ -118,7 +118,7 @@ public class PlayerController : Entity, INettable
     public bool IsRespawning => _isRespawning;
     // Dash = dodge: dashing, the post-hit window and respawning all ignore damage.
     public bool IsInvulnerable => _invulnerableTimer > 0f || _isDashing || _isRespawning;
-    private bool CanAct => !IsHurt && !IsRooted && !_isRespawning && !IsDead && !_controlLocked;
+    private bool CanAct => !IsHurt && !IsRooted && !_isRespawning && !IsDead && !_controlLocked && !CutscenePlayer.IsPlaying;
 
     // ---- Phase 5 (world) ----
     public bool ControlLocked => _controlLocked;
