@@ -1,0 +1,420 @@
+using UnityEngine;
+
+// The baby dragon (stage 1: walker). Follows Mira, cheers for her, and can be caught by a trapper's net.
+//
+//   Follow  - stays a little behind Mira; walks, runs to catch up, teleports (poof) if left far behind
+//   Cheer   - happy hop after a perfect parry or a defeated enemy
+//   Netted  - caught: struggles on the ground until Mira hits the net
+//   Carried - a trapper picked it up and is walking away with it; hitting him makes him drop it
+//
+// It is NOT an Entity: it has no health and can't be hurt. It moves kinematically (raycasts for
+// ground and walls, no physics forces), so it never pushes or blocks anyone. See Docs/Systems/Companion.md.
+[RequireComponent(typeof(SpriteAnimator))]
+public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
+{
+    // The dragon in the scene (one at a time). Enemies use it to find their second target.
+    public static DragonCompanion Active { get; private set; }
+
+    [Header("Follow")]
+    [Tooltip("How far behind Mira it likes to stay.")]
+    [SerializeField] private float _followDistance = 1.2f;
+    [SerializeField] private float _walkSpeed = 3.5f;
+    [Tooltip("Runs instead of walking when further than this from its spot.")]
+    [SerializeField] private float _runDistance = 3f;
+    [SerializeField] private float _runSpeed = 9f;
+    [Tooltip("Close enough: stop and idle.")]
+    [SerializeField] private float _arriveTolerance = 0.25f;
+
+    [Header("Catch up")]
+    [Tooltip("Further than this from Mira: teleport next to her.")]
+    [SerializeField] private float _teleportDistance = 10f;
+    [Tooltip("Can't reach Mira (wall, ledge, she's on a higher platform) for this long: teleport.")]
+    [SerializeField] private float _stuckTeleportTime = 1.2f;
+
+    [Header("Body")]
+    [SerializeField] private LayerMask _groundLayer;
+    [Tooltip("Distance from the pivot down to the feet (sprite: 8 px = 0.25).")]
+    [SerializeField] private float _footOffset = 0.25f;
+    [SerializeField] private float _halfWidth = 0.3f;
+    [SerializeField] private float _gravity = 35f;
+    [SerializeField] private float _maxFallSpeed = 15f;
+
+    [Header("Reactions")]
+    [SerializeField] private float _cheerCooldown = 0.5f;
+    [SerializeField] private float _netOverlayFps = 4f;
+
+    private readonly StateMachine _brain = new StateMachine();
+    private FollowState _follow;
+    private CheerState _cheer;
+    private NettedState _netted;
+    private CarriedState _carried;
+
+    private Rigidbody2D _rb;
+    private SpriteAnimator _anim;
+    private SpriteRenderer _sprite;
+    private SpriteRenderer _netOverlay;
+    private Transform _player;
+    private PlayerController _playerController;
+    private Transform _carryPoint;
+    private int _baseSortingOrder;
+    private float _verticalSpeed;
+    private bool _grounded;
+    private float _nextCheerTime;
+
+    public Enemy Carrier { get; private set; }
+    public bool IsNetted => _brain.Current == _netted;            // on the ground in a net
+    public bool IsCarried => _brain.Current == _carried;
+    public bool IsCaptured => IsNetted || IsCarried;
+    public bool CanBeNetted => _brain.Current == _follow || _brain.Current == _cheer;
+    public string CurrentStateName => _brain.Current?.ToString() ?? "-";
+
+    private Vector2 Position => _rb != null ? _rb.position : (Vector2)transform.position;
+
+    private void Awake()
+    {
+        _rb = GetComponent<Rigidbody2D>();
+        _anim = GetComponent<SpriteAnimator>();
+        _sprite = GetComponent<SpriteRenderer>();
+        _baseSortingOrder = _sprite.sortingOrder;
+        if (_groundLayer.value == 0) _groundLayer = LayerMask.GetMask("Ground");
+
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        if (player != null)
+        {
+            _player = player.transform;
+            _playerController = player.GetComponent<PlayerController>();
+        }
+
+        _follow = new FollowState(this);
+        _cheer = new CheerState(this);
+        _netted = new NettedState(this);
+        _carried = new CarriedState(this);
+        _netOverlay = CreateNetOverlay();
+    }
+
+    private void OnEnable()
+    {
+        Active = this;
+        EventBus<ParryEvent>.Subscribe(OnParry);
+        EventBus<EnemyDefeatedEvent>.Subscribe(OnEnemyDefeated);
+        EventBus<PlayerRespawnedEvent>.Subscribe(OnPlayerRespawned);
+    }
+
+    private void OnDisable()
+    {
+        if (Active == this) Active = null;
+        EventBus<ParryEvent>.Unsubscribe(OnParry);
+        EventBus<EnemyDefeatedEvent>.Unsubscribe(OnEnemyDefeated);
+        EventBus<PlayerRespawnedEvent>.Unsubscribe(OnPlayerRespawned);
+    }
+
+    private void Start() => _brain.ChangeState(_follow);
+
+    private void Update()
+    {
+        _brain.Tick(Time.deltaTime);
+        if (_netOverlay.enabled)
+        {
+            Sprite[] frames = CombatFx.Instance != null ? CombatFx.Instance.NetTrap : null;
+            if (frames != null && frames.Length > 0)
+                _netOverlay.sprite = frames[(int)(Time.time * _netOverlayFps) % frames.Length];
+        }
+    }
+
+    private void FixedUpdate() => _brain.FixedTick(Time.fixedDeltaTime);
+
+    // ---------------- events ----------------
+
+    private void OnParry(ParryEvent e)
+    {
+        if (e.Perfect) TryCheer();
+    }
+
+    private void OnEnemyDefeated(EnemyDefeatedEvent e) => TryCheer();
+
+    private void OnPlayerRespawned(PlayerRespawnedEvent e)
+    {
+        // Mira lost: the dragon is back with her (freed if it was caught).
+        if (IsCaptured) Release(false);
+        TeleportToPlayer();
+        _brain.ChangeState(_follow);
+    }
+
+    private void TryCheer()
+    {
+        if (_brain.Current != _follow || Time.time < _nextCheerTime) return;
+        _nextCheerTime = Time.time + _cheerCooldown;
+        _brain.ChangeState(_cheer);
+    }
+
+    // ---------------- net, capture, rescue ----------------
+
+    // INettable: a trapper's net hit us. Stays caught until Mira frees it (duration ignored).
+    public bool TryNet(float duration)
+    {
+        if (!CanBeNetted) return false;
+        _brain.ChangeState(_netted);
+        EventBus<DragonCapturedEvent>.Publish(new DragonCapturedEvent { Captured = true, Position = Position });
+        return true;
+    }
+
+    // A trapper reached the netted dragon and picks it up.
+    public bool TryPickUp(Enemy carrier, Transform carryPoint)
+    {
+        if (!IsNetted || carrier == null || carryPoint == null) return false;
+        Carrier = carrier;
+        _carryPoint = carryPoint;
+        _brain.ChangeState(_carried);
+        return true;
+    }
+
+    // The carrier was hit/stunned/killed: falls to the ground, still in the net.
+    public void Drop(Enemy carrier)
+    {
+        if (!IsCarried || carrier != Carrier) return;
+        Carrier = null;
+        _brain.ChangeState(_netted);
+    }
+
+    // IStrikeable: Mira's attack hit us. If caught, that cuts the net.
+    public void Strike(Entity attacker)
+    {
+        if (!(attacker is PlayerController) || !IsCaptured) return;
+        Release(true);
+        _brain.ChangeState(_cheer);   // "thank you!"
+    }
+
+    private void Release(bool announce)
+    {
+        Carrier = null;
+        _carryPoint = null;
+        _verticalSpeed = 0f;
+        CombatFx.Play(CombatFx.Instance != null ? CombatFx.Instance.Poof : null, transform.position);
+        if (announce)
+            EventBus<DragonCapturedEvent>.Publish(new DragonCapturedEvent { Captured = false, Position = Position });
+    }
+
+    // ---------------- movement (kinematic) ----------------
+
+    // One physics step: walk horizontally by vx (stopping at walls and ledges) and fall / land.
+    // Returns how far it actually moved horizontally.
+    private float Step(float vx, float dt)
+    {
+        Vector2 pos = Position;
+        float startX = pos.x;
+
+        if (vx != 0f && _grounded && !Blocked(pos, Mathf.Sign(vx)))
+            pos.x += vx * dt;
+
+        // Ground: cast down from a little above the feet. Small steps up are climbed automatically.
+        float fall = Mathf.Max(0f, -_verticalSpeed * dt);
+        RaycastHit2D hit = Physics2D.Raycast(new Vector2(pos.x, pos.y - _footOffset + 0.25f), Vector2.down,
+                                             0.25f + fall + 0.02f, _groundLayer);
+        if (hit && _verticalSpeed <= 0f)
+        {
+            pos.y = hit.point.y + _footOffset;
+            _verticalSpeed = 0f;
+            _grounded = true;
+        }
+        else
+        {
+            _grounded = false;
+            _verticalSpeed = Mathf.Max(_verticalSpeed - _gravity * dt, -_maxFallSpeed);
+            pos.y += _verticalSpeed * dt;
+        }
+
+        MoveTo(pos);
+        return pos.x - startX;
+    }
+
+    // Wall in front, or a drop of more than ~1 unit (a baby dragon doesn't jump down cliffs).
+    private bool Blocked(Vector2 pos, float dir)
+    {
+        if (Physics2D.Raycast(pos, Vector2.right * dir, _halfWidth + 0.1f, _groundLayer)) return true;
+        Vector2 ahead = new Vector2(pos.x + dir * (_halfWidth + 0.1f), pos.y - _footOffset + 0.1f);
+        return !Physics2D.Raycast(ahead, Vector2.down, 1.1f, _groundLayer);
+    }
+
+    private void MoveTo(Vector2 pos)
+    {
+        if (_rb != null) _rb.MovePosition(pos);
+        else transform.position = pos;
+    }
+
+    private void Face(float dir)
+    {
+        if (dir != 0f) transform.localScale = new Vector3(Mathf.Sign(dir), 1f, 1f);
+    }
+
+    private float PlayerFacing => _player != null ? Mathf.Sign(_player.localScale.x) : 1f;
+
+    // The spot it wants to be at: a little behind Mira.
+    private float FollowTargetX => _player.position.x - PlayerFacing * _followDistance;
+
+    private void TeleportToPlayer()
+    {
+        if (_player == null) return;
+        CombatFx fx = CombatFx.Instance;
+        CombatFx.Play(fx != null ? fx.Poof : null, transform.position);
+
+        // Land behind Mira if there's floor there, else right at her feet.
+        Vector2 target = new Vector2(FollowTargetX, _player.position.y);
+        RaycastHit2D floor = Physics2D.Raycast(target + Vector2.up * 0.5f, Vector2.down, 3f, _groundLayer);
+        if (!floor) target.x = _player.position.x;
+
+        _verticalSpeed = 0f;
+        _grounded = false;
+        if (_rb != null) _rb.position = target;
+        transform.position = target;
+        Face(PlayerFacing);
+        CombatFx.Play(fx != null ? fx.Poof : null, target);
+    }
+
+    private SpriteRenderer CreateNetOverlay()
+    {
+        var go = new GameObject("NetOverlay");
+        go.transform.SetParent(transform, false);
+        go.transform.localPosition = new Vector3(0f, -_footOffset + 0.4f, 0f);
+        go.transform.localScale = new Vector3(0.8f, 0.8f, 1f);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sortingOrder = _baseSortingOrder + 1;
+        sr.enabled = false;
+        return sr;
+    }
+
+    private void SetCaughtVisuals(bool caught, int sortingOrder)
+    {
+        _netOverlay.enabled = caught;
+        _sprite.sortingOrder = sortingOrder;
+        _netOverlay.sortingOrder = sortingOrder + 1;
+    }
+
+    // =====================================================================
+    // States
+    // =====================================================================
+
+    private class FollowState : State<DragonCompanion>
+    {
+        private float _vx;
+        private float _stuckTime;
+        private float _lastMoved;
+
+        public FollowState(DragonCompanion owner) : base(owner) { }
+
+        public override void Enter()
+        {
+            _stuckTime = 0f;
+            Owner.SetCaughtVisuals(false, Owner._baseSortingOrder);
+        }
+
+        public override void Tick(float dt)
+        {
+            DragonCompanion d = Owner;
+            if (d._player == null) return;
+            if (d._playerController != null && d._playerController.IsRespawning)
+            {
+                _vx = 0f;
+                return;
+            }
+
+            float dx = d.FollowTargetX - d.transform.position.x;
+            float distance = Vector2.Distance(d.transform.position, d._player.position);
+
+            float speed = Mathf.Abs(dx) > d._runDistance ? d._runSpeed
+                        : Mathf.Abs(dx) > d._arriveTolerance ? d._walkSpeed : 0f;
+            _vx = Mathf.Sign(dx) * speed;
+
+            // Stuck = wants to move but isn't getting anywhere (wall, ledge, Mira on a higher platform).
+            bool wantsToMove = Mathf.Abs(dx) > d._arriveTolerance + 1f;
+            bool notMoving = Mathf.Abs(_lastMoved) < 0.001f;
+            bool farAbove = d._player.position.y - d.transform.position.y > 1.5f;
+            _stuckTime = (wantsToMove && notMoving) || farAbove ? _stuckTime + dt : 0f;
+
+            bool playerOnGround = d._playerController == null || d._playerController.IsGrounded;
+            if (playerOnGround && (distance > d._teleportDistance || _stuckTime > d._stuckTeleportTime))
+            {
+                d.TeleportToPlayer();
+                _stuckTime = 0f;
+                return;
+            }
+
+            if (speed > 0f) d.Face(_vx);
+            else d.Face(d._player.position.x - d.transform.position.x);   // idle: look at Mira
+            d._anim.Play(speed == 0f || !d._grounded ? "idle" : speed >= d._runSpeed ? "run" : "walk");
+        }
+
+        public override void FixedTick(float dt) => _lastMoved = Owner.Step(_vx, dt);
+    }
+
+    private class CheerState : State<DragonCompanion>
+    {
+        public CheerState(DragonCompanion owner) : base(owner) { }
+
+        public override void Enter()
+        {
+            Owner.SetCaughtVisuals(false, Owner._baseSortingOrder);
+            Owner._anim.Play("cheer", true);
+            CombatFx fx = CombatFx.Instance;
+            CombatFx.Play(fx != null ? fx.Sparkle : null, Owner.transform.position + Vector3.up * 0.55f, false, Owner.transform);
+        }
+
+        public override void Tick(float dt)
+        {
+            if (Owner._anim.IsFinished) Owner._brain.ChangeState(Owner._follow);
+        }
+
+        public override void FixedTick(float dt) => Owner.Step(0f, dt);
+    }
+
+    private class NettedState : State<DragonCompanion>
+    {
+        public NettedState(DragonCompanion owner) : base(owner) { }
+
+        public override void Enter()
+        {
+            Owner.SetCaughtVisuals(true, Owner._baseSortingOrder);
+            Owner._anim.Play("struggle");
+        }
+
+        public override void FixedTick(float dt) => Owner.Step(0f, dt);   // falls if dropped mid-air
+    }
+
+    private class CarriedState : State<DragonCompanion>
+    {
+        public CarriedState(DragonCompanion owner) : base(owner) { }
+
+        public override void Enter()
+        {
+            // Slung over the hunter's back shoulder: drawn BEHIND him.
+            var carrierSprite = Owner.Carrier.GetComponent<SpriteRenderer>();
+            int order = carrierSprite != null ? carrierSprite.sortingOrder - 1 : Owner._baseSortingOrder;
+            Owner.SetCaughtVisuals(true, order);
+            Owner._anim.Play("struggle");
+        }
+
+        public override void Tick(float dt)
+        {
+            // Carrier destroyed without dropping us (shouldn't happen, but never get stuck): fall.
+            if (Owner.Carrier == null || Owner._carryPoint == null)
+            {
+                Owner.Carrier = null;
+                Owner._brain.ChangeState(Owner._netted);
+            }
+        }
+
+        public override void FixedTick(float dt)
+        {
+            if (Owner._carryPoint == null) return;
+            Owner.MoveTo(Owner._carryPoint.position);
+            Owner._verticalSpeed = 0f;
+            Owner.Face(Mathf.Sign(Owner.Carrier.transform.localScale.x));
+        }
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = new Color(1f, 0.6f, 0.3f);
+        Gizmos.DrawWireSphere(transform.position, _teleportDistance);
+        Gizmos.DrawLine(transform.position, transform.position + Vector3.down * _footOffset);
+    }
+}
