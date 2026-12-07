@@ -6,7 +6,7 @@ i.e. a 1-unit-tall collider centred on the pivot (current PatrolEnemy box collid
 - Trapper: green tunic, dark beard, feathered hat, throws a rope net.
 - Gunner:  leather coat, ginger beard, fires a flared blunderbuss.
 """
-from palette import (BEARD_DARK, BEARD_DARK_SHADE, BEARD_GINGER, BEARD_GINGER_SHADE, BELT, BUCKLE,
+from palette import (DANGER, BEARD_DARK, BEARD_DARK_SHADE, BEARD_GINGER, BEARD_GINGER_SHADE, BELT, BUCKLE,
                      COAT_GREEN, COAT_GREEN_SHADE, COAT_LEATHER, COAT_LEATHER_SHADE, EMBER, EYE,
                      FEATHER, GLOVE, HAT, HAT_SHADE, METAL, METAL_SHADE, ROPE, ROPE_SHADE, SKIN,
                      SKIN_SHADE, SMOKE, SPARK, TROUSERS, TROUSERS_SHADE, WOOD, BOOT, BOOT_SHADE)
@@ -107,7 +107,12 @@ def draw(v, p):
         fl.rect(tip, gy - 3, tip + 1, gy + 1, METAL)                  # flared muzzle
         fl.set(tip + 1, gy - 4, METAL)
         fl.set(tip + 1, gy + 2, METAL)
-    arm(fl, sh_front, p.get("front_arm", ((1, 4), (1, 8))), False)
+    front_hand = arm(fl, sh_front, p.get("front_arm", ((1, 4), (1, 8))), False)
+    if weapon == "club":
+        # short cudgel from the fist; "club" = tip offset from the hand
+        tx, ty = p.get("club", (2, -8))
+        fl.line(front_hand[0], front_hand[1], front_hand[0] + tx, front_hand[1] + ty, WOOD, 2)
+        fl.ellipse(front_hand[0] + tx, front_hand[1] + ty, 2, 2, WOOD)
     if weapon == "net_bundle":
         hx2, hy2 = sh_front[0] + p["front_arm"][1][0], sh_front[1] + p["front_arm"][1][1]
         fl.ellipse(hx2 + 1, hy2 - 2, 3, 2.5, ROPE)
@@ -126,6 +131,16 @@ def draw(v, p):
         elif kind == "smoke":
             for dx, dy in ((0, 0), (1, -1), (2, -1), (3, -2), (2, -3), (4, -3), (1, -2)):
                 c.set(x + dx, y + dy, SMOKE)
+        elif kind == "blast":
+            # point-blank blunderbuss blast: wide fiery cone (the long cone is a separate FX sprite)
+            for dx in range(0, 8):
+                h = 1 + dx // 2
+                for dy in range(-h, h + 1):
+                    col = SPARK if abs(dy) < h - 1 and dx < 5 else (EMBER if abs(dy) < h else DANGER)
+                    c.set(x + dx, y + dy, col)
+        elif kind == "swoosh":
+            for i in range(6):
+                c.set(x + i, y - 3 + (i - 3) ** 2 // 3, SPARK)
         elif kind == "net":
             # net spreading forward from the hand as a rope grid
             spread = p.get("spread", 8)
@@ -171,7 +186,31 @@ def poses(name):
             dict(lean=2, front_arm=((4, 0), (8, 1)), fx=[("net", CX + 16, 22)], spread=12),      # net opens
             dict(by=0, front_arm=((2, 4), (3, 7))),                                               # recover
         ]
-    return {"idle": idle, "walk": walk, "attack": attack}
+    extra = {}
+    if name == "gunner":
+        extra["blast"] = [
+            dict(GUN_HOLD, by=1, lean=-1, front_arm=((3, 3), (6, 5)), gun=(CX + 1, 27, CX + 17)),       # brace
+            dict(GUN_HOLD, by=2, lean=-1, front_arm=((3, 3), (6, 5)), gun=(CX + 1, 28, CX + 17)),       # brace low
+            dict(GUN_HOLD, by=1, lean=-2, front_arm=((3, 2), (5, 4)), gun=(CX, 26, CX + 16),            # BOOM
+                 fx=[("blast", CX + 18, 25)]),
+            dict(GUN_HOLD, by=0, lean=-3, front_arm=((2, 1), (4, 3)), gun=(CX - 1, 24, CX + 15),        # recoil
+                 fx=[("smoke", CX + 17, 22), ("smoke", CX + 19, 19)]),
+            dict(GUN_HOLD, by=0, fx=[("smoke", CX + 18, 16)]),                                           # recover
+        ]
+    else:
+        club_hold = dict(weapon="club")
+        extra["club"] = [
+            dict(club_hold, by=1, lean=-2, front_arm=((-1, -5), (-3, -9)), club=(-5, -3)),               # raise back
+            dict(club_hold, lean=2, front_arm=((4, -1), (8, 0)), club=(7, -2),
+                 fx=[("swoosh", CX + 15, 18)]),                                                          # swing
+            dict(club_hold, lean=3, front_arm=((3, 3), (7, 6)), club=(6, 4)),                            # follow-through
+            dict(club_hold, by=0, front_arm=((2, 4), (3, 7)), club=(2, -7)),                             # recover
+        ]
+        # carrying a netted dragon slung over the back shoulder: back hand up behind the head
+        # (hand at pixel (13, 12): DragonCompanion is attached there, drawn behind the hunter)
+        sling = dict(back_arm=((-2, -5), (-4, -9)), front_arm=((2, 4), (2, 8)))
+        extra["carry"] = [dict(sling, **f) for f in WALK_FEET]
+    return {"idle": idle, "walk": walk, "attack": attack, **extra}
 
 
 def build(variant):
