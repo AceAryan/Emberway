@@ -8,6 +8,7 @@ public enum PlayerState
     Falling,
     Dashing,
     Parrying,
+    Rooted,
     Hurt,
     Dead
 }
@@ -34,7 +35,7 @@ public class PlayerStateMachine : MonoBehaviour
 
     private void UpdateState()
     {
-        // "Any State" transitions, highest priority first: Dead > Hurt > Dashing.
+        // "Any State" transitions, highest priority first: Dead > Hurt > Rooted > Parrying > Dashing.
         if ((_controller.IsDead || _controller.IsRespawning) && _currentState != PlayerState.Dead)
         {
             TransitionTo(PlayerState.Dead);
@@ -43,6 +44,13 @@ public class PlayerStateMachine : MonoBehaviour
         if (_controller.IsHurt && _currentState != PlayerState.Hurt && _currentState != PlayerState.Dead)
         {
             TransitionTo(PlayerState.Hurt);
+            return;
+        }
+
+        if (_controller.IsRooted && _currentState != PlayerState.Rooted
+            && _currentState != PlayerState.Hurt && _currentState != PlayerState.Dead)
+        {
+            TransitionTo(PlayerState.Rooted);
             return;
         }
 
@@ -104,6 +112,11 @@ public class PlayerStateMachine : MonoBehaviour
                 if (!_controller.IsParrying)
                     TransitionTo(!_controller.IsGrounded ? PlayerState.Falling
                                : _controller.IsMoving ? PlayerState.Running : PlayerState.Idle);
+                break;
+
+            case PlayerState.Rooted:
+                if (!_controller.IsRooted)
+                    TransitionTo(_controller.IsGrounded ? PlayerState.Idle : PlayerState.Falling);
                 break;
 
             case PlayerState.Falling:

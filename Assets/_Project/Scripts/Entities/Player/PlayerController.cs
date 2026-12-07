@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections;
 
-public class PlayerController : Entity  
+public class PlayerController : Entity, INettable
 {
     [Header("Movement")]
     [SerializeField] private float _moveSpeed = 8f;
@@ -52,6 +52,11 @@ public class PlayerController : Entity
     [SerializeField] private int _hitsToRecoverHeart = 2;
     [SerializeField] private int _maxEmber = 5;
 
+    [Header("Net (Phase 4)")]
+    [Tooltip("Each button press while caught in a net cuts this much off the time (mash to escape).")]
+    [SerializeField] private float _netStruggleStep = 0.12f;
+    [SerializeField] private float _netOverlayFps = 4f;
+
     [Header("Attack Combo")]
     [SerializeField] private GameObject _attackHitbox;
     [Tooltip("Hits of the combo in order. Each needs a matching Animator trigger and clip.")]
@@ -96,6 +101,9 @@ public class PlayerController : Entity
     private float _parryReadyTime;     // Time.time when the next parry is allowed
     private RecoverableHealth _recoverable;
     private EmberMeter _ember;
+    private RootStatus _root;
+    private SpriteRenderer _netOverlay;
+    private float _lastMoveSign;
     public bool IsGrounded => _isGrounded;
     public bool IsMoving => Mathf.Abs(_moveInput.x) > 0.1f;
     public bool IsFalling => _rb.linearVelocity.y < -0.1f;
@@ -104,11 +112,12 @@ public class PlayerController : Entity
     public bool IsAttacking => _isAttacking;
     public bool IsHurt => _hurtTimer > 0f;
     public bool IsParrying => _parryActive;
+    public bool IsRooted => _root != null && _root.IsActive;
     public int Ember => _ember != null ? _ember.Current : 0;
     public bool IsRespawning => _isRespawning;
     // Dash = dodge: dashing, the post-hit window and respawning all ignore damage.
     public bool IsInvulnerable => _invulnerableTimer > 0f || _isDashing || _isRespawning;
-    private bool CanAct => !IsHurt && !_isRespawning && !IsDead;
+    private bool CanAct => !IsHurt && !IsRooted && !_isRespawning && !IsDead;
 
     protected override void Awake()
     {
@@ -121,6 +130,9 @@ public class PlayerController : Entity
         if (_hitbox != null) _hitbox.Hit += OnAttackLanded;
         _recoverable = new RecoverableHealth(_hitsToRecoverHeart);
         _ember = new EmberMeter(_maxEmber);
+        _root = new RootStatus(_netStruggleStep);
+        _root.Released += OnNetReleased;
+        _netOverlay = CreateNetOverlay();
         _spawnPoint = transform.position;
         if (_health != null) _health.HealthChanged += PublishHealth;
     }
@@ -130,13 +142,6 @@ public class PlayerController : Entity
     {
         PublishHealthNow();
         PublishEmber();
-    }
-
-    protected override void OnDestroy()
-    {
-        if (_health != null) _health.HealthChanged -= PublishHealth;
-        if (_hitbox != null) _hitbox.Hit -= OnAttackLanded;
-        base.OnDestroy();
     }
 
     private void PublishHealth(int current, int max)
@@ -161,6 +166,7 @@ public class PlayerController : Entity
         UpdateJumpTimers();
         UpdateDashTimers();
         UpdateHurtTimers();
+        UpdateNet();
         if (_parryActive && Time.time - _parryStartTime > _parryWindow)
             _parryActive = false;   // window over: whiffed
         if (!_isDashing && CanAct)
@@ -206,6 +212,14 @@ public class PlayerController : Entity
             ApplyJumpGravity();
             return;
         }
+        if (IsRooted)
+        {
+            // Caught in a net: can't walk, but still falls.
+            _rb.linearVelocity = new Vector2(0f, _rb.linearVelocity.y);
+            _animator.SetFloat("Speed", 0f);
+            ApplyJumpGravity();
+            return;
+        }
         if (IsParrying)
         {
             // Planted while parrying on the ground; in the air, keep momentum.
@@ -226,6 +240,7 @@ public class PlayerController : Entity
 
     public void OnDash(InputValue value)
     {
+        if (TryStruggle(value.isPressed)) return;
         if (!value.isPressed || !CanAct || _isDashing || _dashCooldownTimer > 0f) return;
         if (!_isGrounded && !_canAirDash) return;
 
@@ -262,11 +277,17 @@ public class PlayerController : Entity
     public void OnMove(InputValue value)
     {
         _moveInput = value.Get<Vector2>();
+
+        // While netted, waggling the stick left/right struggles free (like mashing a button).
+        float sign = Mathf.Abs(_moveInput.x) > 0.5f ? Mathf.Sign(_moveInput.x) : 0f;
+        if (sign != 0f && sign != _lastMoveSign) TryStruggle(true);
+        if (sign != 0f) _lastMoveSign = sign;
     }
 
     public void OnJump(InputValue value)
     {
         _jumpHeld = value.isPressed;
+        if (TryStruggle(value.isPressed)) return;
         if (value.isPressed)
         {
             _jumpBufferTimer = _jumpBufferTime;   // remember the press; Update decides if/when to jump
@@ -309,6 +330,7 @@ public class PlayerController : Entity
 
     public void OnAttack(InputValue value)
     {
+        if (TryStruggle(value.isPressed)) return;
         if (!value.isPressed || !CanAct || _combo.Length == 0) return;
 
         // Pressed during a hit: buffer it. The running hit starts the next one when it ends.
@@ -430,6 +452,7 @@ public class PlayerController : Entity
 
     public void OnParry(InputValue value)
     {
+        if (TryStruggle(value.isPressed)) return;
         if (!value.isPressed || !CanAct || _isDashing || Time.time < _parryReadyTime) return;
 
         CancelAttack();                                  // parry can cancel an attack (defence first)
@@ -447,19 +470,20 @@ public class PlayerController : Entity
         _parryReadyTime = Time.time + 0.05f;             // success: ready to parry the next attack almost at once
 
         Vector2 contact = Vector2.Lerp(transform.position, info.SourcePosition, 0.5f) + Vector2.up * 0.2f;
-        var attacker = info.Source as Enemy;
+        // Who reacts: the attacking enemy (posture, stagger), or a projectile (bounces back / breaks).
+        IParryReceiver receiver = info.Receiver;
         CombatFx fx = CombatFx.Instance;
 
         if (perfect)
         {
-            if (attacker != null) attacker.OnParried(true, _perfectParryPosture, transform.position);
+            receiver?.OnParried(true, _perfectParryPosture, transform.position);
             if (_ember.Add(1)) PublishEmber();
             HitStop.Freeze(_parryHitStop);
             CombatFx.Play(fx != null ? fx.PerfectParry : null, contact);
         }
         else
         {
-            if (attacker != null) attacker.OnParried(false, _imperfectParryPosture, transform.position);
+            receiver?.OnParried(false, _imperfectParryPosture, transform.position);
 
             // Recoverable damage: costs hearts, but they can be won back by landing hits. Never lethal.
             int damage = Mathf.Min(info.Amount, _health.CurrentHealth - 1);
@@ -517,11 +541,75 @@ public class PlayerController : Entity
         _rb.linearVelocity = Vector2.zero;
         _recoverable.Clear();
         _parryActive = false;
+        _root.Clear();
         _health.ResetHealth();                  // raises HealthChanged -> HUD refills
         _invulnerableTimer = _respawnInvulnerability;
         _isRespawning = false;
         if (_sprite != null) _sprite.enabled = true;
 
         EventBus<PlayerRespawnedEvent>.Publish(new PlayerRespawnedEvent());
+    }
+
+    // ---------------- Net (Phase 4) ----------------
+
+    // Called by a trapper's net AFTER its damage landed (dodged or parried nets never get here).
+    public bool TryNet(float duration)
+    {
+        if (IsDead || _isRespawning) return false;
+        _root.Apply(duration);
+        CancelAttack();
+        _isDashing = false;
+        _parryActive = false;
+        _jumpBufferTimer = 0f;
+        if (_netOverlay != null) _netOverlay.enabled = true;
+        return true;
+    }
+
+    // Any action button while netted = one struggle. Returns true if the press was used up.
+    private bool TryStruggle(bool pressed)
+    {
+        if (!IsRooted || !pressed) return false;
+        _root.Struggle();
+        if (_netOverlay != null)   // little shake so mashing feels like it does something
+            _netOverlay.transform.localPosition = NetOverlayPosition + new Vector3(Random.Range(-0.05f, 0.05f), 0f, 0f);
+        return true;
+    }
+
+    private void UpdateNet()
+    {
+        _root.Tick(Time.deltaTime);
+        if (_netOverlay == null || !_netOverlay.enabled) return;
+        Sprite[] frames = CombatFx.Instance != null ? CombatFx.Instance.NetTrap : null;
+        if (frames != null && frames.Length > 0)
+            _netOverlay.sprite = frames[(int)(Time.time * _netOverlayFps) % frames.Length];
+    }
+
+    private void OnNetReleased()
+    {
+        if (_netOverlay != null) _netOverlay.enabled = false;
+        if (!_isRespawning) CombatFx.Play(CombatFx.Instance != null ? CombatFx.Instance.Poof : null, transform.position);
+    }
+
+    // The net is drawn by a child SpriteRenderer created here (no prefab change needed).
+    private static readonly Vector3 NetOverlayPosition = new Vector3(0f, 0.15f, 0f);
+
+    private SpriteRenderer CreateNetOverlay()
+    {
+        var go = new GameObject("NetOverlay");
+        go.transform.SetParent(transform, false);
+        go.transform.localPosition = NetOverlayPosition;
+        go.transform.localScale = new Vector3(1.1f, 1.25f, 1f);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sortingOrder = (_sprite != null ? _sprite.sortingOrder : 0) + 1;
+        sr.enabled = false;
+        return sr;
+    }
+
+    protected override void OnDestroy()
+    {
+        if (_root != null) _root.Released -= OnNetReleased;
+        if (_health != null) _health.HealthChanged -= PublishHealth;
+        if (_hitbox != null) _hitbox.Hit -= OnAttackLanded;
+        base.OnDestroy();
     }
 }
