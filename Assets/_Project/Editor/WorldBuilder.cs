@@ -46,10 +46,9 @@ public static class WorldBuilder
     public static void Setup()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-        Art art = LoadArt();
-        if (art == null) return;
+        if (LoadArt() == null) return;   // creates/updates tiles and the hearth set, checks the art exists
         if (!BuildCore()) return;
-        int rooms = BuildAllRooms(art);
+        int rooms = BuildAllRooms();
         UpdateBuildSettings();
         EditorSceneManager.OpenScene(CoreScenePath, OpenSceneMode.Single);
         Debug.Log($"[WorldBuilder] Core scene + {rooms} rooms built. Press Play in Core (or in any room scene).");
@@ -59,10 +58,9 @@ public static class WorldBuilder
     public static void RebuildRooms()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-        Art art = LoadArt();
-        if (art == null) return;
+        if (LoadArt() == null) return;
         string open = SceneManager.GetActiveScene().path;
-        int rooms = BuildAllRooms(art);
+        int rooms = BuildAllRooms();
         UpdateBuildSettings();
         if (!string.IsNullOrEmpty(open) && File.Exists(open)) EditorSceneManager.OpenScene(open, OpenSceneMode.Single);
         Debug.Log($"[WorldBuilder] Rebuilt {rooms} rooms.");
@@ -193,7 +191,7 @@ public static class WorldBuilder
     // Rooms
     // =====================================================================
 
-    private static int BuildAllRooms(Art art)
+    private static int BuildAllRooms()
     {
         EnsureFolder(RoomScenesFolder);
         int built = 0;
@@ -217,8 +215,7 @@ public static class WorldBuilder
         foreach (RoomLayout layout in layouts)
         {
             ValidateDoors(layout, layouts);
-            BuildRoom(layout, art);
-            built++;
+            if (BuildRoom(layout)) built++;
         }
         return built;
     }
@@ -242,9 +239,13 @@ public static class WorldBuilder
         }
     }
 
-    private static void BuildRoom(RoomLayout layout, Art art)
+    private static bool BuildRoom(RoomLayout layout)
     {
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        // Load the art AFTER creating the scene: opening/creating a scene unloads assets nothing
+        // references yet, which turns earlier-loaded tiles and sprites into dead (null) references.
+        Art art = LoadArt();
+        if (art == null) return false;
         var root = new GameObject("Room");
         Room room = root.AddComponent<Room>();
         int groundLayer = LayerMask.NameToLayer("Ground");
@@ -336,11 +337,16 @@ public static class WorldBuilder
             spawn = Child(root, "Spawn", p).transform;
         }
 
+        tilemap.CompressBounds();
+        if (tilemap.GetUsedTilesCount() == 0 && layout.Height > 0)
+            Debug.LogError($"[WorldBuilder] {layout.Name}: ground tilemap is empty (tiles failed to load).");
+
         Color bg = new Color(0.106f, 0.169f, 0.157f);
         if (RoomLayout.TryParseHex(layout.Background, out float r, out float g, out float b)) bg = new Color(r, g, b);
         room.Configure(layout.Name, poly, spawn, bg);
 
         EditorSceneManager.SaveScene(scene, $"{RoomScenesFolder}/{layout.Name}.unity");
+        return true;
     }
 
     private static void BuildPlank(GameObject parent, RoomLayout layout, int x0, int y, int groundLayer, Art art)
