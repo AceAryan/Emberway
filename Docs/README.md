@@ -13,7 +13,8 @@ Emberway is a 2D action-platformer with metroidvania structure, built in Unity 6
 | [Game Manager](Systems/GameManager.md) | Top-level game state machine |
 | [Entities & Health](Systems/Entities.md) | Entity hierarchy, health and death flow |
 | [Player](Systems/Player.md) | Movement, input, state machine, attack |
-| [Enemies](Systems/Enemies.md) | Enemy base class and archetypes |
+| [Enemies](Systems/Enemies.md) | Enemy AI framework (state machine, attacks) and archetypes |
+| [Companion](Systems/Companion.md) | Baby dragon follow AI, capture and rescue |
 | [Camera](Systems/Camera.md) | Cinemachine follow camera and setup tool |
 | [Combat](Systems/Combat.md) | Damage model, combo, hurt/i-frames, contact damage, respawn, parry, posture, hit-stop, HUD |
 | [Art Pipeline](Systems/ArtPipeline.md) | Code-generated pixel art, specs, asset replacement |
@@ -23,3 +24,5 @@ Emberway is a 2D action-platformer with metroidvania structure, built in Unity 6
 | [0003 — Single source of truth for death](Decisions/0003-death-flow.md) | |
 | [0004 — Pass-through bodies, contact damage](Decisions/0004-contact-damage.md) | |
 | [0005 — Gameplay rules as plain C# classes](Decisions/0005-pure-rule-classes.md) | |
+| [0006 — Code-driven sprite animation for AI characters](Decisions/0006-code-driven-sprite-animation.md) | |
+| [0007 — Enemy AI as a plain state machine](Decisions/0007-enemy-state-machine.md) | |

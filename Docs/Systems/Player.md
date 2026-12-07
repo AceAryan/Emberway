@@ -52,6 +52,7 @@ Direction is the horizontal input, or the facing direction when the input is neu
 |---|---|
 | *any* | → Dead (dead or respawning) |
 | *any* except Dead | → Hurt (hurt stun active) |
+| *any* except Hurt/Dead | → Rooted (caught in a net) |
 | *any* except Dead | → Parrying (parry window open) |
 | *any* except Hurt/Dead | → Dashing (when a dash starts) |
 | Parrying | → Idle / Running / Falling when the window closes or a parry resolves |
@@ -60,8 +61,9 @@ Direction is the horizontal input, or the facing direction when the input is neu
 | Jumping | → Falling, → Idle / Running (landed while rising) |
 | Dashing | → Falling (airborne) or Idle / Running (grounded) when the dash ends |
 | Falling | → Idle / Running (grounded) |
+| Rooted | → Idle (grounded) or Falling when the net is gone |
 | Hurt | → Idle / Running (grounded) or Falling when the stun ends |
 | Dead | → Idle when the respawn completes |
 
 ## Attack, hurt, death
-See [Combat](Combat.md): the 3-hit combo (`AttackStep` data, input buffer), hurt knockback and invulnerability (also while dashing), and respawn at the start position. Input is ignored while hurt or respawning (`CanAct`). The player GameObject is never destroyed.
+See [Combat](Combat.md): the 3-hit combo (`AttackStep` data, input buffer), hurt knockback and invulnerability (also while dashing), and respawn at the start position. Input is ignored while hurt, rooted or respawning (`CanAct`); while rooted, presses struggle instead (see Combat → Net root). The player GameObject is never destroyed.

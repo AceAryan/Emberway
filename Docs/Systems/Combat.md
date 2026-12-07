@@ -89,4 +89,19 @@ Sources: combo hits (`AttackStep.PostureDamage` 10 / 10 / 25) and parries (40 / 
 Hearts: full / recoverable (ember outline) / empty, popping on loss and regain. Ember pips (`EmberHUD`) sit below the hearts. Both use the `IconRow` helper.
 
 ## Setup
-Run **Emberway → Setup → Phase 2 Combat (Animations + HUD)**, then **Emberway → Setup → Phase 3 Parry & Posture**, once per project/scene. Phase 2 creates the `Attack2`, `Attack3` and `Hurt` clips and Animator states/triggers, sets the player's max health and builds the heart HUD. Phase 3 adds the `Parry` clip/trigger, `Resources/CombatFx.asset`, recoverable hearts, the ember row, combo posture values and enemy `PostureComponent`s.
+Run **Emberway → Setup → Phase 2 Combat (Animations + HUD)**, then **Emberway → Setup → Phase 3 Parry & Posture**, then **Emberway → Setup → Phase 4 Enemies & Dragon**, once per project/scene. Phase 2 creates the `Attack2`, `Attack3` and `Hurt` clips and Animator states/triggers, sets the player's max health and builds the heart HUD. Phase 3 adds the `Parry` clip/trigger, `Resources/CombatFx.asset`, recoverable hearts, the ember row, combo posture values and enemy `PostureComponent`s.
+
+## Enemy attacks and projectiles (Phase 4)
+- Enemy attacks are `EnemyAttack` data run by the shared Attack state ([Enemies](Enemies.md)). **Gold** glint/pulse: parryable. **Red**: `Unblockable` (`Parryable = false`); parrying doesn't help, dash i-frames or distance do.
+- A parried hit notifies `DamageInfo.Receiver`: `ParryReceiver` if set, else the `Source` if it implements `IParryReceiver`. Enemies take posture and stun; projectiles react themselves.
+- `Projectile` (code-spawned, overlap-checked each physics step against all colliders incl. triggers):
+
+| Outcome | Result |
+|---|---|
+| Lands on Mira | Damage (+ net root for `NetProjectile`) |
+| Mira dashing / invulnerable | Keeps flying |
+| Perfect parry | **Reflected** at the shooter (×1.4 speed, gold tint); hits enemies for its damage + reflect posture (pellet 35, net 30 + 1.5 s entangle) |
+| Imperfect parry | Breaks (poof); normal imperfect-parry cost |
+| Ground | Breaks (poof) |
+
+- **Net root:** `PlayerController.TryNet(duration)` after the net's damage lands. 1.2 s; every action press or stick direction change cuts 0.12 s (`RootStatus`). No moving, jumping, dashing, attacking or parrying while rooted. Cleared on respawn.

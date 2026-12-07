@@ -8,7 +8,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 | 1 | Movement feel | Coyote time, jump buffering, variable jump height, dash, Cinemachine camera | ✅ |
 | 2 | Combat core | Attack combo, hurt state with knockback and i-frames, enemy contact damage, health UI | ✅ |
 | 3 | Deflect & posture | Parry window, posture/stagger meter, perfect-parry rewards, hit-stop | ✅ |
-| 4 | Enemy AI & companion | Enemy FSM framework, telegraphed attacks, hunter archetypes, dragon companion follow AI | ⬜ |
+| 4 | Enemy AI & companion | Enemy FSM framework, telegraphed attacks, hunter archetypes, dragon companion follow AI | ✅ |
 | 5 | World | Tilemap rooms, room transitions, save points, save/load, death & respawn | ⬜ |
 | 6 | Progression | Dragon evolution stages (fireball, light, attack/defence), ability-gated areas, skill tree, ScriptableObject-driven data | ⬜ |
 | 7 | Bosses | Boss framework (phases, attack patterns), first boss | ⬜ |
@@ -56,3 +56,16 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Telegraphed, parryable lunge for PatrolEnemy (interim parry target)
 - [x] Parry animation, CombatFx asset and HUD via setup tool
 - [ ] Player posture / guard break (revisit with Phase 4 enemy attack variety)
+
+## Phase 4 — Enemy AI & companion
+
+- [x] `StateMachine` / `State<TOwner>` and `AttackSequence` (pure, tested); shared Patrol / Attack / Stunned states in `Enemy`
+- [x] `EnemyAttack` data: Body / Melee / Projectile, unblockable flag, cooldowns; gold (parryable) vs red (unblockable) telegraphs
+- [x] Ledge and wall awareness for enemies
+- [x] Hound (reworked PatrolEnemy), Trapper (net lob, club, grab & carry the dragon), Gunner (reflectable pellet, unblockable blast)
+- [x] Projectiles: dodge, perfect-parry reflect, imperfect-parry break; ballistic net lob
+- [x] Net root on Mira (mash to escape), `PlayerState.Rooted`
+- [x] Baby dragon companion: follow, teleport catch-up, cheer, netted/carried, freed by Mira's attack
+- [x] Code-driven `SpriteAnimator` for AI characters; prefabs and setup tool; hunter camp test section
+- [ ] Enemy death animations, audio (Phase 8)
+- [ ] Player posture / guard break (carried over; revisit with bosses in Phase 7)

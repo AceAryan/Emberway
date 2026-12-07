@@ -34,10 +34,12 @@ Subscribers **must** unsubscribe in `OnDisable` / `OnDestroy`. Handlers are held
 | Event | Payload | Publisher | Subscribers |
 |---|---|---|---|
 | `PlayerDiedEvent` | — | `PlayerController.Die()` | `GameManager` |
-| `PlayerRespawnedEvent` | — | `PlayerController.RespawnRoutine` | `GameManager` |
+| `PlayerRespawnedEvent` | — | `PlayerController.RespawnRoutine` | `GameManager`, `DragonCompanion` |
 | `PlayerHealthChangedEvent` | `Current`, `Max`, `Recoverable` | `PlayerController` (on `HealthChanged`, recoverable changes and in `Start`) | `HealthHUD` |
 | `EmberChangedEvent` | `Current`, `Max` | `PlayerController` (perfect parry, `Start`) | `EmberHUD` |
-| `ParryEvent` | `Perfect`, `Position` | `PlayerController.ResolveParry` | *(audio/VFX, Phase 8)* |
+| `ParryEvent` | `Perfect`, `Position` | `PlayerController.ResolveParry` | `DragonCompanion` (cheer); audio/VFX in Phase 8 |
+| `EnemyDefeatedEvent` | `Position` | `Enemy.Die()` | `DragonCompanion` (cheer) |
+| `DragonCapturedEvent` | `Captured`, `Position` | `DragonCompanion` (netted / freed) | *(HUD warning, audio: later)* |
 | `CheckpointReachedEvent` | `CheckpointIndex` | *(Phase 5)* | — |
 | `GameCompletedEvent` | — | `GameManager` (GameCompleted) | — |
 | `CollectiblePickedUpEvent` | `CollectibleID` | *(Phase 6)* | — |

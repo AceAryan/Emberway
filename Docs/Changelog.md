@@ -1,5 +1,29 @@
 # Changelog
 
+## Phase 4 — Enemy AI & companion
+
+### Added
+- AI core (`Scripts/AI`): `StateMachine`, `IState`, `State<TOwner>`, `AttackSequence`. `Ballistics`, `RootStatus`, `SpriteAnimationClock`. `AiCoreTests` (14 tests).
+- `Enemy` state machine with shared Patrol / Attack / Stunned states, `DecideState()`, `OnAttackPhase`, ledge/wall checks (`CanWalk`), lose-interest range, `Entangle`. `EnemyAttack` data (Body / Melee / Projectile, `Unblockable`). Gold/red telegraph glints. [ADR 0007](Decisions/0007-enemy-state-machine.md).
+- `TrapperEnemy`: net lob at Mira or the dragon, club swing, grab and carry a netted dragon. `GunnerEnemy`: aimed pellet, unblockable point-blank blast.
+- `Projectile` / `NetProjectile`: self-moving, overlap-checked; dodge, perfect parry reflects (into enemies), imperfect parry breaks.
+- Player net root (`INettable`, `RootStatus`, mash any action/waggle to escape, net overlay), `PlayerState.Rooted`.
+- `DragonCompanion`: follow, teleport catch-up, cheer, netted, carried, freed by attacking the net (`IStrikeable`).
+- `IParryReceiver`, `INettable`, `IStrikeable`; `DamageInfo.ParryReceiver`. Events `EnemyDefeatedEvent`, `DragonCapturedEvent`.
+- `SpriteAnimator` + `SpriteAnimationSet` for AI characters. [ADR 0006](Decisions/0006-code-driven-sprite-animation.md).
+- `CombatFx`: telegraphs, poof, sparkle, blast, net, pellet, net trap. `OneShotEffect` flip and follow.
+- `PostureComponent._barHeight`.
+- Art: hound (idle, run, lunge), trapper club and carry, gunner blast, dragon cheer and struggle, `fx_{telegraph_parry,telegraph_danger,poof,sparkle,blast}`, `proj_{net,pellet,net_trap}`; palette `DANGER`, `HOUND`.
+- Prefabs `Hound`, `Trapper`, `Gunner`, `BabyDragon`; **Emberway → Setup → Phase 4 Enemies & Dragon**. Test course: hounds in section 4, hunter camp section 6.
+
+### Changed
+- `PatrolEnemy` renamed to `HoundEnemy` (same script GUID) and rebuilt on the state machine. `UpdateBehavior`/`FixedUpdateBehavior` replaced by states. Enemy hit flash is a red tint (sprites are white-based now).
+- Parries notify `DamageInfo.Receiver` (`IParryReceiver`) instead of casting the source to `Enemy`.
+- Sorting orders: ground 0, enemies 3, dragon 4, Mira 5, projectiles 30, effects 40.
+
+### Fixed
+- Enemies walked and lunged off platform edges.
+
 ## Phase 3 — Deflect & posture
 
 ### Added

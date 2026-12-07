@@ -5,7 +5,7 @@ using UnityEngine;
 //   Attack  - run one EnemyAttack: Windup (telegraph) -> Active -> Recovery
 //   Stunned - knocked back, parried or posture-broken: no decisions until it ends
 // Subclasses add their own states (Chase, Engage, Grab...) and implement DecideState(),
-// which picks what to do whenever a shared state finishes. See Docs/Systems/EnemyAI.md.
+// which picks what to do whenever a shared state finishes. See Docs/Systems/Enemies.md.
 public abstract class Enemy : Entity, IParryReceiver
 {
     [Header("Enemy Settings")]
