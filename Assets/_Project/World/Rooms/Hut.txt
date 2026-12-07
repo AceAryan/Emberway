@@ -1,0 +1,21 @@
+# Mira's hut: the start of the game and the first hearth.
+name: Hut
+background: 1b2b28
+door A: Forest_01 A
+sign 1: A / D  or  the left stick:  walk
+sign 2: SPACE:  jump.  HOLD it to jump higher
+sign 3: Ember hearth:  stand next to it and press UP (or E) to rest.\nResting heals and saves. If you fall, you wake up here.
+---
+#................................#
+#................................#
+#................................#
+#................................#
+#................................#
+#................................#
+#................................A
+#................................A
+#..........................###...A
+#..!..u..3@..*..1..|..2.######b..A
+##################################
+##################################
+##################################
