@@ -1,0 +1,162 @@
+using System.IO;
+using NUnit.Framework;
+
+// Phase 5: room layout parsing and the save system.
+// Note: the Save* tests use JsonUtility (native Unity code), so run them in Unity's Test Runner.
+public class WorldTests
+{
+    private const string Sample =
+        "# test room\n" +
+        "name: Test\n" +
+        "background: 1b2b28\n" +
+        "door A: Left B\n" +
+        "door B: Down A\n" +
+        "sign 1: Hello\\nworld\n" +
+        "---\n" +
+        "....1...\n" +
+        "A.......\n" +
+        "A..@..h.\n" +
+        "###BB###\n";
+
+    // ---------------- RoomLayout ----------------
+
+    [Test]
+    public void Layout_ParsesHeaderAndSize()
+    {
+        RoomLayout l = RoomLayout.Parse(Sample);
+        Assert.IsTrue(l.IsValid, string.Join("; ", l.Errors));
+        Assert.AreEqual("Test", l.Name);
+        Assert.AreEqual("1b2b28", l.Background);
+        Assert.AreEqual(8, l.Width);
+        Assert.AreEqual(4, l.Height);
+        Assert.AreEqual("Hello\nworld", l.Signs['1']);
+    }
+
+    [Test]
+    public void Layout_FirstTextRowIsTheTop()
+    {
+        RoomLayout l = RoomLayout.Parse(Sample);
+        Assert.AreEqual('#', l.At(0, 0), "bottom row");
+        Assert.AreEqual('1', l.At(4, 3), "top row");
+        Assert.AreEqual('@', l.At(3, 1));
+        Assert.AreEqual('.', l.At(-1, 0), "outside = air");
+    }
+
+    [Test]
+    public void Layout_DoorsGetEdgeTargetAndRect()
+    {
+        RoomLayout l = RoomLayout.Parse(Sample);
+        RoomLayout.Door a = l.FindDoor('A');
+        Assert.AreEqual(RoomLayout.Edge.Left, a.Edge);
+        Assert.AreEqual("Left", a.TargetRoom);
+        Assert.AreEqual('B', a.TargetDoor);
+        Assert.AreEqual(1, a.MinY);
+        Assert.AreEqual(2, a.MaxY);
+        RoomLayout.Door b = l.FindDoor('B');
+        Assert.AreEqual(RoomLayout.Edge.Bottom, b.Edge);
+        Assert.AreEqual(3, b.MinX);
+        Assert.AreEqual(4, b.MaxX);
+    }
+
+    [Test]
+    public void Layout_ReportsUndeclaredDoorAndUnknownTile()
+    {
+        RoomLayout l = RoomLayout.Parse("name: X\n---\nC..\n#?#\n");
+        Assert.IsFalse(l.IsValid);
+        Assert.IsTrue(l.Errors.Exists(e => e.Contains("door C")));
+        Assert.IsTrue(l.Errors.Exists(e => e.Contains("unknown tile '?'")));
+    }
+
+    [Test]
+    public void Layout_DoorMustTouchTheEdge()
+    {
+        RoomLayout l = RoomLayout.Parse("name: X\ndoor A: Y A\n---\n...\n.A.\n###\n");
+        Assert.IsTrue(l.Errors.Exists(e => e.Contains("edge")));
+    }
+
+    [Test]
+    public void Layout_GroundMask_OpenSidesOnly()
+    {
+        RoomLayout l = RoomLayout.Parse("name: X\n---\n.....\n.#...\n#####\n");
+        Assert.AreEqual(1 | 2 | 4, l.GroundMask(1, 1), "pillar: open top, left, right");
+        Assert.AreEqual(1, l.GroundMask(3, 0), "floor: open top; bottom/sides at the border count as solid");
+        Assert.AreEqual(0, l.GroundMask(1, 0), "buried under the pillar");
+    }
+
+    [Test]
+    public void Layout_ParsesHexColour()
+    {
+        Assert.IsTrue(RoomLayout.TryParseHex("ff8000", out float r, out float g, out float b));
+        Assert.AreEqual(1f, r, 1e-4f);
+        Assert.AreEqual(128f / 255f, g, 1e-4f);
+        Assert.AreEqual(0f, b, 1e-4f);
+        Assert.IsFalse(RoomLayout.TryParseHex("xyz", out _, out _, out _));
+    }
+
+    // ---------------- SaveData (pure) ----------------
+
+    [Test]
+    public void SaveData_FlagsAndHearths()
+    {
+        var d = new SaveData();
+        Assert.IsFalse(d.HasHearth);
+        Assert.IsTrue(d.SetFlag(WorldFlags.DragonRescued));
+        Assert.IsFalse(d.SetFlag(WorldFlags.DragonRescued), "second time is not new");
+        d.RestAt("Hut", "hut_hearth");
+        Assert.IsTrue(d.HasHearth);
+        Assert.IsTrue(d.IsHearthLit("hut_hearth"));
+        d.RestAt("Hut", "hut_hearth");
+        Assert.AreEqual(1, d.LitHearths.Count, "no duplicates");
+    }
+
+    // ---------------- SaveSerializer / SaveStore (JsonUtility: Unity Test Runner only) ----------------
+
+    [Test]
+    public void Save_RoundTrip()
+    {
+        var d = new SaveData { PlayTime = 12.5f };
+        d.RestAt("Forest_02", "f2");
+        d.SetFlag("x");
+        SaveData back = SaveSerializer.FromJson(SaveSerializer.ToJson(d));
+        Assert.AreEqual("Forest_02", back.HearthRoom);
+        Assert.AreEqual("f2", back.HearthId);
+        Assert.IsTrue(back.HasFlag("x"));
+        Assert.AreEqual(12.5f, back.PlayTime, 1e-4f);
+    }
+
+    [Test]
+    public void Save_RejectsGarbageAndFutureVersions()
+    {
+        Assert.IsNull(SaveSerializer.FromJson(""));
+        Assert.IsNull(SaveSerializer.FromJson("{ not json"));
+        Assert.IsNull(SaveSerializer.FromJson("{\"Version\": 999}"));
+    }
+
+    [Test]
+    public void SaveStore_WritesReadsAndFallsBackToBackup()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "emberway_test_" + System.Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new SaveStore(dir);
+            Assert.IsNull(store.Read(0));
+            var first = new SaveData();
+            first.RestAt("Hut", "a");
+            store.Write(0, first);
+            var second = new SaveData();
+            second.RestAt("Forest_01", "b");
+            store.Write(0, second);                       // first becomes the .bak
+            Assert.AreEqual("b", store.Read(0).HearthId);
+
+            File.WriteAllText(store.PathFor(0), "{ corrupt");
+            Assert.AreEqual("a", store.Read(0).HearthId, "corrupt save -> backup");
+
+            store.Delete(0);
+            Assert.IsFalse(store.Exists(0));
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
+}

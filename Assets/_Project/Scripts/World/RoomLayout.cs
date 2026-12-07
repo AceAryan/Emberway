@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+// A room described as text (Assets/_Project/World/Rooms/*.txt). Parsed here (pure C#, tested),
+// turned into a scene by the editor's WorldBuilder.
+//
+//   # comment
+//   name: Forest_01
+//   background: 1b2b28              (optional camera colour, hex)
+//   door A: Hut B                   (letter A in the grid = door to room "Hut", arriving at its door B)
+//   sign 1: Hold JUMP to jump higher
+//   ---
+//   <grid, one character per 1x1 tile, top row first>
+//
+// Grid legend (see Docs/Systems/World.md):
+//   . or space  air          #  ground            -  wooden platform      ^  thorns (hazard)
+//   @  default spawn         *  hearth            &  captive-dragon spot  u  hut
+//   |  tree                  !  far tree          b  bush                 1-9 sign
+//   h  hound                 t  trapper           g  gunner
+//   A-Z door cells (must be declared with "door X:" and touch the room's edge)
+public class RoomLayout
+{
+    public enum Edge { Left, Right, Bottom, Top }
+
+    public class Door
+    {
+        public char Letter;
+        public string TargetRoom;
+        public char TargetDoor;
+        public Edge Edge;
+        public int MinX, MinY, MaxX, MaxY;   // cells, y = 0 is the BOTTOM row
+    }
+
+    public string Name = "";
+    public string Background = "";
+    public int Width, Height;
+    public readonly List<Door> Doors = new List<Door>();
+    public readonly Dictionary<char, string> Signs = new Dictionary<char, string>();
+    public readonly List<string> Errors = new List<string>();
+
+    private char[,] _cells;
+
+    public bool IsValid => Errors.Count == 0;
+
+    // x from the left, y from the BOTTOM (Unity's world y goes up). Outside the grid = air.
+    public char At(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height ? _cells[x, y] : '.';
+
+    public bool IsSolid(int x, int y) => At(x, y) == '#';
+
+    public Door FindDoor(char letter) => Doors.Find(d => d.Letter == letter);
+
+    // Autotile mask for a ground cell: which sides are open (air). Bits: 1 top, 2 left, 4 right, 8 bottom.
+    // Outside the room counts as solid, so ground running into the room's border has no edge drawn there.
+    public int GroundMask(int x, int y)
+    {
+        int mask = 0;
+        if (!SolidOrOutside(x, y + 1)) mask |= 1;
+        if (!SolidOrOutside(x - 1, y)) mask |= 2;
+        if (!SolidOrOutside(x + 1, y)) mask |= 4;
+        if (!SolidOrOutside(x, y - 1)) mask |= 8;
+        return mask;
+    }
+
+    private bool SolidOrOutside(int x, int y) => x < 0 || y < 0 || x >= Width || y >= Height || _cells[x, y] == '#';
+
+    public static RoomLayout Parse(string text)
+    {
+        var layout = new RoomLayout();
+        string[] lines = (text ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+        int sep = Array.FindIndex(lines, l => l.Trim() == "---");
+        if (sep < 0)
+        {
+            layout.Errors.Add("missing '---' line between header and grid");
+            return layout;
+        }
+
+        var doorTargets = new Dictionary<char, (string room, char door)>();
+        for (int i = 0; i < sep; i++)
+            layout.ParseHeaderLine(lines[i].Trim(), i + 1, doorTargets);
+        if (layout.Name.Length == 0) layout.Errors.Add("missing 'name:'");
+
+        var rows = new List<string>();
+        for (int i = sep + 1; i < lines.Length; i++) rows.Add(lines[i].TrimEnd());
+        while (rows.Count > 0 && rows[rows.Count - 1].Length == 0) rows.RemoveAt(rows.Count - 1);
+        layout.BuildGrid(rows);
+        layout.CollectDoors(doorTargets);
+        return layout;
+    }
+
+    private void ParseHeaderLine(string line, int lineNo, Dictionary<char, (string, char)> doorTargets)
+    {
+        if (line.Length == 0 || line.StartsWith("#")) return;
+        int colon = line.IndexOf(':');
+        if (colon < 0)
+        {
+            Errors.Add($"line {lineNo}: expected 'key: value'");
+            return;
+        }
+        string key = line.Substring(0, colon).Trim();
+        string value = line.Substring(colon + 1).Trim();
+
+        if (key == "name") Name = value;
+        else if (key == "background") Background = value.TrimStart('#');
+        else if (key.StartsWith("door ") && key.Length == 6 && char.IsUpper(key[5]))
+        {
+            string[] parts = value.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 2 || parts[1].Length != 1 || !char.IsUpper(parts[1][0]))
+                Errors.Add($"line {lineNo}: door must be 'door X: <Room> <Y>'");
+            else
+                doorTargets[key[5]] = (parts[0], parts[1][0]);
+        }
+        else if (key.StartsWith("sign ") && key.Length == 6 && char.IsDigit(key[5]) && key[5] != '0')
+            Signs[key[5]] = value.Replace("\\n", "\n");
+        else
+            Errors.Add($"line {lineNo}: unknown key '{key}'");
+    }
+
+    private const string Known = ".#-^@*&u|!bhtg";
+
+    private void BuildGrid(List<string> rows)
+    {
+        Height = rows.Count;
+        Width = 0;
+        foreach (string r in rows) Width = Math.Max(Width, r.Length);
+        _cells = new char[Width, Height];
+        for (int row = 0; row < Height; row++)
+        {
+            int y = Height - 1 - row;   // first text row = top of the room
+            for (int x = 0; x < Width; x++)
+            {
+                char ch = x < rows[row].Length ? rows[row][x] : '.';
+                if (ch == ' ') ch = '.';
+                bool known = Known.IndexOf(ch) >= 0 || char.IsUpper(ch) || (char.IsDigit(ch) && ch != '0');
+                if (!known) Errors.Add($"grid ({x},{y}): unknown tile '{ch}'");
+                _cells[x, y] = ch;
+            }
+        }
+        if (Width == 0 || Height == 0) Errors.Add("empty grid");
+    }
+
+    private void CollectDoors(Dictionary<char, (string room, char door)> targets)
+    {
+        var seen = new Dictionary<char, Door>();
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+            {
+                char ch = _cells[x, y];
+                if (!char.IsUpper(ch)) continue;
+                if (!seen.TryGetValue(ch, out Door d))
+                {
+                    d = new Door { Letter = ch, MinX = x, MinY = y, MaxX = x, MaxY = y };
+                    seen[ch] = d;
+                }
+                d.MinX = Math.Min(d.MinX, x); d.MaxX = Math.Max(d.MaxX, x);
+                d.MinY = Math.Min(d.MinY, y); d.MaxY = Math.Max(d.MaxY, y);
+            }
+
+        foreach (Door d in seen.Values)
+        {
+            if (!targets.TryGetValue(d.Letter, out var target))
+            {
+                Errors.Add($"door {d.Letter} is in the grid but has no 'door {d.Letter}:' line");
+                continue;
+            }
+            d.TargetRoom = target.room;
+            d.TargetDoor = target.door;
+            if (d.MinX == 0 && d.MaxX == 0) d.Edge = Edge.Left;
+            else if (d.MinX == Width - 1 && d.MaxX == Width - 1) d.Edge = Edge.Right;
+            else if (d.MinY == 0 && d.MaxY == 0) d.Edge = Edge.Bottom;
+            else if (d.MinY == Height - 1 && d.MaxY == Height - 1) d.Edge = Edge.Top;
+            else
+            {
+                Errors.Add($"door {d.Letter} must be a straight line on the room's edge");
+                continue;
+            }
+            Doors.Add(d);
+        }
+        foreach (char letter in targets.Keys)
+            if (!seen.ContainsKey(letter)) Errors.Add($"door {letter} is declared but not in the grid");
+        Doors.Sort((a, b) => a.Letter.CompareTo(b.Letter));
+    }
+
+    // "1b2b28" -> (r, g, b) in 0..1, or false if not a 6-digit hex colour.
+    public static bool TryParseHex(string hex, out float r, out float g, out float b)
+    {
+        r = g = b = 0f;
+        if (hex == null || hex.Length != 6) return false;
+        if (!int.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int v)) return false;
+        r = ((v >> 16) & 0xFF) / 255f;
+        g = ((v >> 8) & 0xFF) / 255f;
+        b = (v & 0xFF) / 255f;
+        return true;
+    }
+}
