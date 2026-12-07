@@ -429,7 +429,7 @@ public abstract class Enemy : Entity, IParryReceiver
     {
         Debug.Log($"{gameObject.name} defeated.");
         CombatFx.Play(CombatFx.Instance != null ? CombatFx.Instance.Poof : null, transform.position);
-        EventBus<EnemyDefeatedEvent>.Publish(new EnemyDefeatedEvent { Position = transform.position });
+        EventBus<EnemyDefeatedEvent>.Publish(new EnemyDefeatedEvent { Position = transform.position, Enemy = this });
         Destroy(gameObject);
     }
 

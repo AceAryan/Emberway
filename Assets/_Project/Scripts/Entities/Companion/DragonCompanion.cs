@@ -60,12 +60,15 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
     private float _verticalSpeed;
     private bool _grounded;
     private float _nextCheerTime;
+    private float _nextLockedNoticeTime;
 
     public Enemy Carrier { get; private set; }
     public bool IsNetted => _brain.Current == _netted;            // on the ground in a net
     public bool IsCarried => _brain.Current == _carried;
     public bool IsCaptured => IsNetted || IsCarried;
     public bool CanBeNetted => _brain.Current == _follow || _brain.Current == _cheer;
+    // Story lock (CompanionDirector): while hunters guard the net, Mira's hits can't cut it.
+    public bool NetLocked { get; set; }
     public string CurrentStateName => _brain.Current?.ToString() ?? "-";
 
     private Vector2 Position => _rb != null ? _rb.position : (Vector2)transform.position;
@@ -146,6 +149,7 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
     // Back at Mira's side, following (after a room change, respawn...). Frees it if it was caught.
     public void JoinPlayer()
     {
+        NetLocked = false;
         if (IsCaptured) Release(false);
         TeleportToPlayer();
         _brain.ChangeState(_follow);
@@ -203,6 +207,15 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
     public void Strike(Entity attacker)
     {
         if (!(attacker is PlayerController) || !IsCaptured) return;
+        if (NetLocked)
+        {
+            if (Time.time >= _nextLockedNoticeTime)
+            {
+                _nextLockedNoticeTime = Time.time + 3f;
+                Notice.Show("The net won't give while the hunters are watching!", NoticeStyle.Alert);
+            }
+            return;
+        }
         Release(true);
         _brain.ChangeState(_cheer);   // "thank you!"
     }
