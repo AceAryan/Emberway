@@ -1,12 +1,23 @@
 using UnityEngine;
 
-public abstract class Enemy : Entity
+// Base class for every enemy. Owns a StateMachine ("Brain") and the states every enemy shares:
+//   Patrol  - walk back and forth around the start point until the player is detected
+//   Attack  - run one EnemyAttack: Windup (telegraph) -> Active -> Recovery
+//   Stunned - knocked back, parried or posture-broken: no decisions until it ends
+// Subclasses add their own states (Chase, Engage, Grab...) and implement DecideState(),
+// which picks what to do whenever a shared state finishes. See Docs/Systems/EnemyAI.md.
+public abstract class Enemy : Entity, IParryReceiver
 {
     [Header("Enemy Settings")]
     [SerializeField] protected float _moveSpeed = 3f;
     [Tooltip("Damage dealt to the player on touch.")]
     [SerializeField] protected int _damage = 1;
     [SerializeField] protected float _detectionRange = 5f;
+    [Tooltip("Gives up on the player beyond detection range x this.")]
+    [SerializeField] protected float _loseInterestMultiplier = 1.6f;
+    [SerializeField] protected float _patrolDistance = 4f;
+    [Tooltip("Walls and floors (for ledge and wall checks). Defaults to the 'Ground' layer.")]
+    [SerializeField] protected LayerMask _groundLayer;
 
     [Header("Combat Feel")]
     [Tooltip("Knockback speed applied to the player on touch.")]
@@ -14,6 +25,7 @@ public abstract class Enemy : Entity
     [Tooltip("How long a knockback hit interrupts this enemy's own movement.")]
     [SerializeField] private float _hurtStunTime = 0.25f;
     [SerializeField] private float _hitFlashTime = 0.08f;
+    [SerializeField] private Color _hitFlashColor = new Color(1f, 0.45f, 0.4f);
 
     [Header("Posture (Phase 3)")]
     [Tooltip("Stun after being perfectly parried (imperfect parries stun for 40% of this).")]
@@ -21,22 +33,45 @@ public abstract class Enemy : Entity
     [SerializeField] private float _breakHitStop = 0.15f;
     [SerializeField] private float _finisherHitStop = 0.12f;
 
+    [Header("Telegraph (Phase 4)")]
+    [SerializeField] private Color _parryTelegraph = new Color32(0xff, 0xf4, 0xc2, 0xff);   // palette SPARK
+    [SerializeField] private Color _dangerTelegraph = new Color32(0xff, 0x4a, 0x3d, 0xff);  // palette DANGER
+    [Tooltip("Where the telegraph glint appears, above the pivot.")]
+    [SerializeField] private float _telegraphHeight = 0.9f;
+
     protected Transform _player;
+    protected PlayerController _playerController;
     protected Rigidbody2D _rb;
     protected PostureComponent _posture;
+    protected SpriteAnimator _anim;
+    protected Collider2D _bodyCollider;
+
+    // The AI. Subclass states call Brain.ChangeState(...).
+    protected readonly StateMachine Brain = new StateMachine();
+    protected Vector2 StartPosition { get; private set; }
+    protected float Facing => Mathf.Sign(transform.localScale.x);
 
     private Entity _playerEntity;
     private Collider2D _playerCollider;
-    private Collider2D _bodyCollider;
     private SpriteRenderer _sprite;
     private Color _baseColor;
     private float _stunTimer;
     private float _flashTimer;
+    private int _patrolDirection = 1;
 
-    protected bool IsStunned => _stunTimer > 0f;
+    private PatrolState _patrol;
+    private StunnedState _stunned;
+    private AttackState _attack;
+
+    public bool IsStunned => Brain.Current == _stunned;
     public bool IsBroken => _posture != null && _posture.IsBroken;
+    public string CurrentStateName => Brain.Current?.ToString() ?? "-";
+    protected IState Patrol => _patrol;
+    protected bool IsAttacking => Brain.Current == _attack;
+    protected EnemyAttack CurrentAttack => IsAttacking ? _attack.Attack : null;
+    protected AttackPhase CurrentAttackPhase => IsAttacking ? _attack.Phase : AttackPhase.None;
 
-    // Set by subclasses during an attack wind-up; the enemy pulses this colour (the "tell").
+    // Pulsing tint during an attack wind-up (the "tell"). Set by AttackState.
     protected Color? TelegraphTint { get; set; }
 
     protected override void Awake()
@@ -45,7 +80,10 @@ public abstract class Enemy : Entity
         _rb = GetComponent<Rigidbody2D>();
         _bodyCollider = GetComponent<Collider2D>();
         _sprite = GetComponent<SpriteRenderer>();
+        _anim = GetComponent<SpriteAnimator>();
         if (_sprite != null) _baseColor = _sprite.color;
+        if (_groundLayer.value == 0) _groundLayer = LayerMask.GetMask("Ground");
+        StartPosition = transform.position;
 
         // Every enemy has posture. Added at runtime if the scene object doesn't have the component yet.
         if (!TryGetComponent(out _posture))
@@ -58,6 +96,7 @@ public abstract class Enemy : Entity
         {
             _player = player.transform;
             _playerEntity = player.GetComponent<Entity>();
+            _playerController = player.GetComponent<PlayerController>();
             _playerCollider = player.GetComponent<Collider2D>();   // the body collider on the player root
 
             // Player and enemies pass through each other (dash through enemies);
@@ -65,6 +104,16 @@ public abstract class Enemy : Entity
             if (_bodyCollider != null && _playerCollider != null)
                 Physics2D.IgnoreCollision(_bodyCollider, _playerCollider);
         }
+
+        _patrol = new PatrolState(this);
+        _stunned = new StunnedState(this);
+        _attack = new AttackState(this);
+    }
+
+    // Start runs after every Awake, so subclasses have built their own states by now.
+    protected virtual void Start()
+    {
+        Brain.ChangeState(DecideState());
     }
 
     protected override void OnDestroy()
@@ -81,38 +130,144 @@ public abstract class Enemy : Entity
     {
         if (IsDead) return;
         UpdateTint();
-        if (!IsStunned)
-            UpdateBehavior();   // no decisions while stunned or broken
+        Brain.Tick(Time.deltaTime);          // decisions
     }
 
-    // Physics step: subclasses apply velocity/forces here, never in Update.
     protected virtual void FixedUpdate()
     {
         if (IsDead) return;
-
-        if (IsStunned)
-            _stunTimer -= Time.fixedDeltaTime;   // let the knockback velocity play out
-        else
-            FixedUpdateBehavior();
-
+        Brain.FixedTick(Time.fixedDeltaTime); // movement
         if (!IsBroken)
-            CheckContactDamage();   // a broken enemy is harmless: walk up and finish it
+            CheckContactDamage();             // a broken enemy is harmless: walk up and finish it
     }
 
-    // Each enemy type implements its own behavior.
-    // UpdateBehavior: decisions (every frame). FixedUpdateBehavior: movement (every physics step).
-    protected abstract void UpdateBehavior();
-    protected virtual void FixedUpdateBehavior() { }
+    // What to do next, whenever a shared state (patrol, attack, stun) hands control back.
+    // Typical: player detected -> your engage/chase state, else Patrol.
+    protected abstract IState DecideState();
 
-    // Called whenever this enemy gets stunned (hit knockback, parried, posture broken).
-    // Subclasses cancel attacks in progress here.
+    // Called when an attack enters a phase. Projectile attacks spawn their projectile on Active.
+    protected virtual void OnAttackPhase(EnemyAttack attack, AttackPhase phase) { }
+
+    // Called whenever this enemy gets stunned (hit knockback, parried, posture broken), after the
+    // attack in progress (if any) was cancelled. Subclasses drop what they're holding, etc.
     protected virtual void OnStunned() { }
+
+    // ---------------- perception ----------------
+
+    protected Vector2 ToPlayer => _player != null ? (Vector2)(_player.position - transform.position) : Vector2.zero;
+
+    private bool PlayerIsTargetable => _player != null && _playerController != null
+                                       && !_playerController.IsDead && !_playerController.IsRespawning;
+
+    protected bool PlayerDetected => PlayerIsTargetable && ToPlayer.magnitude <= _detectionRange;
+
+    protected bool PlayerLost => !PlayerIsTargetable || ToPlayer.magnitude > _detectionRange * _loseInterestMultiplier;
+
+    protected bool InAttackRange(EnemyAttack attack, float heightTolerance = 1f)
+    {
+        Vector2 d = ToPlayer;
+        return PlayerIsTargetable && Mathf.Abs(d.x) <= attack.Range && Mathf.Abs(d.y) <= heightTolerance;
+    }
+
+    // ---------------- movement helpers ----------------
+
+    protected void Face(float direction)
+    {
+        if (direction != 0f)
+            transform.localScale = new Vector3(Mathf.Sign(direction), 1f, 1f);
+    }
+
+    protected void FacePlayer() => Face(ToPlayer.x);
+
+    // Is there floor ahead and no wall? Keeps enemies from walking off platforms.
+    protected bool CanWalk(float direction)
+    {
+        if (direction == 0f || _bodyCollider == null) return true;
+        Bounds b = _bodyCollider.bounds;
+        float dir = Mathf.Sign(direction);
+        Vector2 wallOrigin = new Vector2(b.center.x, b.center.y);
+        if (Physics2D.Raycast(wallOrigin, Vector2.right * dir, b.extents.x + 0.1f, _groundLayer)) return false;
+        Vector2 ledgeOrigin = new Vector2(b.center.x + dir * (b.extents.x + 0.1f), b.min.y + 0.1f);
+        return Physics2D.Raycast(ledgeOrigin, Vector2.down, 0.6f, _groundLayer);
+    }
+
+    // Physics step: walk at `speed` in `direction` (or stand if blocked), playing the matching clip.
+    protected void Walk(float direction, float speed, string clip = "walk")
+    {
+        float vx = direction != 0f && CanWalk(direction) ? Mathf.Sign(direction) * speed : 0f;
+        _rb.linearVelocity = new Vector2(vx, _rb.linearVelocity.y);
+        PlayAnim(vx != 0f ? clip : "idle");
+    }
+
+    protected void StopMoving()
+    {
+        _rb.linearVelocity = new Vector2(0f, _rb.linearVelocity.y);
+    }
+
+    protected void PlayAnim(string clip, bool restart = false)
+    {
+        if (_anim != null) _anim.Play(clip, restart);
+    }
+
+    private float PatrolDirection()
+    {
+        // Direction from WHICH SIDE of the start point we're on (toggling every frame made it jitter).
+        float offset = transform.position.x - StartPosition.x;
+        if (offset >= _patrolDistance) _patrolDirection = -1;
+        else if (offset <= -_patrolDistance) _patrolDirection = 1;
+        if (!CanWalk(_patrolDirection)) _patrolDirection = -_patrolDirection;   // ledge or wall: turn around
+        return _patrolDirection;
+    }
+
+    // ---------------- attacks ----------------
+
+    // Begin an attack (faces the player unless a direction is given). Ignored if it's on cooldown.
+    protected bool StartAttack(EnemyAttack attack, float? faceDirection = null)
+    {
+        if (attack == null || !attack.IsReady) return false;
+        Face(faceDirection ?? ToPlayer.x);
+        _attack.Attack = attack;
+        Brain.ChangeState(_attack);
+        return true;
+    }
+
+    private DamageInfo BuildAttackDamage(EnemyAttack attack)
+    {
+        return new DamageInfo(attack.Damage, transform.position, attack.Knockback)
+        {
+            Source = this,
+            Parryable = !attack.Unblockable,
+        };
+    }
+
+    // Melee: is the player inside the attack's hitbox right now? Hits once per attack.
+    private bool TryMeleeHit(EnemyAttack attack)
+    {
+        if (_playerCollider == null) return false;
+        Vector2 center = (Vector2)transform.position + new Vector2(attack.HitboxOffset.x * Facing, attack.HitboxOffset.y);
+        foreach (Collider2D hit in Physics2D.OverlapBoxAll(center, attack.HitboxSize, 0f))
+        {
+            if (hit != _playerCollider) continue;
+            _playerEntity.TakeDamage(BuildAttackDamage(attack));   // the player decides: dodge, parry or hurt
+            return true;
+        }
+        return false;
+    }
+
+    // ---------------- damage, stun, posture ----------------
 
     protected void Stun(float duration, Vector2 velocity)
     {
-        _stunTimer = Mathf.Max(_stunTimer, duration);
+        _stunTimer = Mathf.Max(IsStunned ? _stunTimer : 0f, duration);
         if (_rb != null) _rb.linearVelocity = velocity;
+        Brain.ChangeState(_stunned);   // exiting AttackState cancels the attack in progress
         OnStunned();
+    }
+
+    // Caught in its own reflected net, etc.: stunned in place.
+    public void Entangle(float duration)
+    {
+        if (!IsDead) Stun(duration, Vector2.zero);
     }
 
     public override bool TakeDamage(DamageInfo info)
@@ -123,7 +278,7 @@ public abstract class Enemy : Entity
             info.Amount = Mathf.Max(info.Amount, _health.CurrentHealth);
 
         if (!base.TakeDamage(info)) return false;
-        Flash();
+        _flashTimer = _hitFlashTime;
 
         if (finisher)
         {
@@ -145,7 +300,7 @@ public abstract class Enemy : Entity
         return true;
     }
 
-    // The player deflected one of this enemy's attacks.
+    // IParryReceiver: the player deflected one of this enemy's attacks.
     public virtual void OnParried(bool perfect, float postureDamage, Vector2 parrierPosition)
     {
         _posture.Add(postureDamage);
@@ -168,9 +323,12 @@ public abstract class Enemy : Entity
         _stunTimer = 0f;
     }
 
-    // What touching this enemy does to the player. Subclasses override, e.g. to make an attack parryable.
+    // What touching this enemy does to the player. During a Body attack's Active phase, the touch IS
+    // the attack (parryable unless the attack is unblockable); otherwise it's plain body contact.
     protected virtual DamageInfo BuildContactDamage()
     {
+        if (CurrentAttackPhase == AttackPhase.Active && CurrentAttack.Kind == AttackHitKind.Body)
+            return BuildAttackDamage(CurrentAttack);
         return new DamageInfo(_damage, transform.position, _contactKnockback) { Source = this };
     }
 
@@ -183,11 +341,6 @@ public abstract class Enemy : Entity
             _playerEntity.TakeDamage(BuildContactDamage());
     }
 
-    private void Flash()
-    {
-        _flashTimer = _hitFlashTime;
-    }
-
     // One place decides the sprite colour, by priority: hit flash > broken > telegraph > normal.
     private void UpdateTint()
     {
@@ -196,7 +349,7 @@ public abstract class Enemy : Entity
 
         Color color = _baseColor;
         if (_flashTimer > 0f)
-            color = Color.white;
+            color = _hitFlashColor;
         else if (IsBroken)
             color = Color.Lerp(_baseColor, new Color(0.44f, 0.83f, 0.82f), 0.5f + 0.5f * Mathf.Sin(Time.time * 20f));
         else if (TelegraphTint.HasValue)
@@ -204,22 +357,143 @@ public abstract class Enemy : Entity
         _sprite.color = color;
     }
 
-    protected bool IsPlayerInRange()
-    {
-        if (_player == null) return false;
-        return Vector2.Distance(transform.position, _player.position) <= _detectionRange;
-    }
-
     public override void Die()
     {
-        // enemies will have death animation/effects later
         Debug.Log($"{gameObject.name} defeated.");
+        CombatFx.Play(CombatFx.Instance != null ? CombatFx.Instance.Poof : null, transform.position);
+        EventBus<EnemyDefeatedEvent>.Publish(new EnemyDefeatedEvent { Position = transform.position });
         Destroy(gameObject);
     }
+
+    // =====================================================================
+    // Shared states. Nested classes can use the Enemy's private members.
+    // =====================================================================
+
+    private class PatrolState : State<Enemy>
+    {
+        public PatrolState(Enemy owner) : base(owner) { }
+
+        public override void Tick(float dt)
+        {
+            if (Owner.PlayerDetected)
+                Owner.Brain.ChangeState(Owner.DecideState());
+        }
+
+        public override void FixedTick(float dt) => Owner.Walk(Owner.PatrolDirection(), Owner._moveSpeed);
+    }
+
+    private class StunnedState : State<Enemy>
+    {
+        public StunnedState(Enemy owner) : base(owner) { }
+
+        public override void Enter() => Owner.PlayAnim("idle");
+
+        public override void Tick(float dt)
+        {
+            Owner._stunTimer -= dt;
+            if (Owner._stunTimer <= 0f && !Owner.IsBroken)
+                Owner.Brain.ChangeState(Owner.DecideState());
+        }
+        // FixedTick does nothing: the knockback velocity plays out under gravity.
+    }
+
+    private class AttackState : State<Enemy>
+    {
+        public EnemyAttack Attack;
+        private readonly AttackSequence _sequence = new AttackSequence();
+        private bool _hitDone;
+        private bool _exiting;
+
+        public AttackPhase Phase => _sequence.Phase;
+
+        public AttackState(Enemy owner) : base(owner)
+        {
+            _sequence.PhaseChanged += OnPhase;
+        }
+
+        public override void Enter()
+        {
+            _hitDone = false;
+            _exiting = false;
+            Owner.StopMoving();
+            _sequence.Start(Attack.Windup, Attack.Active, Attack.Recovery);
+        }
+
+        public override void Tick(float dt) => _sequence.Tick(dt);
+
+        public override void FixedTick(float dt)
+        {
+            bool active = _sequence.Phase == AttackPhase.Active;
+            float vx = active && Attack.LungeSpeed > 0f ? Owner.Facing * Attack.LungeSpeed : 0f;
+            Owner._rb.linearVelocity = new Vector2(vx, Owner._rb.linearVelocity.y);
+
+            if (active && Attack.Kind == AttackHitKind.Melee && !_hitDone)
+                _hitDone = Owner.TryMeleeHit(Attack);
+        }
+
+        public override void Exit()
+        {
+            _exiting = true;
+            _sequence.Cancel();                                // interrupted (stun): stop where we are
+            Owner.TelegraphTint = null;
+            Attack.ReadyAt = Time.time + Attack.Cooldown;      // finished OR interrupted: cooldown either way
+        }
+
+        private void OnPhase(AttackPhase phase)
+        {
+            switch (phase)
+            {
+                case AttackPhase.Windup:
+                    Owner.TelegraphTint = Attack.Unblockable ? Owner._dangerTelegraph : Owner._parryTelegraph;
+                    ShowTelegraphGlint();
+                    Owner.PlayAnim(Attack.Name + "_windup", true);
+                    break;
+                case AttackPhase.Active:
+                    Owner.TelegraphTint = null;
+                    Owner.PlayAnim(Attack.Name, true);
+                    break;
+                case AttackPhase.Recovery:
+                    Owner.PlayAnim(Attack.Name + "_recover", true);
+                    break;
+                case AttackPhase.None:
+                    if (!_exiting) Owner.Brain.ChangeState(Owner.DecideState());   // finished normally
+                    return;
+            }
+            Owner.OnAttackPhase(Attack, phase);
+        }
+
+        private void ShowTelegraphGlint()
+        {
+            CombatFx fx = CombatFx.Instance;
+            if (fx == null) return;
+            Vector3 pos = Owner.transform.position + Vector3.up * Owner._telegraphHeight;
+            CombatFx.Play(Attack.Unblockable ? fx.TelegraphDanger : fx.TelegraphParry, pos, false, Owner.transform);
+        }
+    }
+
+    // ---------------- gizmos ----------------
 
     protected virtual void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position, _detectionRange);
+        Vector3 center = Application.isPlaying ? (Vector3)StartPosition : transform.position;
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawLine(center + Vector3.left * _patrolDistance, center + Vector3.right * _patrolDistance);
+    }
+
+    // Draw an attack's reach (orange) and, for melee, its hitbox (red).
+    protected void DrawAttackGizmo(EnemyAttack attack)
+    {
+        if (attack == null) return;
+        float facing = Mathf.Sign(transform.localScale.x);
+        Gizmos.color = new Color(1f, 0.6f, 0.2f);
+        Gizmos.DrawLine(transform.position, transform.position + Vector3.right * facing * attack.Range);
+        if (attack.Kind == AttackHitKind.Melee)
+        {
+            Gizmos.color = attack.Unblockable ? Color.red : new Color(1f, 0.9f, 0.3f);
+            Vector3 c = transform.position + new Vector3(attack.HitboxOffset.x * facing, attack.HitboxOffset.y, 0f);
+            Gizmos.DrawWireCube(c, attack.HitboxSize);
+        }
     }
 }
