@@ -1,0 +1,590 @@
+"""Build all of Emberway's synthesized audio.
+
+    python Tools/AudioGen/build.py            # everything
+    python Tools/AudioGen/build.py parry      # only ids containing "parry"
+
+Writes 16-bit WAVs to Assets/_Project/Resources/Audio/{Sfx,Ambience}/ with stable .meta files (normalize OFF so
+the levels baked here are kept). Variants are named id_1, id_2...; the game picks one at random (Sfx.Play("id")).
+Deterministic: the same code always produces the same bytes. See Docs/Systems/Audio.md.
+"""
+import hashlib
+import os
+import sys
+
+import numpy as np
+from scipy.io import wavfile
+
+from dsp import (SR, rng, n_of, timeline, env, adsr, fade, noise, pink, osc, glide, partials, lp, hp, bp, svf,
+                 resonator, formants, reverb, saturate, mix, normalize, loopable, pan)
+import voice as V
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+OUT = os.path.join(ROOT, "Assets", "_Project", "Resources", "Audio")
+SOUNDS = {}   # id -> (builder(r) -> array, peak_db, folder)
+
+
+def sound(name, peak=-3.0, variants=1, folder="Sfx"):
+    def deco(fn):
+        SOUNDS[name] = (fn, peak, variants, folder)
+        return fn
+    return deco
+
+
+# =====================================================================  PLAYER (Mira)
+
+@sound("step", peak=-14, variants=4)
+def step(r):
+    crunch = bp(noise(0.06, r), 500, 3500) * env(0.06, 0.002, curve=6)
+    leaves = 0.4 * bp(noise(0.09, r), 2500, 7000) * env(0.09, 0.01, curve=4) * r.uniform(0.3, 1)
+    thump = 0.8 * osc(glide(110, 60, 0.05), 0.05) * env(0.05, 0.001, curve=4)
+    return mix(thump, crunch, leaves)
+
+
+@sound("jump", peak=-12)
+def jump(r):
+    d = 0.16
+    whoosh = svf(noise(d, r), glide(500, 1800, d), q=1.2) * env(d, 0.02, curve=2)
+    push = 0.5 * bp(noise(0.04, r), 400, 2000) * env(0.04, 0.001, curve=5)
+    return mix(push, whoosh)
+
+
+@sound("land", peak=-9)
+def land(r):
+    thud = osc(glide(90, 45, 0.12), 0.12) * env(0.12, 0.001, curve=5)
+    dirt = 0.6 * lp(noise(0.1, r), 1800) * env(0.1, 0.001, curve=6)
+    return mix(thud, dirt)
+
+
+@sound("dash", peak=-7, variants=2)
+def dash(r):
+    d = 0.24
+    air = svf(noise(d, r), glide(2600, 500, d, curve=0.7), q=1.5) * env(d, 0.01, curve=2.5)
+    swirl = 0.3 * svf(noise(d, r), glide(5000, 1500, d), q=4) * env(d, 0.02, curve=3)
+    return reverb(mix(air, swirl), r, 0.15, 0.15)
+
+
+@sound("swing", peak=-8, variants=3)
+def swing(r):
+    d = r.uniform(0.13, 0.17)
+    cut = glide(900, 4200, d * 0.4)
+    cut = np.concatenate([cut, glide(4200, 700, d * 0.6)])[: n_of(d)]
+    s = svf(noise(d, r), cut, q=2.5) * env(d, 0.03, curve=2)
+    return reverb(s, r, 0.12, 0.12)
+
+
+@sound("hit", peak=-4, variants=3)
+def hit(r):
+    thump = osc(glide(160, 70, 0.1), 0.1) * env(0.1, 0.001, curve=4)
+    crunch = 0.7 * bp(noise(0.07, r), 700, 3500) * env(0.07, 0.0005, curve=7)
+    click = 0.35 * bp(noise(0.006, r), 2500, 6000)
+    return lp(saturate(mix(thump * 1.2, crunch, click), 1.8), 5500)
+
+
+@sound("hurt", peak=-4)
+def hurt(r):
+    thump = osc(glide(120, 50, 0.18), 0.18) * env(0.18, 0.001, curve=4)
+    crunch = bp(noise(0.12, r), 400, 3000) * env(0.12, 0.001, curve=6)
+    gasp = 0.5 * V.grunt(r, base=260, d=0.13, vowel="a")
+    sting = 0.25 * osc(glide(700, 420, 0.25), 0.25, "saw") * env(0.25, 0.005, curve=4)
+    return mix(saturate(mix(thump, crunch), 1.5), (gasp, 0.02), lp(sting, 2000))
+
+
+@sound("death", peak=-5)
+def death(r):
+    fall = 0.6 * osc(glide(330, 80, 1.0), 1.0, "tri") * env(1.0, 0.01, curve=2)
+    thud = osc(glide(80, 40, 0.3), 0.3) * env(0.3, 0.001, curve=4)
+    return reverb(mix(lp(fall, 1200), (thud, 0.55)), r, 0.6, 0.3)
+
+
+@sound("parry_perfect", peak=-2)
+def parry_perfect(r):
+    # A bright metallic "shing" that rings: the reward sound. Inharmonic partials + a sharp click.
+    ring = partials(1250, [1, 2.76, 5.40, 8.93, 1.5], [1, 0.6, 0.35, 0.2, 0.3], [0.9, 0.5, 0.3, 0.15, 0.6], 1.2, r=r)
+    shimmer = 0.15 * partials(3300, [1, 1.007], [1, 1], [0.5, 0.5], 1.0)
+    click = 0.9 * hp(noise(0.01, r), 3000) * env(0.01, 0.0002, curve=4)
+    body = 0.5 * osc(glide(220, 110, 0.15), 0.15) * env(0.15, 0.001, curve=4)
+    return reverb(mix(click, ring * env(1.2, 0.0005, curve=2.5), shimmer, body), r, 0.5, 0.25, damp=7000)
+
+
+@sound("parry_imperfect", peak=-4)
+def parry_imperfect(r):
+    clank = partials(420, [1, 2.3, 3.9, 6.1], [1, 0.7, 0.4, 0.3], [0.18, 0.1, 0.07, 0.05], 0.4, r=r)
+    thud = 0.7 * osc(glide(140, 70, 0.1), 0.1) * env(0.1, 0.001, curve=4)
+    grit = 0.5 * bp(noise(0.08, r), 800, 4000) * env(0.08, 0.001, curve=6)
+    return reverb(saturate(mix(clank, thud, grit), 1.5), r, 0.25, 0.15)
+
+
+@sound("posture_break", peak=-2)
+def posture_break(r):
+    gong = partials(180, [1, 1.59, 2.14, 2.95, 4.1], [1, 0.8, 0.6, 0.4, 0.3], [1.4, 1.0, 0.7, 0.5, 0.3], 1.8, r=r)
+    crack = bp(noise(0.12, r), 1500, 8000) * env(0.12, 0.0005, curve=5)
+    boom = osc(glide(70, 35, 0.6), 0.6) * env(0.6, 0.002, curve=3)
+    return reverb(mix(crack, gong * 0.7, boom), r, 0.8, 0.3)
+
+
+@sound("rest", peak=-6)
+def rest(r):
+    # Warm bells rising: you're safe. (C major pentatonic)
+    notes = [523.25, 659.25, 783.99, 1046.5]
+    parts = []
+    for i, f in enumerate(notes):
+        b = partials(f, [1, 2, 3.01, 4.2], [1, 0.4, 0.2, 0.08], [1.4, 0.8, 0.5, 0.3], 1.6, r=r)
+        parts.append((b * env(1.6, 0.003, curve=3) * (0.8 + 0.07 * i), 0.14 * i))
+    return reverb(mix(*parts), r, 1.0, 0.35, damp=6000)
+
+
+@sound("respawn", peak=-9)
+def respawn(r):
+    d = 1.0
+    sh = svf(noise(d, r), glide(600, 4000, d), q=6) * adsr(d, 0.4, 0.2, 0.7, 0.4)
+    tone = 0.4 * osc(glide(330, 660, d), d, "sine") * adsr(d, 0.5, 0.1, 0.8, 0.4)
+    return reverb(mix(sh, tone), r, 0.8, 0.4)
+
+
+# =====================================================================  TELEGRAPHS (parry cues)
+
+@sound("glint_parry", peak=-5)
+def glint_parry(r):
+    # The "press parry NOW" cue. High, clean, short: cuts through everything.
+    t = partials(2637, [1, 1.5, 2.0], [1, 0.35, 0.2], [0.25, 0.12, 0.08], 0.45)
+    tick = 0.4 * hp(noise(0.004, r), 6000)
+    return reverb(mix(tick, t * env(0.45, 0.001, curve=3)), r, 0.3, 0.2, damp=9000)
+
+
+@sound("glint_danger", peak=-5)
+def glint_danger(r):
+    # Unblockable: low, rough, ominous double pulse. "Don't parry - get away."
+    d = 0.4
+    tt = timeline(d)
+    tone = osc(196, d, "saw") * 0.6 + osc(207.6, d, "saw") * 0.6     # dissonant pair
+    trem = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 7.5 * tt))         # two hard pulses
+    s = lp(tone, 1400) * trem * env(d, 0.003, curve=1.5)
+    return reverb(saturate(s, 2.0), r, 0.3, 0.2)
+
+
+@sound("alert", peak=-10)
+def alert(r):
+    s = osc(glide(700, 1400, 0.08), 0.08, "tri") * env(0.08, 0.002, curve=2)
+    return mix(s, (0.8 * osc(1400, 0.1, "tri") * env(0.1, 0.002, curve=3), 0.07))
+
+
+# =====================================================================  HOUND
+
+@sound("hound_bark", peak=-4, variants=3)
+def hound_bark(r):
+    first = V.bark(r)
+    if r.random() < 0.6:
+        return reverb(mix(first, (V.bark(r, 300), len(first) / SR + r.uniform(0.06, 0.12))), r, 0.35, 0.2)
+    return reverb(first, r, 0.35, 0.2)
+
+
+@sound("hound_growl", peak=-8, variants=2)
+def hound_growl(r):
+    return reverb(V.growl(r, r.uniform(0.9, 1.4)), r, 0.3, 0.15)
+
+
+@sound("hound_sniff", peak=-14, variants=2)
+def hound_sniff(r):
+    return V.sniff(r)
+
+
+@sound("hound_lunge", peak=-5)
+def hound_lunge(r):
+    return reverb(V.snarl(r), r, 0.25, 0.15)
+
+
+@sound("hound_death", peak=-6)
+def hound_death(r):
+    return reverb(V.whine(r), r, 0.4, 0.2)
+
+
+# =====================================================================  HUNTERS (trapper / gunner)
+
+@sound("hunter_mutter", peak=-9, variants=6)
+def hunter_mutter(r):
+    a = V.mutter(r, base=r.uniform(105, 125), question=r.random() < 0.3)
+    if r.random() < 0.4:   # a short exchange: answer from a second, lower voice
+        b = V.mutter(r, base=r.uniform(90, 100), syllables=int(r.integers(2, 4)))
+        a = mix(a, (b * 0.8, len(a) / SR + r.uniform(0.2, 0.4)))
+    return reverb(a, r, 0.35, 0.18)
+
+
+@sound("hunter_whistle", peak=-12, variants=3)
+def hunter_whistle(r):
+    return reverb(V.whistle(r), r, 0.6, 0.25)
+
+
+@sound("hunter_laugh", peak=-10, variants=2)
+def hunter_laugh(r):
+    parts, t = [], 0.0
+    base = r.uniform(120, 140)
+    for i in range(int(r.integers(3, 6))):
+        g = V.grunt(r, base * (1.15 - 0.05 * i), d=r.uniform(0.08, 0.11), vowel="a")
+        parts.append((g * (1 - 0.1 * i), t))
+        t += r.uniform(0.12, 0.16)
+    return reverb(mix(*parts), r, 0.35, 0.18)
+
+
+@sound("hunter_alert", peak=-4, variants=3)
+def hunter_alert(r):
+    word = [("h", "e", ""), ("", "o", ""), ("h", "a", "")][int(r.integers(0, 3))]
+    return reverb(V.shout(r, r.uniform(165, 190), word), r, 0.45, 0.25)
+
+
+@sound("hunter_grunt", peak=-7, variants=3)
+def hunter_grunt(r):
+    return reverb(V.grunt(r, r.uniform(110, 140), d=r.uniform(0.12, 0.2), vowel=r.choice(["@", "u", "a"])), r, 0.25, 0.12)
+
+
+@sound("hunter_death", peak=-5)
+def hunter_death(r):
+    return reverb(V.scream(r), r, 0.6, 0.25)
+
+
+@sound("atk_throw", peak=-7)
+def atk_throw(r):
+    d = 0.3
+    whoosh = svf(noise(d, r), glide(700, 2200, d), q=1.5) * env(d, 0.02, curve=2)
+    tt = timeline(d)
+    flap = 0.4 * bp(noise(d, r), 300, 1500) * (0.5 + 0.5 * np.sin(2 * np.pi * 18 * tt)) * env(d, 0.02, curve=2)
+    return mix(V.grunt(r, 130, 0.12) * 0.6, (whoosh + flap, 0.05))
+
+
+@sound("atk_club", peak=-6)
+def atk_club(r):
+    d = 0.22
+    s = svf(noise(d, r), glide(400, 1600, d), q=1.2) * env(d, 0.04, curve=2.5)
+    return mix(V.grunt(r, 115, 0.14, "u") * 0.7, (s, 0.02))
+
+
+# Windups (start of an attack's telegraph): "something is coming". The glint sound is the timing cue.
+
+@sound("windup_shoot", peak=-9)
+def windup_shoot(r):
+    c1 = mix(partials(2200, [1, 1.7, 2.9], [1, 0.6, 0.4], [0.03, 0.02, 0.015], 0.06), 0.4 * hp(noise(0.01, r), 3000))
+    c2 = partials(1700, [1, 2.2, 3.4], [1, 0.6, 0.4], [0.04, 0.03, 0.02], 0.08)
+    return mix(c1, (c2, 0.12))
+
+
+@sound("windup_blast", peak=-6)
+def windup_blast(r):
+    cock = windup_shoot(r)
+    d = 0.5
+    hiss = 0.5 * bp(noise(d, r), 3000, 9000) * adsr(d, 0.3, 0.1, 0.8, 0.1)   # powder fizzing
+    return mix(cock, (hiss, 0.15), (0.5 * V.grunt(r, 100, 0.2, "u"), 0.0))
+
+
+@sound("windup_lunge", peak=-8)
+def windup_lunge(r):
+    return V.growl(r, 0.45, 110)
+
+
+@sound("windup_throw", peak=-11)
+def windup_throw(r):
+    d = 0.5
+    tt = timeline(d)
+    swirl = bp(noise(d, r), 400, 1600) * (0.5 + 0.5 * np.sin(2 * np.pi * 6 * tt)) * adsr(d, 0.2, 0.1, 0.8, 0.1)
+    return swirl
+
+
+@sound("windup_club", peak=-10)
+def windup_club(r):
+    return V.grunt(r, 105, 0.3, "u")
+
+
+@sound("atk_shoot", peak=-3)
+def atk_shoot(r):
+    crack = hp(noise(0.03, r), 1500) * env(0.03, 0.0002, curve=6)
+    boom = osc(glide(110, 45, 0.35), 0.35) * env(0.35, 0.001, curve=3.5)
+    body = lp(noise(0.25, r), 900) * env(0.25, 0.001, curve=5)
+    return reverb(saturate(mix(crack, boom, body * 0.7), 2.5), r, 0.9, 0.3)
+
+
+@sound("atk_blast", peak=-1)
+def atk_blast(r):
+    crack = hp(noise(0.05, r), 1000) * env(0.05, 0.0002, curve=5)
+    boom = osc(glide(80, 30, 0.7), 0.7) * env(0.7, 0.001, curve=3)
+    roar = lp(noise(0.6, r), 1500) * env(0.6, 0.002, curve=4)
+    debris = 0.3 * bp(noise(0.5, r), 2000, 7000) * (r.random(n_of(0.5)) > 0.985) * env(0.5, 0.05, curve=2)
+    return reverb(saturate(mix(crack, boom * 1.2, roar, (debris, 0.1)), 3.0), r, 1.2, 0.35)
+
+
+@sound("atk_lunge", peak=-6)
+def atk_lunge(r):
+    d = 0.2
+    return svf(noise(d, r), glide(600, 2000, d), q=1.4) * env(d, 0.01, curve=2)
+
+
+@sound("net_snare", peak=-6)
+def net_snare(r):
+    rope = 0.6 * bp(noise(0.25, r), 300, 1800) * env(0.25, 0.005, curve=3)
+    creak = 0.4 * osc(glide(180, 260, 0.2), 0.2, "saw") * env(0.2, 0.01, curve=2)
+    return mix(rope, lp(creak, 1200))
+
+
+@sound("reflect", peak=-5)
+def reflect(r):
+    ping = osc(glide(3200, 1800, 0.25), 0.25) * env(0.25, 0.0005, curve=3)
+    return reverb(mix(0.6 * hp(noise(0.005, r), 4000), ping), r, 0.5, 0.25)
+
+
+@sound("poof", peak=-9)
+def poof(r):
+    d = 0.35
+    return svf(noise(d, r), glide(2500, 300, d), q=0.8, mode="low") * env(d, 0.005, curve=3)
+
+
+# =====================================================================  DRAGON
+
+@sound("dragon_chirp", peak=-10, variants=4)
+def dragon_chirp(r):
+    return reverb(V.chirps(r, int(r.integers(1, 4)), base=r.uniform(1500, 1900)), r, 0.3, 0.15)
+
+
+@sound("dragon_cheer", peak=-7)
+def dragon_cheer(r):
+    c = V.chirps(r, 5, base=1800, gap=(0.02, 0.05))
+    sparkle = 0.3 * partials(3500, [1, 1.33, 1.5], [1, 0.7, 0.5], [0.3, 0.25, 0.2], 0.6, r=r)
+    return reverb(mix(c, (sparkle, 0.25)), r, 0.4, 0.2)
+
+
+@sound("dragon_cry", peak=-8, variants=2)
+def dragon_cry(r):
+    # Caught in the net: sad, falling chirps. Plays on repeat so you can FIND it by ear.
+    return reverb(V.chirps(r, int(r.integers(2, 4)), base=r.uniform(1400, 1700), gap=(0.08, 0.14), up=False), r, 0.6, 0.3)
+
+
+@sound("net_cut", peak=-5)
+def net_cut(r):
+    snip = 0.8 * hp(noise(0.02, r), 3000) * env(0.02, 0.0005, curve=4)
+    release = svf(noise(0.3, r), glide(600, 3000, 0.3), q=1.5) * env(0.3, 0.01, curve=2.5)
+    return mix(snip, (release * 0.7, 0.02), (snip * 0.6, 0.06))
+
+
+@sound("freed", peak=-5)
+def freed(r):
+    # Little fanfare: the dragon is free.
+    notes = [(587.33, 0.0), (739.99, 0.12), (880.0, 0.24), (1174.66, 0.36), (1174.66, 0.62)]
+    parts = []
+    for f, t in notes:
+        b = partials(f, [1, 2, 3.01], [1, 0.35, 0.15], [0.9, 0.5, 0.3], 1.1, r=r) * env(1.1, 0.003, curve=3)
+        parts.append((b, t))
+    return reverb(mix(*parts), r, 1.0, 0.35, damp=6500)
+
+
+# =====================================================================  WORLD / UI
+
+@sound("door", peak=-12)
+def door(r):
+    d = 0.4
+    return svf(pink(d, r), glide(300, 1200, d, curve=0.5), q=0.9) * adsr(d, 0.15, 0.1, 0.6, 0.15)
+
+
+@sound("hearth_ignite", peak=-6)
+def hearth_ignite(r):
+    d = 0.8
+    whoomp = svf(noise(d, r), glide(200, 2200, d, curve=0.4), q=0.8, mode="low") * adsr(d, 0.12, 0.2, 0.4, 0.45)
+    crackles = crackle_bed(r, d, density=40) * 0.6
+    return mix(whoomp, crackles)
+
+
+def crackle_bed(r, d, density=12):
+    """Fire: random sharp pops on a soft roar."""
+    n = n_of(d)
+    out = 0.15 * lp(pink(d, r), 700)
+    for _ in range(int(density * d)):
+        i = int(r.integers(0, max(1, n - n_of(0.02))))
+        L = n_of(r.uniform(0.003, 0.012))
+        pop = hp(r.standard_normal(L), r.uniform(1500, 4000)) * np.exp(-np.linspace(0, 6, L)) * r.uniform(0.3, 1)
+        out[i:i + L] += pop
+    return out
+
+
+@sound("hearth_loop", peak=-10)
+def hearth_loop(r):
+    return loopable(crackle_bed(r, 7.0, density=10), 1.0)
+
+
+@sound("notice", peak=-16)
+def notice(r):
+    a = partials(1318.5, [1, 2.0], [1, 0.25], [0.4, 0.2], 0.6) * env(0.6, 0.003, curve=3)
+    b = partials(1975.5, [1, 2.0], [1, 0.25], [0.5, 0.2], 0.7) * env(0.7, 0.003, curve=3)
+    return reverb(mix(a, (b, 0.09)), r, 0.6, 0.3)
+
+
+@sound("hint", peak=-13)
+def hint(r):
+    parts = []
+    for i, f in enumerate([987.77, 1318.5, 1567.98]):
+        parts.append((partials(f, [1, 2.0], [1, 0.3], [0.5, 0.2], 0.8) * env(0.8, 0.003, curve=3), 0.11 * i))
+    return reverb(mix(*parts), r, 0.7, 0.3)
+
+
+@sound("story", peak=-18)
+def story(r):
+    d = 1.6
+    pad = sum(osc(f, d, "sine") for f in (220, 329.63, 440.0)) * adsr(d, 0.5, 0.3, 0.6, 0.7)
+    return reverb(lp(pad, 2000), r, 1.0, 0.4)
+
+
+@sound("thorns", peak=-6)
+def thorns(r):
+    prick = bp(noise(0.05, r), 2500, 9000) * env(0.05, 0.0005, curve=5)
+    rustle = 0.5 * bp(noise(0.2, r), 1500, 5000) * env(0.2, 0.005, curve=3)
+    return mix(prick, rustle)
+
+
+@sound("save", peak=-14)
+def save(r):
+    return partials(1567.98, [1, 2.0, 3.0], [1, 0.3, 0.1], [0.6, 0.3, 0.2], 0.8) * env(0.8, 0.003, curve=3)
+
+
+# =====================================================================  AMBIENCE (stereo loops)
+
+def birds(r, d, count, pan_range=0.9):
+    """Random bird calls across the stereo field."""
+    n = n_of(d)
+    out = np.zeros((n, 2))
+    for _ in range(count):
+        kind = r.integers(0, 3)
+        if kind == 0:     # two-note call
+            f = r.uniform(2500, 4200)
+            call = mix(V.chirp(r, f, 0.09), (V.chirp(r, f * 0.84, 0.12, up=False), 0.13))
+        elif kind == 1:   # trill
+            call = V.chirps(r, int(r.integers(4, 9)), base=r.uniform(3000, 4500), gap=(0.01, 0.025))
+        else:             # soft coo (lower)
+            dd = 0.35
+            call = osc(glide(600, 520, dd), dd) * env(dd, 0.05, curve=2) * 0.8
+            call = mix(call, (call, 0.45))
+        call = call * r.uniform(0.15, 0.4)
+        i = int(r.integers(0, max(1, n - len(call))))
+        out[i:i + len(call)] += pan(call, r.uniform(-pan_range, pan_range))
+    return out
+
+
+@sound("amb_forest", peak=-12, folder="Ambience")
+def amb_forest(r):
+    d = 41.0
+    tt = timeline(d)
+    wind = np.stack([lp(pink(d, r), 500), lp(pink(d, r), 500)], 1)
+    gust = (0.6 + 0.4 * np.sin(2 * np.pi * tt / 13.0) * np.sin(2 * np.pi * tt / 7.3 + 1))[:, None]
+    leaves = np.stack([bp(pink(d, r), 2000, 6000), bp(pink(d, r), 2000, 6000)], 1) * 0.08
+    leaves *= np.clip(gust - 0.6, 0, 1) * 2
+    bed = wind * gust * 0.5 + leaves
+    b = birds(r, d, 22)
+    x = reverb(bed + b, r, 0.8, 0.2, stereo=True)[: n_of(d)]
+    return loopable(x, 1.0)
+
+
+@sound("amb_cave", peak=-13, folder="Ambience")
+def amb_cave(r):
+    d = 41.0
+    tt = timeline(d)
+    drone = sum(osc(f, d) * a for f, a in ((55, 0.5), (55.4, 0.4), (82.5, 0.25), (110.3, 0.12)))
+    drone *= 0.6 + 0.4 * np.sin(2 * np.pi * tt / 11.0)
+    air = lp(pink(d, r), 250) * 0.6
+    bed = np.stack([drone + air, drone * 0.95 + lp(pink(d, r), 250) * 0.6], 1) * 0.35
+    n = n_of(d)
+    drips = np.zeros((n, 2))
+    for _ in range(18):
+        f = r.uniform(900, 2200)
+        dd = 0.12
+        drop = osc(glide(f, f * 1.6, dd), dd) * env(dd, 0.001, curve=4) * r.uniform(0.15, 0.4)
+        i = int(r.integers(0, n - len(drop)))
+        drips[i:i + len(drop)] += pan(drop, r.uniform(-0.8, 0.8))
+    x = reverb(bed + reverb(drips, r, 1.5, 0.6, stereo=True)[:n], r, 1.2, 0.15, stereo=True)[:n]
+    return loopable(x, 1.0)
+
+
+# =====================================================================  build
+
+META = """fileFormatVersion: 2
+guid: {guid}
+AudioImporter:
+  externalObjects: {{}}
+  serializedVersion: 8
+  defaultSettings:
+    serializedVersion: 2
+    loadType: {load}
+    sampleRateSetting: 0
+    sampleRateOverride: 44100
+    compressionFormat: 1
+    quality: {quality}
+    conversionMode: 0
+    preloadAudioData: 1
+  platformSettingOverrides: {{}}
+  forceToMono: 0
+  normalize: 0
+  loadInBackground: {bg}
+  ambisonic: 0
+  3D: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:
+"""
+
+FOLDER_META = """fileFormatVersion: 2
+guid: {guid}
+folderAsset: yes
+DefaultImporter:
+  externalObjects: {{}}
+  userData:
+  assetBundleName:
+  assetBundleVariant:
+"""
+
+
+def guid_for(rel):
+    return hashlib.md5(("asset:" + rel).encode()).hexdigest()
+
+
+def rel(path):
+    return os.path.relpath(path, ROOT).replace("\\", "/")
+
+
+def ensure_folder(path):
+    os.makedirs(path, exist_ok=True)
+    p = path
+    while rel(p).startswith("Assets/") and rel(p) != "Assets":
+        meta = p + ".meta"
+        if not os.path.exists(meta):
+            open(meta, "w", newline="\n").write(FOLDER_META.format(guid=guid_for(rel(p))))
+        p = os.path.dirname(p)
+
+
+def write(path, data, loop):
+    rate = SR
+    if loop:   # ambience beds: 22 kHz is plenty for wind and birds, and halves the file
+        from scipy.signal import resample_poly
+        data, rate = resample_poly(data, 1, 2, axis=0), SR // 2
+    data = np.clip(data, -1, 1)
+    wavfile.write(path, rate, (data * 32767).astype(np.int16))
+    meta = path + ".meta"
+    if not os.path.exists(meta):   # never change a GUID once it exists
+        ambience = loop
+        open(meta, "w", newline="\n").write(META.format(
+            guid=guid_for(rel(path)), load=2 if ambience else 0, quality="0.7" if ambience else 1,
+            bg=1 if ambience else 0))
+
+
+def main(filters):
+    count = 0
+    for name, (fn, peak, variants, folder) in SOUNDS.items():
+        if filters and not any(f in name for f in filters):
+            continue
+        out_dir = os.path.join(OUT, folder)
+        ensure_folder(out_dir)
+        for v in range(variants):
+            seed = int(hashlib.md5(f"{name}:{v}".encode()).hexdigest()[:8], 16)
+            x = fn(rng(seed))
+            x = fade(x, 0.001, 0.01) if folder == "Sfx" else x
+            x = normalize(x, peak)
+            fname = f"{name}_{v + 1}.wav" if variants > 1 else f"{name}.wav"
+            write(os.path.join(out_dir, fname), x, folder == "Ambience")
+            count += 1
+            print(f"  {folder}/{fname}  {len(x) / SR:.2f}s")
+    print(f"{count} sounds")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
