@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import dragon  # noqa: E402
+import forest  # noqa: E402
 import fx  # noqa: E402
 import hound  # noqa: E402
 import hunter  # noqa: E402
@@ -34,6 +35,7 @@ TARGETS = [
     (os.path.join(SPRITES, "Projectiles"), "proj", projectiles.build),
     (os.path.join(SPRITES, "UI"), "ui", ui.build),
     (os.path.join(SPRITES, "FX"), "fx", fx.build),
+    (os.path.join(SPRITES, "World", "Forest"), "forest", forest.build),
 ]
 
 
