@@ -125,6 +125,7 @@ public class PlayerController : Entity, INettable
         _rb = GetComponent<Rigidbody2D>();
         _animator = GetComponent<Animator>();
         _baseGravityScale = _rb.gravityScale;
+        PhysicsMaterials.MakeFrictionless(_rb);   // don't stick to walls when jumping into them
         _sprite = GetComponent<SpriteRenderer>();
         if (_attackHitbox != null) _hitbox = _attackHitbox.GetComponent<AttackHitbox>();
         if (_hitbox != null) _hitbox.Hit += OnAttackLanded;

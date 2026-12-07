@@ -78,6 +78,7 @@ public abstract class Enemy : Entity, IParryReceiver
     {
         base.Awake();
         _rb = GetComponent<Rigidbody2D>();
+        PhysicsMaterials.MakeFrictionless(_rb);   // knocked into a wall: slide down, don't stick
         _bodyCollider = GetComponent<Collider2D>();
         _sprite = GetComponent<SpriteRenderer>();
         _anim = GetComponent<SpriteAnimator>();
