@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import backdrop  # noqa: E402
+import cutscenes  # noqa: E402
 import dragon  # noqa: E402
 import forest  # noqa: E402
 import fx  # noqa: E402
@@ -38,6 +39,8 @@ TARGETS = [
     (os.path.join(SPRITES, "FX"), "fx", fx.build),
     (os.path.join(SPRITES, "World", "Forest"), "forest", forest.build),
     (os.path.join(SPRITES, "World", "Environment"), "env", backdrop.build),
+    # Loaded by name at runtime (CutscenePlayer), so they live under Resources.
+    (os.path.join(ROOT, "Assets", "_Project", "Resources", "Cutscenes"), "cut", cutscenes.build),
 ]
 
 

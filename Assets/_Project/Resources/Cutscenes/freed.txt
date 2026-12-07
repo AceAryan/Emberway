@@ -1,0 +1,8 @@
+# Plays once, right after Mira cuts the dragon free.
+
+[freed] from 0.04 0.02 1.15 to 0 0 1.02
+The net falls away. A small warmth presses against Mira's hand.
+
+[road] from 0 -0.02 1.0 to 0 0 1.1
+Somewhere beyond the edge of the world, its family is waiting.
+The way home is long. They will walk it together.

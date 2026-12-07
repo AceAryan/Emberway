@@ -1,0 +1,15 @@
+# Prologue: plays once, the first time Mira wakes up in the hut (new game).
+# [image] from <x> <y> <zoom> to <x> <y> <zoom>   (pan offsets are fractions of the picture; it drifts
+# from one framing to the other while the captions below it are shown, one line per page)
+
+[vista] from 0.05 0.03 1.15 to -0.03 0 1.02
+At the edge of the Emberway wood, where the old road ends, there is a little hut.
+Mira has lived there for as long as she can remember.
+
+[hearth] from -0.04 0.02 1.12 to 0.03 0 1.0
+Tonight, the forest is too quiet.
+Then a cry rings out through the trees. High, thin, and frightened.
+
+[door] from 0 0.04 1.0 to 0 0 1.14
+Something is out there. Something small, and in trouble.
+She doesn't wait for morning.
