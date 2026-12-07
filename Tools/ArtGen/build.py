@@ -13,8 +13,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import dragon  # noqa: E402
 import fx  # noqa: E402
+import hound  # noqa: E402
 import hunter  # noqa: E402
 import mira  # noqa: E402
+import projectiles  # noqa: E402
 import ui  # noqa: E402
 from metagen import ensure_folder_meta, ensure_sheet_meta  # noqa: E402
 from pixel import preview, sheet  # noqa: E402
@@ -28,6 +30,8 @@ TARGETS = [
     (os.path.join(SPRITES, "Dragon"), "dragon_baby", dragon.build),
     (os.path.join(SPRITES, "Enemies", "Hunters"), "hunter_trapper", lambda: hunter.build("trapper")),
     (os.path.join(SPRITES, "Enemies", "Hunters"), "hunter_gunner", lambda: hunter.build("gunner")),
+    (os.path.join(SPRITES, "Enemies", "Hound"), "hound", hound.build),
+    (os.path.join(SPRITES, "Projectiles"), "proj", projectiles.build),
     (os.path.join(SPRITES, "UI"), "ui", ui.build),
     (os.path.join(SPRITES, "FX"), "fx", fx.build),
 ]
