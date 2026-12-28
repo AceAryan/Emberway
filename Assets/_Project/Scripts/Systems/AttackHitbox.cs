@@ -45,7 +45,9 @@ public class AttackHitbox : MonoBehaviour
         var info = new DamageInfo(_damage, source, _knockback) { Source = _owner, PostureDamage = _postureDamage };
         if (entity.TakeDamage(info))
         {
+#if UNITY_EDITOR
             Debug.Log($"Hit {other.name} for {_damage} damage");
+#endif
             Hit?.Invoke(entity);
         }
     }

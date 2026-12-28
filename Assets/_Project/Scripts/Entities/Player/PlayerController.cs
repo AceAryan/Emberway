@@ -708,6 +708,7 @@ public class PlayerController : Entity, INettable
         if (IsDead) return true;                         // Die() takes over
 
         Sfx.Play("hurt", transform.position);
+        RoomLighting.Pulse(0.6f);   // 5.6: a colour-fringe kick when she's hit
         _hurtTimer = _hurtStunTime;
         _invulnerableTimer = _invulnerabilityTime;
         CancelAttack();
@@ -863,7 +864,16 @@ public class PlayerController : Entity, INettable
     // Our attack landed: progress towards winning back a recoverable heart.
     private void OnAttackLanded(Entity target)
     {
-        if (target != null) Sfx.Play("hit", target.transform.position, 1f, 1f, 0.08f);
+        if (target != null)
+        {
+            Sfx.Play("hit", target.transform.position, 1f, 1f, 0.08f);
+            // 5.6 Polish: every landed hit freezes for a few frames (longer on the killing blow) and throws sparks
+            Vector2 at = Vector2.Lerp(target.transform.position, transform.position, 0.3f) + Vector2.up * 0.25f;
+            HitStop.Freeze(target.IsDead ? 0.09f : 0.045f);
+            ParryFeedback.Rays(at, target.IsDead ? 12 : 6, new Color(1f, 0.95f, 0.8f));
+            ParryFeedback.Shockwave(at, new Color(1f, 1f, 1f, 0.8f), target.IsDead ? 1.6f : 0.9f, 0.12f);
+            if (target.IsDead) CameraShake.Shake(0.12f, 0.1f);
+        }
         if (_recoverable.RegisterHit())
             _health.Heal(1);                             // raises HealthChanged -> HUD (recoverable already decremented)
         if (target != null && ++_hitsTowardEmber >= _hitsPerEmber)

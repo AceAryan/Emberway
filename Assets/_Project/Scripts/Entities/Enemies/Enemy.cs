@@ -509,6 +509,7 @@ public abstract class Enemy : Entity, IParryReceiver
         // Stagger for the whole break; stop sliding.
         Stun(_posture.Meter.BreakTimeLeft, new Vector2(0f, _rb != null ? _rb.linearVelocity.y : 0f));
         HitStop.Freeze(_breakHitStop);
+        RoomLighting.Pulse(0.8f);   // 5.6: posture break
         CombatFx.Play(CombatFx.Instance != null ? CombatFx.Instance.PostureBreak : null, transform.position);
         Sfx.Play("posture_break", transform.position);
         if (Flies && _rb != null) _rb.gravityScale = 2f;   // broken flyers fall

@@ -76,6 +76,7 @@ public static class ParryFeedback
         Rumble(0.45f, 0.9f, 0.14f);
         if (mira != null) GoldFlash(mira);
         CameraShake.Shake(0.12f, 0.12f);
+        RoomLighting.Pulse(1f);
     }
 
     public static void Imperfect(Vector2 contact)
