@@ -3,6 +3,7 @@
     "rootNamespace": "",
     "references": [
         "Emberway",
+        "Unity.InputSystem",
         "Unity.Cinemachine",
         "UnityEngine.UI",
         "Unity.RenderPipelines.Core.Runtime",
