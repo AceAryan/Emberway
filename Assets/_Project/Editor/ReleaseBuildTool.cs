@@ -20,11 +20,30 @@ public static class ReleaseBuildTool
     [MenuItem("Emberway/Build Release (Dev)", priority = 201)]
     public static void BuildDev() => Build(true);
 
-    // Batch mode: Unity.exe -batchmode -quit -projectPath . -executeMethod ReleaseBuildTool.BuildFromCommandLine
-    public static void BuildFromCommandLine()
+    // Batch mode (Tools/Release/release.ps1 runs both):
+    //   Unity.exe -batchmode -quit -projectPath . -executeMethod ReleaseBuildTool.BuildFromCommandLine    [-version 1.1.0]
+    //   Unity.exe -batchmode -quit -projectPath . -executeMethod ReleaseBuildTool.BuildDevFromCommandLine [-version 1.1.0]
+    // -version sets PlayerSettings.bundleVersion (the build folder name and the version the game reports).
+    public static void BuildFromCommandLine() => BuildBatch(false);
+
+    public static void BuildDevFromCommandLine() => BuildBatch(true);
+
+    private static void BuildBatch(bool development)
     {
-        bool ok = Build(false, interactive: false);
+        string version = ArgValue("-version");
+        if (!string.IsNullOrEmpty(version)) PlayerSettings.bundleVersion = version.TrimStart('v');
+        bool ok;
+        try { ok = Build(development, interactive: false); }
+        catch (Exception e) { Debug.LogException(e); ok = false; }
         EditorApplication.Exit(ok ? 0 : 1);
+    }
+
+    private static string ArgValue(string name)
+    {
+        string[] args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++)
+            if (args[i] == name) return args[i + 1];
+        return null;
     }
 
     private static bool Build(bool development, bool interactive = true)
