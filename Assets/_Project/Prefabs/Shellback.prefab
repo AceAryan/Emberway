@@ -243,6 +243,7 @@ MonoBehaviour:
   _alertTime: 0.35
   _returnSpeedMultiplier: 1.3
   _resetWhenHome: 1
+  _passiveContactDamage: 0
   _contactKnockback: 7
   _hurtStunTime: 0.25
   _hitFlashTime: 0.08
