@@ -136,4 +136,30 @@ public static class PlayerFx
             _sr.color = new Color(_start.r, _start.g, _start.b, _start.a * (_left / _time));
         }
     }
+
+    // 5.6: the visible sword arc of a combo swing (Resources/Fx/slash_<1|2|3>, Tools/ArtGen/slash_art.py).
+    // Parented to Mira so it follows her and mirrors with her facing; `local` is its centre, facing right.
+    private static readonly Sprite[][] _slashes = new Sprite[4][];
+
+    public static void Slash(Transform mira, int kind, Vector2 local)
+    {
+        if (mira == null) return;
+        Sprite[] frames = _slashes[kind];
+        if (frames == null)
+        {
+            frames = Resources.LoadAll<Sprite>("Fx/slash_" + kind);
+            System.Array.Sort(frames, (a, b) => FrameIndex(a.name).CompareTo(FrameIndex(b.name)));
+            _slashes[kind] = frames;
+        }
+        if (frames.Length == 0) return;
+        float facing = Mathf.Sign(mira.localScale.x);
+        Vector3 at = mira.position + new Vector3(local.x * facing, local.y, 0f);
+        OneShotEffect.Spawn(frames, at, 28f, 6, false, mira);   // just in front of Mira (5)
+    }
+
+    private static int FrameIndex(string name)
+    {
+        int us = name.LastIndexOf('_');
+        return us >= 0 && int.TryParse(name.Substring(us + 1), out int i) ? i : 0;
+    }
 }

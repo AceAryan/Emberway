@@ -42,6 +42,9 @@ public abstract class Enemy : Entity, IParryReceiver
     [SerializeField] private bool _resetWhenHome = true;
 
     [Header("Combat Feel")]
+    [Tooltip("5.6: touching the enemy's body hurts even when it isn't attacking (Hollow Knight-style). Off: only " +
+             "its attacks hurt (Nine Sols-style), so you can stand close and fight.")]
+    [SerializeField] private bool _passiveContactDamage = false;
     [Tooltip("Knockback speed applied to the player on touch.")]
     [SerializeField] private float _contactKnockback = 7f;
     [Tooltip("How long a knockback hit interrupts this enemy's own movement.")]
@@ -625,6 +628,9 @@ public abstract class Enemy : Entity, IParryReceiver
         if (Flies && _rb != null) _rb.gravityScale = 0f;
     }
 
+    // Archetypes whose body is always dangerous (lava, thorns...) can force passive contact damage on.
+    protected virtual bool PassiveContactDamage => false;
+
     // What touching this enemy does to the player. During a Body attack's Active phase, the touch IS
     // the attack (parryable unless the attack is unblockable); otherwise it's plain body contact.
     protected virtual DamageInfo BuildContactDamage()
@@ -639,6 +645,8 @@ public abstract class Enemy : Entity, IParryReceiver
     private void CheckContactDamage()
     {
         if (_playerEntity == null || _bodyCollider == null || _playerCollider == null) return;
+        bool attacking = CurrentAttackPhase == AttackPhase.Active && CurrentAttack.Kind == AttackHitKind.Body;
+        if (!attacking && !_passiveContactDamage && !PassiveContactDamage) return;
         if (_bodyCollider.Distance(_playerCollider).isOverlapped)
             _playerEntity.TakeDamage(BuildContactDamage());
     }

@@ -626,9 +626,29 @@ public class PlayerController : Entity, INettable
         if (_emberBladeReady) { damage += 2; posture *= 2f; }                // Ember Blade
         _swingIsFinisher = finisher;
         if (_hitbox != null) _hitbox.Configure(damage, step.Knockback, posture);
+
+        // 5.6: the hitbox matches the slash you SEE (reach ~1.5 units, the finisher ~2), so you can hit
+        // from outside an enemy's body instead of having to walk into it.
+        int index = System.Array.IndexOf(_combo, step);
+        var shape = SwingShape(index, finisher);
+        if (_attackHitbox.TryGetComponent(out BoxCollider2D box))
+        {
+            box.size = shape.size;
+            box.offset = Vector2.zero;
+        }
         _attackHitbox.SetActive(true);
         // Always "in front" in local space; the parent's localScale.x flip mirrors it when facing left.
-        _attackHitbox.transform.localPosition = new Vector3(0.5f, 0, 0);
+        _attackHitbox.transform.localPosition = shape.centre;
+        PlayerFx.Slash(transform, finisher ? 3 : index % 2 == 0 ? 1 : 2, shape.slashAt);
+    }
+
+    // Hitbox centre/size and where the slash sprite's centre goes, per swing (local space, facing right).
+    private static (Vector2 centre, Vector2 size, Vector2 slashAt) SwingShape(int index, bool finisher)
+    {
+        if (finisher) return (new Vector2(1.1f, 0.05f), new Vector2(1.8f, 1.4f), new Vector2(1.0f, 0f));
+        return index % 2 == 0
+            ? (new Vector2(0.88f, 0.1f), new Vector2(1.35f, 1.15f), new Vector2(0.75f, 0.06f))
+            : (new Vector2(0.88f, -0.05f), new Vector2(1.35f, 1.15f), new Vector2(0.75f, -0.06f));
     }
 
     public void DisableHitbox()
