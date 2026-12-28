@@ -119,6 +119,20 @@ public class CombatMeterTests
     // ---------------- EmberMeter ----------------
 
     [Test]
+    public void Posture_Relieve_LowersButNotWhileBroken()
+    {
+        var p = NewPosture();
+        p.Add(60f);
+        p.Relieve(25f);
+        Assert.AreEqual(35f, p.Current, 0.001f);
+        p.Relieve(100f);
+        Assert.AreEqual(0f, p.Current, 0.001f);
+        p.Add(100f);
+        p.Relieve(50f);
+        Assert.IsTrue(p.IsBroken, "relief can't undo a break");
+    }
+
+    [Test]
     public void Ember_AddClampsAtMax_AndReportsChange()
     {
         var e = new EmberMeter(3);

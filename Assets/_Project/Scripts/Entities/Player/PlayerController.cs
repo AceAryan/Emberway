@@ -50,6 +50,17 @@ public class PlayerController : Entity, INettable
     [SerializeField] private int _hitsToRecoverHeart = 2;
     [SerializeField] private int _maxEmber = 5;
 
+    [Header("Guard (Phase 7)")]
+    [Tooltip("Mira's posture. Imperfect parries wear it down; full = guard break (staggered, the hit lands).")]
+    [SerializeField] private float _guardMax = 100f;
+    [SerializeField] private float _guardPerImperfect = 34f;
+    [Tooltip("Guard regained by a perfect parry.")]
+    [SerializeField] private float _guardPerfectRelief = 20f;
+    [SerializeField] private float _guardDecayDelay = 1.2f;
+    [SerializeField] private float _guardDecayRate = 35f;
+    [Tooltip("How long a guard break stops Mira from parrying.")]
+    [SerializeField] private float _guardBreakTime = 1.1f;
+
     [Header("Abilities (Phase 6)")]
     [SerializeField] private float _fireballCooldown = 0.35f;
     [SerializeField] private int _fireballCost = 1;
@@ -104,6 +115,8 @@ public class PlayerController : Entity, INettable
     private Vector3 _spawnPoint;
     private float _parryBufferedAt = float.NegativeInfinity;
     private RecoverableHealth _recoverable;
+    private PostureMeter _guard;
+    private float _guardShown = -1f;
     private EmberMeter _ember;
     private RootStatus _root;
     private SpriteRenderer _netOverlay;
@@ -130,6 +143,8 @@ public class PlayerController : Entity, INettable
     public bool IsAttacking => _isAttacking;
     public bool IsHurt => _hurtTimer > 0f;
     public bool IsParrying => _parry.IsActive;
+    public bool IsGuardBroken => _guard != null && _guard.IsBroken;
+    public float GuardNormalized => _guard != null ? _guard.Normalized : 0f;
     public bool IsRooted => _root != null && _root.IsActive;
     public int Ember => _ember != null ? _ember.Current : 0;
     public bool IsRespawning => _isRespawning;
@@ -160,6 +175,9 @@ public class PlayerController : Entity, INettable
         if (_hitbox != null) _hitbox.Hit += OnAttackLanded;
         _recoverable = new RecoverableHealth(_hitsToRecoverHeart);
         _ember = new EmberMeter(_maxEmber);
+        _guard = new PostureMeter(_guardMax, _guardDecayDelay, _guardDecayRate, _guardBreakTime);
+        _guard.Broken += PublishGuard;
+        _guard.Recovered += PublishGuard;
         _basePerfectWindow = _parry.PerfectWindow;
         _stats = PlayerStats.From(null);
         _root = new RootStatus(_netStruggleStep);
@@ -174,6 +192,7 @@ public class PlayerController : Entity, INettable
     private void Start()
     {
         SparksHUD.Ensure();
+        GuardHUD.Ensure();
         ApplyStats();
         PublishHealthNow();
         PublishEmber();
@@ -224,6 +243,7 @@ public class PlayerController : Entity, INettable
         UpdateHurtTimers();
         UpdateNet();
         _parry.Tick(Time.time);                                     // window over: whiffed
+        UpdateGuard();
         if (Time.time - _parryBufferedAt <= _parryBuffer) StartParry();   // buffered press (after a dash...)
         if (!_isDashing && CanAct)
             TryConsumeBufferedJump();   // a buffered jump fires as soon as the dash/hurt ends
@@ -653,7 +673,7 @@ public class PlayerController : Entity, INettable
 
     private void StartParry()
     {
-        if (!CanAct || _isDashing || !_parry.TryStart(Time.time)) return;
+        if (!CanAct || _isDashing || IsGuardBroken || !_parry.TryStart(Time.time)) return;
         _parryBufferedAt = float.NegativeInfinity;
         CancelAttack();                                  // parry can cancel an attack (defence first)
         _animator.SetTrigger("Parry");
@@ -669,8 +689,19 @@ public class PlayerController : Entity, INettable
         IParryReceiver receiver = info.Receiver;
         CombatFx fx = CombatFx.Instance;
 
+        if (!perfect)
+        {
+            _guard.Add(_guardPerImperfect);
+            if (_guard.IsBroken)
+            {
+                GuardBreak(info, contact);
+                return;
+            }
+        }
+
         if (perfect)
         {
+            _guard.Relieve(_guardPerfectRelief);
             receiver?.OnParried(true, _perfectParryPosture, transform.position);
             if (_stats.Riposte && info.Source != null && info.Source != this && !info.Source.IsDead)
                 info.Source.TakeDamage(new DamageInfo(1, transform.position, 3f) { Source = this });
@@ -699,6 +730,34 @@ public class PlayerController : Entity, INettable
 
         Debug.Log(perfect ? "PERFECT parry" : "Imperfect parry");
         EventBus<ParryEvent>.Publish(new ParryEvent { Perfect = perfect, Position = contact });
+    }
+
+    // Too many imperfect parries in a row: the guard shatters and THIS hit lands in full.
+    private void GuardBreak(DamageInfo info, Vector2 contact)
+    {
+        _parry.Cancel();
+        _parryBufferedAt = float.NegativeInfinity;
+        CombatFx fx = CombatFx.Instance;
+        CombatFx.Play(fx != null ? fx.PostureBreak : null, contact);
+        Sfx.Play("posture_break", contact, 1f, 1.25f);
+        HitStop.Freeze(_parryHitStop);
+        Notice.Show("Guard broken!", NoticeStyle.Alert, 1.2f);
+        info.Parryable = false;
+        TakeDamage(info);
+        _hurtTimer = Mathf.Max(_hurtTimer, _hurtStunTime * 1.6f);
+        EventBus<ParryEvent>.Publish(new ParryEvent { Perfect = false, Position = contact });
+    }
+
+    private void UpdateGuard()
+    {
+        _guard.Tick(Time.deltaTime);
+        if (Mathf.Abs(_guard.Normalized - _guardShown) > 0.005f) PublishGuard();
+    }
+
+    private void PublishGuard()
+    {
+        _guardShown = _guard.Normalized;
+        EventBus<PlayerGuardChangedEvent>.Publish(new PlayerGuardChangedEvent { Normalized = _guard.Normalized, Broken = _guard.IsBroken });
     }
 
     // Our attack landed: progress towards winning back a recoverable heart.
@@ -757,6 +816,7 @@ public class PlayerController : Entity, INettable
         _rb.linearVelocity = Vector2.zero;
         _recoverable.Clear();
         _parry.Cancel();
+        _guard.EndBreak();
         _root.Clear();
         _health.ResetHealth();                  // raises HealthChanged -> HUD refills
         _secondWindUsed = false;
@@ -811,6 +871,7 @@ public class PlayerController : Entity, INettable
     {
         _secondWindUsed = false;
         _recoverable.Clear();
+        _guard.EndBreak();
         _root.Clear();
         _health.ResetHealth();
     }

@@ -9,7 +9,7 @@ using UnityEngine;
 //   Current reaches Max      ->  BROKEN for BreakDuration (Broken event), then resets to 0 (Recovered)
 public class PostureMeter
 {
-    public float Max { get; }
+    public float Max { get; private set; }
     public float Current { get; private set; }
     public bool IsBroken => _breakTimer > 0f;
     public float Normalized => Max > 0f ? Current / Max : 0f;
@@ -57,6 +57,20 @@ public class PostureMeter
         _sinceLastAdd += deltaTime;
         if (_sinceLastAdd >= _decayDelay)
             Current = Mathf.Max(0f, Current - _decayRate * deltaTime);
+    }
+
+    // Bosses and arena fighters get a sturdier guard.
+    public void SetMax(float max)
+    {
+        Max = Mathf.Max(1f, max);
+        Current = Mathf.Min(Current, Max);
+    }
+
+    // Steadies the fighter (e.g. the player's perfect parry). Ignored while broken.
+    public void Relieve(float amount)
+    {
+        if (IsBroken || amount <= 0f) return;
+        Current = Mathf.Max(0f, Current - amount);
     }
 
     // Ends a break early (e.g. consumed by a finisher) and resets posture.

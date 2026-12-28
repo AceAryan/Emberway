@@ -16,6 +16,11 @@ public static class UIKit
     private static Font _font;
     public static Font Font => _font != null ? _font : (_font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
 
+    // Plain white sprite: Image.Type.Filled (bars) needs a sprite to fill.
+    private static Sprite _white;
+    public static Sprite WhiteSprite => _white != null ? _white
+        : (_white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f)));
+
     public static Canvas MakeCanvas(GameObject go, int sortingOrder)
     {
         var canvas = go.AddComponent<Canvas>();
