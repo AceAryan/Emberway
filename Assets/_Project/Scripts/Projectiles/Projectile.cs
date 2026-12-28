@@ -19,6 +19,10 @@ public class Projectile : MonoBehaviour, IParryReceiver
     protected float Knockback;
     protected bool Reflected;
 
+    // Phase 7: red danger projectiles can't be parried (dodge them); ground-huggers (shockwaves) ignore floors.
+    public bool Unblockable { get; set; }
+    public bool IgnoreGround { get; set; }
+
     private float _radius;
     private float _lifeLeft;
     private float _reflectPosture;
@@ -93,7 +97,7 @@ public class Projectile : MonoBehaviour, IParryReceiver
     // Returns true when the projectile is finished (hit something solid / was parried).
     private bool HandleHit(Collider2D col)
     {
-        if (col.gameObject.layer == _groundLayer)
+        if (col.gameObject.layer == _groundLayer && !IgnoreGround)
         {
             OnHitGround();
             return true;
@@ -123,7 +127,7 @@ public class Projectile : MonoBehaviour, IParryReceiver
         var info = new DamageInfo(Damage, transform.position, Knockback)
         {
             Source = Owner,
-            Parryable = true,
+            Parryable = !Unblockable,
             ParryReceiver = this,   // a parry bounces THIS back, it doesn't stagger the far-away shooter
         };
         if (player.TakeDamage(info))
@@ -154,6 +158,11 @@ public class Projectile : MonoBehaviour, IParryReceiver
         Gravity = Vector2.zero;
         _lifeLeft = 2f;
         if (_renderer != null) _renderer.color = new Color(1f, 0.95f, 0.6f);   // gold: "it's yours now"
+    }
+
+    public void Tint(Color color)
+    {
+        if (_renderer != null) _renderer.color = color;
     }
 
     // ---- overridable reactions ----

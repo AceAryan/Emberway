@@ -14,6 +14,9 @@ public class RoomDoor : MonoBehaviour
     [Tooltip("Phase 6: \"\" = open; an ability (fireball, light, wings) or flag:<name> needed to pass.")]
     [SerializeField] private string _requires = "";
 
+    // Phase 7: a boss fight seals every door of the room until it's won (BossArena).
+    public static bool Sealed;
+
     public string DoorId => _doorId;
     public string TargetRoom => _targetRoom;
     public string TargetDoor => _targetDoor;
@@ -44,7 +47,7 @@ public class RoomDoor : MonoBehaviour
     {
         if (!other.CompareTag("Player") || WorldManager.Instance == null) return;
         if (!other.TryGetComponent(out PlayerController player) || player.IsRespawning || player.IsDead) return;
-        if (!IsOpen) return;   // the DoorGate's wall and message handle it
+        if (!IsOpen || Sealed) return;   // the DoorGate's / arena seal's wall handles it
         WorldManager.Instance.UseDoor(this);
     }
 

@@ -59,6 +59,17 @@ public static class Progress
         return true;
     }
 
+    // Story / world flags (boss defeated...). Saved at once; gates re-check on ProgressionChangedEvent.
+    public static bool SetFlag(string flag)
+    {
+        if (!Data.SetFlag(flag)) return false;
+        Save();
+        Changed();
+        return true;
+    }
+
+    public static bool HasFlag(string flag) => Data.HasFlag(flag);
+
     public static bool Evolve(int stage)
     {
         stage = Mathf.Clamp(stage, 1, 3);

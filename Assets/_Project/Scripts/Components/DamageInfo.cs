@@ -16,6 +16,9 @@ public struct DamageInfo
     // Phase 4
     public IParryReceiver ParryReceiver;   // who reacts to a parry; null = the Source (if it can). Projectiles set themselves.
 
+    // Phase 7
+    public bool Fire;                // the dragon's fire (gets past shells, burns)
+
     public DamageInfo(int amount, Vector2 sourcePosition, float knockback = 0f)
     {
         Amount = amount;
@@ -25,6 +28,7 @@ public struct DamageInfo
         PostureDamage = 0f;
         Parryable = false;
         ParryReceiver = null;
+        Fire = false;
     }
 
     // Whoever should react when this hit is parried.

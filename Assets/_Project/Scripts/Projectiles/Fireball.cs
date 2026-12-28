@@ -92,7 +92,7 @@ public class Fireball : MonoBehaviour
 
     private void HitEnemy(Entity enemy)
     {
-        enemy.TakeDamage(new DamageInfo(_damage, transform.position, 5f) { Source = _owner, PostureDamage = PostureDamage });
+        enemy.TakeDamage(new DamageInfo(_damage, transform.position, 5f) { Source = _owner, PostureDamage = PostureDamage, Fire = true });
     }
 
     private void Explode(bool impact)
@@ -108,7 +108,7 @@ public class Fireball : MonoBehaviour
                 IBurnable b = Hits[i].GetComponentInParent<IBurnable>();
                 if (b != null) b.Burn(transform.position);
                 else if (Hits[i].CompareTag("Enemy") && Hits[i].TryGetComponent(out Entity e) && !e.IsDead)
-                    e.TakeDamage(new DamageInfo(1, transform.position, 4f) { Source = _owner, PostureDamage = 15f });
+                    e.TakeDamage(new DamageInfo(1, transform.position, 4f) { Source = _owner, PostureDamage = 15f, Fire = true });
             }
             CameraShake.Shake(0.15f, 0.12f);
         }

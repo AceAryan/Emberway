@@ -117,6 +117,7 @@ public abstract class Enemy : Entity, IParryReceiver
         if (_sprite != null) _baseColor = _sprite.color;
         if (_groundLayer.value == 0) _groundLayer = LayerMask.GetMask("Ground");
         StartPosition = transform.position;
+        if (Flies && _rb != null) _rb.gravityScale = 0f;
 
         // Every enemy has posture. Added at runtime if the scene object doesn't have the component yet.
         if (!TryGetComponent(out _posture))
@@ -181,6 +182,26 @@ public abstract class Enemy : Entity, IParryReceiver
     protected virtual int SparkValue => _sparkValue;
     protected virtual Vector2 IdleVoiceInterval => new Vector2(6f, 12f);
 
+    // ---------------- flyers (Phase 7: bats, Gloomwing) ----------------
+
+    // Flyers have no gravity, skip ledge checks, drift to a stop when stunned and DROP when their
+    // posture breaks (finish them on the ground).
+    protected virtual bool Flies => false;
+    protected virtual string StunnedClip => "idle";
+
+    // Physics step for a flyer: steer the velocity towards `target` at up to `speed`.
+    protected bool FlyTowards(Vector2 target, float speed, float steer = 8f)
+    {
+        Vector2 to = target - (Vector2)transform.position;
+        Vector2 want = to.magnitude > 0.1f ? Vector2.ClampMagnitude(to * 3f, speed) : Vector2.zero;
+        _rb.linearVelocity = Vector2.MoveTowards(_rb.linearVelocity, want, steer * speed * Time.fixedDeltaTime);
+        return to.magnitude > 0.1f;
+    }
+
+    protected void SetVelocity(Vector2 v) => _rb.linearVelocity = v;
+    protected Vector2 Velocity => _rb.linearVelocity;
+    protected Vector2 PlayerPosition => _player != null ? (Vector2)_player.position : (Vector2)transform.position;
+
     private float _nextIdleVoice = -1f;
 
     // Talking / sniffing while calm: positional, so you can hear WHERE the hunters are before you see them.
@@ -229,13 +250,16 @@ public abstract class Enemy : Entity, IParryReceiver
                                        && !_playerController.IsDead && !_playerController.IsRespawning;
 
     // Is the player being hunted right now? (seen recently, or hit us recently, and inside our territory)
-    protected bool PlayerDetected => PlayerIsTargetable && _awareness.IsAware(Time.time, InTerritory(_player.position));
+    // In a boss arena: always hunting while the fight is on.
+    protected bool PlayerDetected => PlayerIsTargetable
+        && (Arena != null ? Arena.Engaged : _awareness.IsAware(Time.time, InTerritory(_player.position)));
 
     protected bool PlayerLost => !PlayerDetected;
 
     // Inside the box this enemy guards (centred on its spawn point)?
     protected bool InTerritory(Vector2 point)
     {
+        if (Arena != null) return Arena.Contains(point);
         return Mathf.Abs(point.x - StartPosition.x) <= _territoryExtents.x
             && Mathf.Abs(point.y - StartPosition.y) <= _territoryExtents.y;
     }
@@ -287,7 +311,8 @@ public abstract class Enemy : Entity, IParryReceiver
         Vector2 wallOrigin = new Vector2(b.center.x, b.center.y);
         if (Physics2D.Raycast(wallOrigin, Vector2.right * dir, b.extents.x + 0.1f, _groundLayer)) return false;
         Vector2 ledgeOrigin = new Vector2(b.center.x + dir * (b.extents.x + 0.1f), b.min.y + 0.1f);
-        if (!Physics2D.Raycast(ledgeOrigin, Vector2.down, 0.6f, _groundLayer)) return false;
+        if (!Flies && !Physics2D.Raycast(ledgeOrigin, Vector2.down, 0.6f, _groundLayer)) return false;
+        if (Arena != null) return Arena.Contains(new Vector2(b.center.x + dir * (b.extents.x + 0.5f), b.center.y));
         // Territory edge: may not walk further OUT (walking back in is always fine).
         float offset = transform.position.x - StartPosition.x;
         return !(Mathf.Abs(offset) >= _territoryExtents.x && Mathf.Sign(offset) == dir);
@@ -335,6 +360,15 @@ public abstract class Enemy : Entity, IParryReceiver
         return true;
     }
 
+    // Movement during an attack. Default: stand, and lunge forward during a Body attack's Active phase.
+    // Flyers and bosses override (dives, leaps).
+    protected virtual void AttackMotion(EnemyAttack attack, AttackPhase phase, float dt)
+    {
+        bool lunging = phase == AttackPhase.Active && attack.LungeSpeed > 0f && CanWalk(Facing);   // never lunge off a ledge
+        float vx = lunging ? Facing * attack.LungeSpeed : 0f;
+        _rb.linearVelocity = new Vector2(vx, Flies ? 0f : _rb.linearVelocity.y);
+    }
+
     private DamageInfo BuildAttackDamage(EnemyAttack attack)
     {
         return new DamageInfo(attack.Damage, transform.position, attack.Knockback)
@@ -379,7 +413,7 @@ public abstract class Enemy : Entity, IParryReceiver
         // FINISHER: the player's first hit on a broken enemy executes it (normal enemies: lethal).
         bool finisher = IsBroken && info.Source is PlayerController;
         if (finisher && _health != null)
-            info.Amount = Mathf.Max(info.Amount, _health.CurrentHealth);
+            info.Amount = FinisherDamage(info.Amount);
 
         if (!base.TakeDamage(info)) return false;
         _flashTimer = _hitFlashTime;
@@ -398,12 +432,48 @@ public abstract class Enemy : Entity, IParryReceiver
         _posture.Add(info.PostureDamage);       // may break -> OnPostureBroken
 
         // Knockback: pushed away from the attacker, slightly upward, and briefly stunned.
-        if (!IsBroken && info.Knockback > 0f)
+        float stunScale = HitStunScale;
+        if (!IsBroken && info.Knockback > 0f && stunScale > 0f)
         {
             float dir = info.DirectionTo(transform.position);
-            Stun(_hurtStunTime, new Vector2(dir * info.Knockback, info.Knockback * 0.4f));
+            float push = info.Knockback * Mathf.Min(1f, stunScale + 0.3f);
+            Stun(_hurtStunTime * stunScale, new Vector2(dir * push, push * 0.4f));
         }
         return true;
+    }
+
+    // ---------------- boss arenas (Phase 7) ----------------
+
+    public BossArena Arena { get; private set; }
+
+    // Fighting in a boss arena: hunts whenever the fight is on, the arena is its territory, never resets,
+    // and is tougher. Called by BossArena.Start (after Awake).
+    public void JoinArena(BossArena arena, float healthMultiplier, float postureMultiplier)
+    {
+        Arena = arena;
+        _resetWhenHome = false;
+        if (_health != null && healthMultiplier > 0f && !Mathf.Approximately(healthMultiplier, 1f))
+            _health.SetMaxHealth(Mathf.Max(1, Mathf.RoundToInt(_health.MaxHealth * healthMultiplier)), true);
+        if (postureMultiplier > 0f && _posture.Meter != null)
+            _posture.Meter.SetMax(_posture.Meter.Max * postureMultiplier);
+    }
+
+    public float HealthFraction => _health != null && _health.MaxHealth > 0 ? (float)_health.CurrentHealth / _health.MaxHealth : 0f;
+    public int MaxHealth => _health != null ? _health.MaxHealth : 0;
+    public int CurrentHealth => _health != null ? _health.CurrentHealth : 0;
+    public PostureComponent Posture => _posture;
+
+    // How much a knockback hit stuns (0 = super armour). Arena fighters only flinch.
+    protected virtual float HitStunScale => Arena != null ? 0.35f : 1f;
+    // How much a parry staggers.
+    protected virtual float ParryStunScale => Arena != null ? 0.7f : 1f;
+
+    // The first hit on a broken enemy: kills a normal enemy; in an arena it takes a big chunk instead.
+    protected virtual int FinisherDamage(int hit)
+    {
+        int current = _health.CurrentHealth;
+        if (Arena == null) return Mathf.Max(hit, current);
+        return Mathf.Min(current, Mathf.Max(hit, Mathf.CeilToInt(_health.MaxHealth * 0.25f)));
     }
 
     // IParryReceiver: the player deflected one of this enemy's attacks.
@@ -413,7 +483,9 @@ public abstract class Enemy : Entity, IParryReceiver
         _posture.Add(postureDamage);
         if (IsBroken || IsDead) return;
         float dir = transform.position.x >= parrierPosition.x ? 1f : -1f;
-        Stun(perfect ? _parriedStunTime : _parriedStunTime * 0.4f, new Vector2(dir * (perfect ? 5f : 2f), 0f));
+        float scale = ParryStunScale;
+        if (scale <= 0f) return;
+        Stun((perfect ? _parriedStunTime : _parriedStunTime * 0.4f) * scale, new Vector2(dir * (perfect ? 5f : 2f) * scale, 0f));
     }
 
     private void OnPostureBroken()
@@ -423,12 +495,14 @@ public abstract class Enemy : Entity, IParryReceiver
         HitStop.Freeze(_breakHitStop);
         CombatFx.Play(CombatFx.Instance != null ? CombatFx.Instance.PostureBreak : null, transform.position);
         Sfx.Play("posture_break", transform.position);
+        if (Flies && _rb != null) _rb.gravityScale = 2f;   // broken flyers fall
         Debug.Log($"{name} posture BROKEN");
     }
 
     private void OnPostureRecovered()
     {
         _stunTimer = 0f;
+        if (Flies && _rb != null) _rb.gravityScale = 0f;
     }
 
     // What touching this enemy does to the player. During a Body attack's Active phase, the touch IS
@@ -565,7 +639,13 @@ public abstract class Enemy : Entity, IParryReceiver
     {
         public StunnedState(Enemy owner) : base(owner) { }
 
-        public override void Enter() => Owner.PlayAnim("idle");
+        public override void Enter() => Owner.PlayAnim(Owner.StunnedClip, true);
+
+        public override void FixedTick(float dt)
+        {
+            if (Owner.Flies && !Owner.IsBroken)   // no gravity to stop the knockback: drift to a halt
+                Owner._rb.linearVelocity = Vector2.MoveTowards(Owner._rb.linearVelocity, Vector2.zero, 12f * dt);
+        }
 
         public override void Tick(float dt)
         {
@@ -573,7 +653,6 @@ public abstract class Enemy : Entity, IParryReceiver
             if (Owner._stunTimer <= 0f && !Owner.IsBroken)
                 Owner.Brain.ChangeState(Owner.DecideState());
         }
-        // FixedTick does nothing: the knockback velocity plays out under gravity.
     }
 
     private class AttackState : State<Enemy>
@@ -620,9 +699,7 @@ public abstract class Enemy : Entity, IParryReceiver
         public override void FixedTick(float dt)
         {
             bool active = _sequence.Phase == AttackPhase.Active;
-            bool lunging = active && Attack.LungeSpeed > 0f && Owner.CanWalk(Owner.Facing);   // never lunge off a ledge
-            float vx = lunging ? Owner.Facing * Attack.LungeSpeed : 0f;
-            Owner._rb.linearVelocity = new Vector2(vx, Owner._rb.linearVelocity.y);
+            Owner.AttackMotion(Attack, _sequence.Phase, dt);
 
             if (active && Attack.Kind == AttackHitKind.Melee && !_hitDone)
                 _hitDone = Owner.TryMeleeHit(Attack);
