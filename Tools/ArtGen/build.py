@@ -28,6 +28,7 @@ import mira  # noqa: E402
 import progression_art  # noqa: E402
 import projectiles  # noqa: E402
 import ui  # noqa: E402
+import ui_kit  # noqa: E402
 from metagen import ensure_folder_meta, ensure_sheet_meta  # noqa: E402
 from pixel import preview, sheet  # noqa: E402
 
@@ -73,6 +74,8 @@ TARGETS = [
     (os.path.join(SPRITES, "World", "Gateway"), "gate", story_art.build_gate),
     # Phase 10: New Game+
     (os.path.join(SPRITES, "World", "Pickups"), "memento", story_art.build_memento),
+    # 5.6 Polish: framed UI (9-slice in code)
+    (os.path.join(ROOT, "Assets", "_Project", "Resources", "UI"), "uikit", ui_kit.build),
 ]
 
 
