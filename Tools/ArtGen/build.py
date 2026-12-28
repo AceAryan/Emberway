@@ -22,6 +22,7 @@ import dragon  # noqa: E402
 import dragon_grown  # noqa: E402
 import forest  # noqa: E402
 import fx  # noqa: E402
+import slash_art  # noqa: E402
 import hound  # noqa: E402
 import hunter  # noqa: E402
 import mira  # noqa: E402
@@ -74,6 +75,8 @@ TARGETS = [
     (os.path.join(SPRITES, "World", "Gateway"), "gate", story_art.build_gate),
     # Phase 10: New Game+
     (os.path.join(SPRITES, "World", "Pickups"), "memento", story_art.build_memento),
+    # 5.6: sword slash arcs (loaded at runtime by PlayerFx.Slash)
+    (os.path.join(ROOT, "Assets", "_Project", "Resources", "Fx"), "slash", slash_art.build),
     # 5.6 Polish: framed UI (9-slice in code)
     (os.path.join(ROOT, "Assets", "_Project", "Resources", "UI"), "uikit", ui_kit.build),
 ]
