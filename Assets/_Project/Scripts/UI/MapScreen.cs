@@ -6,6 +6,7 @@ using UnityEngine.UI;
 // Phase 8: the world map (Map: Tab / M / Select, or from the pause menu) and hearth fast travel.
 //   View    rooms Mira has visited, coloured by region; where she is; lit hearths; bosses still waiting.
 //   Travel  opened from a hearth: pick another lit hearth (left/right), confirm to go, back to stay.
+//   Dev     dev mode teleport: the whole map; left/right pick any room (up/down jump 5), confirm to go.
 public class MapScreen : MonoBehaviour
 {
     public static bool IsOpen => _instance != null;
@@ -13,7 +14,7 @@ public class MapScreen : MonoBehaviour
 
     public static bool Available => WorldMapData.Instance != null && GameSession.Instance != null;
 
-    private enum Mode { View, Travel }
+    private enum Mode { View, Travel, Dev }
 
     private Mode _mode;
     private Action<WorldMapData.RoomEntry> _onPick;
@@ -23,6 +24,7 @@ public class MapScreen : MonoBehaviour
     private RectTransform _area;
     private readonly List<WorldMapData.RoomEntry> _hearths = new List<WorldMapData.RoomEntry>();
     private readonly List<Image> _hearthIcons = new List<Image>();
+    private readonly Dictionary<string, Image> _roomFrames = new Dictionary<string, Image>();
     private int _cursor;
     private Text _caption;
     private Image _player;
@@ -55,6 +57,13 @@ public class MapScreen : MonoBehaviour
         return true;
     }
 
+    public static bool OpenDevTeleport(Action<WorldMapData.RoomEntry> onPick, Action onCancel)
+    {
+        if (_instance != null || !Available || WorldMapData.Instance.Rooms.Count == 0) return false;
+        Create(Mode.Dev, null, onPick, onCancel);
+        return true;
+    }
+
     private static void Create(Mode mode, string fromHearth, Action<WorldMapData.RoomEntry> onPick, Action onCancel)
     {
         var go = new GameObject("MapScreen");
@@ -74,7 +83,7 @@ public class MapScreen : MonoBehaviour
         UIKit.MakeCanvas(gameObject, 970);
         UIKit.Box(UIKit.Stretch(transform, "Back"), new Color(0.05f, 0.04f, 0.06f, 0.96f));
         UIKit.Label(UIKit.Rect(transform, "Title", new Vector2(0.5f, 1f), new Vector2(0f, -60f), new Vector2(1200f, 70f)),
-                    _mode == Mode.Travel ? "Travel to a hearth" : "Map", 50, UIKit.Ember, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    _mode == Mode.Travel ? "Travel to a hearth" : _mode == Mode.Dev ? "Dev: teleport anywhere" : "Map", 50, UIKit.Ember, TextAnchor.MiddleCenter, FontStyle.Bold);
         _caption = UIKit.Label(UIKit.Rect(transform, "Caption", new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1600f, 44f)),
                                "", 28, UIKit.Paper);
         _area = UIKit.Rect(transform, "Area", new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(1760f, 820f));
@@ -84,7 +93,7 @@ public class MapScreen : MonoBehaviour
         string here = Room.Current != null ? Room.Current.RoomId : data.HearthRoom;
         var shown = new List<WorldMapData.RoomEntry>();
         foreach (WorldMapData.RoomEntry r in map.Rooms)
-            if (data.VisitedRooms.Contains(r.Room) || r.Room == here) shown.Add(r);
+            if (_mode == Mode.Dev || data.VisitedRooms.Contains(r.Room) || r.Room == here) shown.Add(r);
         if (shown.Count == 0) shown.AddRange(map.Rooms.FindAll(r => r.Room == here));
 
         // Fit the visited part of the world into the area.
@@ -101,7 +110,13 @@ public class MapScreen : MonoBehaviour
         foreach (WorldMapData.RoomEntry r in shown) DrawRoom(r, r.Room == here, data);
         DrawRegionLabels(shown);
 
-        if (_mode == Mode.Travel)
+        if (_mode == Mode.Dev)
+        {
+            _hearths.AddRange(shown);
+            _hearths.Sort((a, b) => a.Rect.x != b.Rect.x ? a.Rect.x.CompareTo(b.Rect.x) : a.Rect.y.CompareTo(b.Rect.y));
+            _cursor = Mathf.Max(0, _hearths.FindIndex(r => r.Room == here));
+        }
+        else if (_mode == Mode.Travel)
         {
             foreach (WorldMapData.RoomEntry r in map.Rooms)
                 if (r.HearthId.Length > 0 && data.IsHearthLit(r.HearthId) && r.HearthId != fromHearth) _hearths.Add(r);
@@ -138,7 +153,7 @@ public class MapScreen : MonoBehaviour
         Vector2 center = ToMap(r.Rect.center.x, r.Rect.center.y);
         var size = new Vector2(r.Rect.width * _scale, r.Rect.height * _scale);
         RectTransform frame = UIKit.Rect(_area, r.Room, new Vector2(0.5f, 0.5f), center, size + new Vector2(4f, 4f));
-        UIKit.Box(frame, here ? UIKit.Gold : new Color(0f, 0f, 0f, 0.8f));
+        _roomFrames[r.Room] = UIKit.Box(frame, here ? UIKit.Gold : new Color(0f, 0f, 0f, 0.8f));
         RectTransform fill = UIKit.Rect(frame, "Fill", new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(2f, 2f));
         UIKit.Box(fill, c);
         if (r.HearthId.Length > 0)
@@ -185,7 +200,9 @@ public class MapScreen : MonoBehaviour
             return;
         }
         WorldMapData.RoomEntry h = _hearths[_cursor];
-        _caption.text = $"<  {WorldAtlas.RegionOf(h.Room)}: {h.Room.Replace('_', ' ')}  >      Confirm to travel   ·   Back to stay";
+        _caption.text = _mode == Mode.Dev
+            ? $"<  {WorldAtlas.RegionOf(h.Room)}: {h.Room.Replace('_', ' ')}  >   ({_cursor + 1}/{_hearths.Count})      Confirm to teleport   ·   Back to stay"
+            : $"<  {WorldAtlas.RegionOf(h.Room)}: {h.Room.Replace('_', ' ')}  >      Confirm to travel   ·   Back to stay";
     }
 
     private void Update()
@@ -195,17 +212,17 @@ public class MapScreen : MonoBehaviour
         if (_player != null) _player.color = Color.Lerp(UIKit.Ember, UIKit.Paper, blink);
         if (Time.frameCount == _openedFrame) return;
 
-        if (_mode == Mode.Travel)
+        if (_mode == Mode.Travel || _mode == Mode.Dev)
         {
             Vector2Int m = MenuInput.Move();
-            int step = m.x != 0 ? m.x : -m.y;
+            int step = m.x != 0 ? m.x : -m.y * (_mode == Mode.Dev ? 5 : 1);
             if (step != 0)
             {
-                _cursor = (_cursor + step + _hearths.Count) % _hearths.Count;
+                _cursor = ((_cursor + step) % _hearths.Count + _hearths.Count) % _hearths.Count;
                 Sfx.UI("menu_move", 0.5f);
                 UpdateCaption();
             }
-            HighlightHearth(blink);
+            if (_mode == Mode.Dev) HighlightRoom(blink); else HighlightHearth(blink);
             if (MenuInput.Confirm())
             {
                 Sfx.UI("menu_select", 0.7f);
@@ -221,6 +238,13 @@ public class MapScreen : MonoBehaviour
             return;
         }
         if (MenuInput.Back() || MapPressed()) Close(true);
+    }
+
+    private void HighlightRoom(float blink)
+    {
+        string pick = _hearths[_cursor].Room;
+        foreach (var kv in _roomFrames)
+            kv.Value.color = kv.Key == pick ? Color.Lerp(UIKit.Gold, Color.white, blink) : new Color(0f, 0f, 0f, 0.8f);
     }
 
     private void HighlightHearth(float blink)

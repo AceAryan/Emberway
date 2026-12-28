@@ -90,6 +90,14 @@ public class WorldManager : MonoBehaviour
         return true;
     }
 
+    // Dev mode (pause menu > Dev: Teleport): pick ANY room on the map, go there without resting or saving.
+    public void OfferDevTeleport()
+    {
+        if (_busy || _player == null) return;
+        if (!MapScreen.OpenDevTeleport(pick => StartCoroutine(TravelRoutine(pick.Room, pick.HearthId, false)), null))
+            Notice.Show("No world map baked (Rebuild Rooms).", NoticeStyle.Hint, 2f);
+    }
+
     private void CancelTravel()
     {
         _travelling = false;
@@ -97,14 +105,14 @@ public class WorldManager : MonoBehaviour
         _busy = false;
     }
 
-    private IEnumerator TravelRoutine(string roomId, string hearthId)
+    private IEnumerator TravelRoutine(string roomId, string hearthId, bool rest = true)
     {
         _busy = true;
         _travelling = true;
         _player.SetControlLocked(true);
         Sfx.UI("door", 0.8f);
         yield return _fader.FadeTo(1f, 0.5f);
-        if (Session != null)
+        if (Session != null && rest)
         {
             Session.Data.RestAt(roomId, hearthId);
             Session.Save();
