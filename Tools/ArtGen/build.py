@@ -14,11 +14,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import backdrop  # noqa: E402
 import cutscenes  # noqa: E402
 import dragon  # noqa: E402
+import dragon_grown  # noqa: E402
 import forest  # noqa: E402
 import fx  # noqa: E402
 import hound  # noqa: E402
 import hunter  # noqa: E402
 import mira  # noqa: E402
+import progression_art  # noqa: E402
 import projectiles  # noqa: E402
 import ui  # noqa: E402
 from metagen import ensure_folder_meta, ensure_sheet_meta  # noqa: E402
@@ -31,6 +33,8 @@ SPRITES = os.path.join(ROOT, "Assets", "Art", "Sprites")
 TARGETS = [
     (os.path.join(SPRITES, "Player"), "mira", mira.build),
     (os.path.join(SPRITES, "Dragon"), "dragon_baby", dragon.build),
+    (os.path.join(SPRITES, "Dragon"), "dragon_hop", dragon_grown.build_hop),
+    (os.path.join(SPRITES, "Dragon"), "dragon_flutter", dragon_grown.build_flutter),
     (os.path.join(SPRITES, "Enemies", "Hunters"), "hunter_trapper", lambda: hunter.build("trapper")),
     (os.path.join(SPRITES, "Enemies", "Hunters"), "hunter_gunner", lambda: hunter.build("gunner")),
     (os.path.join(SPRITES, "Enemies", "Hound"), "hound", hound.build),
@@ -39,6 +43,11 @@ TARGETS = [
     (os.path.join(SPRITES, "FX"), "fx", fx.build),
     (os.path.join(SPRITES, "World", "Forest"), "forest", forest.build),
     (os.path.join(SPRITES, "World", "Environment"), "env", backdrop.build),
+    # Phase 6
+    (os.path.join(SPRITES, "World", "Pickups"), "pickup", progression_art.build_pickups),
+    (os.path.join(SPRITES, "Projectiles"), "proj", progression_art.build_proj),
+    (os.path.join(SPRITES, "FX"), "fx", progression_art.build_fx),
+    (os.path.join(SPRITES, "UI"), "ui", progression_art.build_ui),
     # Loaded by name at runtime (CutscenePlayer), so they live under Resources.
     (os.path.join(ROOT, "Assets", "_Project", "Resources", "Cutscenes"), "cut", cutscenes.build),
 ]
