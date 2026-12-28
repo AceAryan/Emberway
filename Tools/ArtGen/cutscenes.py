@@ -16,7 +16,7 @@ flashes them now and then so the stills breathe). See blink_overlay().
 """
 import math
 
-from palette import (BARK, BARK_DARK, BELLY, BOOT, CLEAR, DRAGON, DRAGON_LIGHT, DRAGON_SHADE, EMBER, EYE,
+from palette import (BARK, BARK_DARK, BELLY, BELLY_SHADE, BOOT, CLEAR, DRAGON, DRAGON_LIGHT, DRAGON_SHADE, EMBER, EYE,
                      EYE_SHINE, FEATHER, FIREFLY, HAIR, HAIR_SHADE, HAIR_TIP, HAT, HAT_SHADE, HILL, HILL_DARK,
                      HORN, INNER, LEAF_DARK, MIST, MOON, MOON_SHADE, OUTLINE, PANTS, PINE_FAR, PINE_NEAR, ROBE,
                      ROBE_LIGHT, ROBE_SHADE, ROPE, ROPE_SHADE, SASH, SKIN, SKIN_SHADE, SKY_GLOW, SKY_LOW, SKY_MID,
@@ -272,30 +272,117 @@ def hunter(c, x, y, kind="trapper", facing=1, rim=None, dark=False):
     c.composite(layer)
 
 
-def dragon(c, x, y, s=1.0, facing=1, eye_open=True):
-    """Baby dragon sitting, centre-bottom at (x, y). ~24 px tall at s=1."""
+def _shade_pass(layer, ramp, light=(-1, -1), depth=1.0):
+    """Pixel-art volume: for each flat colour in `ramp` ({base: (shade, light)}), pixels whose neighbour AWAY from
+    the light is empty turn to the shade colour (a band `depth` px thick), pixels whose neighbour TOWARDS the
+    light is empty turn to the light colour."""
+    src = layer.img.copy().load()
+    w, h = layer.w, layer.h
+    lx, ly = light
+    band = max(1, int(round(depth)))
+
+    def empty(px, py):
+        return not (0 <= px < w and 0 <= py < h) or src[px, py][3] == 0
+
+    for yy in range(h):
+        for xx in range(w):
+            col = src[xx, yy]
+            if col[3] == 0 or col not in ramp:
+                continue
+            dark, lit = ramp[col]
+            if any(empty(xx - lx * k, yy - ly * k) for k in range(1, band + 1)):
+                layer.px[xx, yy] = dark
+            elif lit is not None and empty(xx + lx, yy + ly):
+                layer.px[xx, yy] = lit
+
+
+def _tube(layer, pts, r0, r1, col):
+    """A tapered tube through points (radius r0 -> r1): tails and necks."""
+    n = 24
+    for i in range(n + 1):
+        t = i / n
+        seg = min(len(pts) - 2, int(t * (len(pts) - 1)))
+        k = t * (len(pts) - 1) - seg
+        (ax, ay), (bx, by) = pts[seg], pts[seg + 1]
+        r = r0 + (r1 - r0) * t
+        layer.ellipse(ax + (bx - ax) * k, ay + (by - ay) * k, max(0.6, r), max(0.6, r), col)
+
+
+def dragon(c, x, y, s=1.0, facing=1, eye_open=True, rim=None):
+    """The baby dragon, on-model with the in-game sprite: four legs, a big head with a snout, teal eyes,
+    cream horns and back spikes, a folded wing and a curled tail with a spade tip. Centre-bottom at (x, y);
+    ~26 px tall at s=1. Shaded by a light from the upper left (from the front when facing left), outlined.
+    5.6: redrawn (the old one was a round blob)."""
     layer = Canvas(c.w, c.h)
     f = facing
 
     def P(dx, dy):
         return (x + dx * s * f, y + dy * s)
 
-    layer.ellipse(*P(-6, -7), 9 * s, 7 * s, DRAGON)                     # body
-    layer.ellipse(*P(-5, -5), 5 * s, 4 * s, BELLY)
-    layer.poly([P(-14, -6), P(-22, -2), P(-14, -3)], DRAGON_SHADE)        # tail
-    layer.poly([P(-10, -12), P(-18, -22), P(-6, -14)], WING)              # wing
-    layer.ellipse(*P(3, -16), 7 * s, 6 * s, DRAGON)                       # head
-    layer.ellipse(*P(4, -14), 4 * s, 3 * s, DRAGON_LIGHT)
-    layer.poly([P(-1, -21), P(-3, -27), P(1, -22)], HORN)
-    layer.poly([P(4, -22), P(5, -28), P(7, -21)], HORN)
+    def E(dx, dy, rx, ry, col):
+        layer.ellipse(*P(dx, dy), rx * s, ry * s, col)
+
+    def poly(points, col):
+        layer.poly([P(a, b) for a, b in points], col)
+
+    # tail: from the rump, down, then curling up into a spade
+    _tube(layer, [P(-9, -6), P(-15, -4), P(-20, -6), P(-22, -11)], 3.2 * s, 1.0 * s, DRAGON)
+    poly([(-21.2, -10.2), (-25.2, -12.6), (-24.6, -17.4), (-20.4, -14.2)], DRAGON_SHADE)  # spade tip
+    # far legs (darker, behind the body)
+    E(-6.5, -2.6, 2.2, 3.0, DRAGON_SHADE)
+    E(4.5, -2.6, 2.0, 3.0, DRAGON_SHADE)
+    # body + chest
+    E(-3, -8, 9.2, 5.8, DRAGON)
+    E(3.5, -9.5, 5.0, 5.0, DRAGON)                                                       # chest, towards the neck
+    # back spikes (cream, getting smaller towards the tail)
+    for i, (sx, sy, h) in enumerate(((-1, -13.2, 3.2), (-5, -13.4, 2.8), (-9, -12.6, 2.3), (-13, -10.6, 1.8))):
+        poly([(sx - 1.4, sy + 0.8), (sx - 0.4, sy - h), (sx + 1.4, sy + 0.8)], HORN)
+    # folded wing on the shoulder: membrane + two bones
+    poly([(-1, -12), (-10, -22), (-8.5, -16.5), (-13, -18.5), (-9, -11)], WING)
+    layer.line(*P(-1, -12), *P(-10, -22), DRAGON_SHADE)
+    layer.line(*P(-3.5, -12.5), *P(-13, -18.5), DRAGON_SHADE)
+    # belly plates
+    E(0.5, -6.2, 5.6, 3.6, BELLY)
+    E(5, -9, 2.6, 3.4, BELLY)
+    # near legs, with cream claws
+    E(-7, -2.8, 2.8, 3.4, DRAGON)
+    E(-6.2, -0.9, 3.1, 1.3, DRAGON)
+    E(4, -3.2, 2.3, 3.6, DRAGON)
+    E(4.8, -0.9, 2.7, 1.3, DRAGON)
+    # head: skull, snout, cheek
+    E(7, -16.5, 6.4, 5.6, DRAGON)
+    E(12.2, -14.6, 4.4, 3.2, DRAGON)
+    E(11.5, -13.4, 3.6, 1.8, BELLY)                                                     # lower jaw / chin
+    # horns: two swept back, plus a little brow nub
+    poly([(3.2, -20.2), (-1.8, -26.5), (5.4, -21.2)], HORN)
+    poly([(6.4, -21.4), (4.4, -28), (8.6, -21.6)], HORN)
+    poly([(9.5, -20.2), (10.2, -22.6), (11.3, -19.8)], HORN)
+
+    flat = {DRAGON: (DRAGON_SHADE, DRAGON_LIGHT), BELLY: (BELLY_SHADE, None), WING: (DRAGON_SHADE, None),
+            HORN: (BELLY_SHADE, None)}
+    light = (-1, -1) if f > 0 else (1, -1)
+    _shade_pass(layer, flat, light, depth=max(1.0, 1.4 * s))
+
+    # details drawn after shading so they stay crisp
+    layer.set(*P(15.2, -15.8), OUTLINE)                                                  # nostril
+    if s >= 1.4:
+        layer.line(*P(9.6, -12.6), *P(14.6, -13.2), DRAGON_SHADE)                       # mouth
+    for cx in (-4.4, -3.2, 6.6, 7.6):                                                   # claws
+        layer.set(*P(cx, -0.2), HORN)
     if eye_open and not BLINK:
-        layer.ellipse(*P(6, -17), 1.8 * s, 2 * s, OUTLINE)
-        layer.set(*P(6.5, -18), EYE_SHINE)
+        E(8.4, -17.2, 2.1, 2.5, EYE)                                                     # teal eye
+        E(9.0, -17.0, 1.1, 1.7, OUTLINE)                                                 # pupil
+        layer.set(*P(7.9, -18.4), EYE_SHINE)
+        if s >= 2:
+            layer.set(*P(8.3, -18.0), EYE_SHINE)
+            layer.set(*P(9.6, -15.8), HAIR_TIP)                                          # a teal glint low in the eye
     else:
-        layer.line(*P(5, -17), *P(8, -17), OUTLINE)
-    layer.ellipse(*P(-2, -1), 2 * s, 1.5 * s, DRAGON_SHADE)              # feet
-    layer.ellipse(*P(-9, -1), 2 * s, 1.5 * s, DRAGON_SHADE)
+        layer.line(*P(6.6, -17), *P(10.2, -16.4), OUTLINE)                               # closed, content
+    if s >= 1.4:
+        layer.ellipse(*P(9.8, -14.6), 1.4 * s, 0.7 * s, DRAGON_LIGHT)                    # a little blush
     layer.outline()
+    if rim is not None:
+        rim_light(layer, rim, -f)
     c.composite(layer)
 
 
@@ -520,8 +607,8 @@ def cut_road():
     fig.outline()
     rim_light(fig, A(MOON, 255), -1)
     c.composite(fig)
-    glow(c, 192, 164, 10, EMBER, 110)
-    dragon(c, 194, 168, 0.6, facing=1)
+    glow(c, 194, 162, 13, EMBER, 110)
+    dragon(c, 197, 169, 0.78, facing=1)
     for x0, h in ((10, 130), (300, 150)):
         pine(c, x0, 185, h, PINE_NEAR)
     fireflies(c, 10, (40, 140, 280, 175), 33)

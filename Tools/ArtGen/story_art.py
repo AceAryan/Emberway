@@ -233,32 +233,74 @@ def build_gate():
 # ===================================================================== stills
 
 def big_dragon(c, x, y, s, facing, body, shade, light, wing_up=1.0):
-    """A grown dragon in flight, body centre at (x, y)."""
+    """A grown dragon in flight, body centre at (x, y): S-curved neck, wedge head with swept horns and a teal
+    eye, a near wing with three finger bones and a scalloped membrane (the far wing behind, darker), hind legs
+    tucked, a long tail ending in a spade, cream belly plates. Shaded like the baby (cutscenes._shade_pass).
+    5.6: redrawn (was flat triangles)."""
+    from cutscenes import _shade_pass, _tube
     layer = Canvas(c.w, c.h)
     f = facing
+    up = wing_up
 
     def Pt(dx, dy):
         return (x + dx * s * f, y + dy * s)
 
-    # far wing
-    layer.poly([Pt(-4, -4), Pt(-30, -40 * wing_up), Pt(-46, -30 * wing_up), Pt(-40, -8), Pt(-16, 2)], shade)
-    layer.poly([Pt(-12, 6), Pt(-34, 12), Pt(-58, 6), Pt(-46, 16), Pt(-20, 14)], shade)                     # tail
-    layer.ellipse(*Pt(-6, 4), 20 * s, 10 * s, body)                                                     # body
-    layer.ellipse(*Pt(-4, 8), 14 * s, 5 * s, light)
-    layer.poly([Pt(8, 0), Pt(20, -12), Pt(26, -10), Pt(16, 6)], body)                                    # neck
-    layer.ellipse(*Pt(26, -14), 7 * s, 5 * s, body)                                                     # head
-    layer.ellipse(*Pt(32, -12), 5 * s, 3 * s, body)
-    layer.poly([Pt(22, -18), Pt(16, -28), Pt(25, -19)], GOLD)
-    layer.poly([Pt(26, -19), Pt(24, -29), Pt(29, -19)], GOLD)
-    layer.set(*Pt(28, -15), GOLD)
-    for lx in (-14, 2):                                                                                  # legs
-        layer.poly([Pt(lx, 10), Pt(lx + 4, 10), Pt(lx + 6, 18), Pt(lx + 1, 18)], shade)
-    # near wing, membrane + bones
-    tip = Pt(-18, -58 * wing_up)
-    layer.poly([Pt(-2, -2), Pt(10, -30 * wing_up), tip, Pt(-30, -26 * wing_up), Pt(-22, -4)], body)
-    layer.poly([Pt(-2, -2), Pt(10, -30 * wing_up), Pt(0, -26 * wing_up), Pt(-12, -6)], light)
-    layer.line(*Pt(-2, -2), *Pt(10, -30 * wing_up), shade, max(1, int(s)))
-    layer.line(*Pt(10, -30 * wing_up), *tip, shade, max(1, int(s)))
+    def poly(points, col):
+        layer.poly([Pt(a, b) for a, b in points], col)
+
+    def E(dx, dy, rx, ry, col):
+        layer.ellipse(*Pt(dx, dy), rx * s, ry * s, col)
+
+    # far wing (behind everything, darker)
+    poly([(4, -4), (-6, -34 * up), (-30, -44 * up), (-22, -30 * up), (-40, -32 * up), (-28, -16 * up), (-38, -12 * up), (-14, -2)], shade)
+    # tail: long, tapering, a lazy S, and a spade
+    _tube(layer, [Pt(-14, 2), Pt(-30, 6), Pt(-44, 2), Pt(-54, -4), Pt(-60, -10)], 5.5 * s, 1.0 * s, body)
+    poly([(-58.5, -8), (-66, -9.5), (-66.5, -17), (-60, -13.5)], shade)
+    # hind legs tucked back, front legs drawn up
+    _tube(layer, [Pt(-10, 4), Pt(-14, 10), Pt(-20, 13)], 3.6 * s, 1.6 * s, shade)
+    _tube(layer, [Pt(-4, 5), Pt(-7, 11), Pt(-12, 14)], 3.8 * s, 1.8 * s, body)
+    _tube(layer, [Pt(10, 4), Pt(13, 9), Pt(10, 12)], 2.4 * s, 1.3 * s, body)
+    # body
+    E(-2, 1, 16, 8, body)
+    E(10, -2, 8, 7, body)                                                    # chest
+    # neck: an S rising to the head
+    _tube(layer, [Pt(12, -4), Pt(20, -12), Pt(22, -20), Pt(28, -24)], 5.2 * s, 3.4 * s, body)
+    # belly plates along the underside, chest and throat
+    E(0, 5, 12, 3.2, BELLY)
+    E(12, 2, 5, 3.4, BELLY)
+    _tube(layer, [Pt(17, -2), Pt(22, -10), Pt(24, -17)], 2.0 * s, 1.4 * s, BELLY)
+    # head: skull + long wedge snout + jaw
+    E(30, -25, 6.5, 4.8, body)
+    poly([(30, -29), (43, -25.5), (44, -22.5), (31, -21)], body)
+    poly([(32, -22), (42, -22.5), (40, -20), (32, -19.5)], BELLY)            # jaw
+    # horns swept back, a smaller pair below, and back spikes along the neck
+    poly([(27, -28.5), (14, -37), (25, -26)], GOLD)
+    poly([(30, -29.5), (20, -40), (31.5, -28)], GOLD)
+    poly([(26, -23), (19, -25), (25.5, -21)], GOLD_SHADE)
+    for (sx, sy) in ((19, -17), (16, -10), (8, -7), (-2, -7), (-12, -6)):
+        poly([(sx - 1.6, sy + 1), (sx - 0.4, sy - 3.5), (sx + 1.6, sy + 1)], GOLD_SHADE)
+    # near wing: arm bone up to the wrist, three fingers, scalloped membrane between them
+    shoulder, elbow, wrist = (2, -6), (-4, -24 * up), (6, -40 * up)
+    tips = [(-14, -60 * up), (-32, -52 * up), (-44, -36 * up)]
+    trail = [(-16, -38 * up), (-27, -28 * up), (-24, -9 * up)]     # scallops: the membrane sags between fingers
+    membrane = [shoulder, elbow, wrist, tips[0], trail[0], tips[1], trail[1], tips[2], trail[2], (-16, -2)]
+    poly(membrane, light)
+    poly([shoulder, elbow, wrist, tips[0], (-6, -30 * up), (-10, -8)], A(body, 255))     # the inner, thicker skin
+
+    ramp = {body: (shade, light), BELLY: (BELLY_SHADE, None), light: (body, None)}
+    _shade_pass(layer, ramp, (-1, -1) if f > 0 else (1, -1), depth=max(1.0, 1.3 * s))
+
+    w = max(1, int(round(s)))
+    for a, b in ((shoulder, elbow), (elbow, wrist)):
+        layer.line(*Pt(*a), *Pt(*b), shade, w + 1)
+    for t in tips:
+        layer.line(*Pt(*wrist), *Pt(*t), shade, w + 1)
+        layer.line(*Pt(*wrist), *Pt(*t), body, w)
+    layer.set(*Pt(*wrist), GOLD)
+    # eye (teal, like the baby's), nostril
+    E(31, -25.5, 1.8, 1.4, EYE)
+    layer.set(*Pt(31.6, -25.8), EYE_SHINE)
+    layer.set(*Pt(42, -24.5), BASALT_DARK)
     layer.outline()
     c.composite(layer)
 
@@ -275,13 +317,13 @@ def cut_evolve2():
     stars(c, 70, 70, 41)
     treeline(c, 120, 16, 30, 60, PINE_FAR, 42)
     ridge_line(c, 146, [(2, 2, 0.4)], HILL_DARK)
-    glow(c, 176, 128, 80, EMBER, 120)
-    glow(c, 176, 128, 34, SPARK, 120)
+    glow(c, 160, 128, 80, EMBER, 120)
+    glow(c, 150, 124, 34, SPARK, 120)
     # the dragon, a little bigger, flame curling up from its mouth
     dragon(c, 172, 150, 1.6, facing=-1)
     for i in range(12):
-        fx = 160 - i * 3 + math.sin(i * 0.9) * 3
-        fy = 120 - i * 4
+        fx = 148 - i * 3 + math.sin(i * 0.9) * 3      # from the snout (dragon at 172,150, s 1.6, facing left)
+        fy = 126 - i * 4
         c.ellipse(fx, fy, 4 - i * 0.25, 3 - i * 0.2, SPARK if i < 4 else EMBER if i < 8 else A(EMBER, 150))
     embers(c, 40, (120, 60, 240, 150), 43)
     fig = Canvas(W, H)
@@ -404,9 +446,9 @@ def cut_farewell():
     c = Canvas(W, H)
     sky(c, [(0.0, GATE_SKY_LOW), (1.0, AURORA_VIOLET)], 0, H)
     glow(c, 210, 60, 120, AURORA, 100)
-    # the edge of a great wing curving over the scene
-    c.poly([(240, 0), (320, 0), (320, 120), (290, 70), (268, 40)], DRAGON_SHADE)
-    c.poly([(268, 40), (290, 70), (320, 120), (320, 130), (284, 84)], DRAGON)
+    # a parent waits just above, half out of frame, looking down at them (5.6: was a flat wing edge)
+    big_dragon(c, 318, 72, 1.5, -1, DRAGON, DRAGON_SHADE, DRAGON_LIGHT, 0.9)
+    glow(c, 262, 36, 26, AURORA, 70)
     c.rect(0, 150, W - 1, H - 1, MARBLE_DARK)
     fig = Canvas(W, H)
     mira_kneeling(fig, 150, 164, rim=A(AURORA, 255))
