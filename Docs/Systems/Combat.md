@@ -57,14 +57,15 @@ Timing rules live in the pure `ParryTimer` (`Systems/ParryTimer.cs`, `ParryTimer
 
 | Parameter | Default | Behaviour |
 |---|---|---|
-| `Window` | 0.3 s | Window opened by `OnParry` (Right mouse / gamepad left shoulder). The player is planted on the ground |
-| `PerfectWindow` | 0.16 s | Parryable hits within this time of the press are **perfect** |
+| `Window` | 0.4 s | Window opened by `OnParry` (Right mouse / gamepad left shoulder). The player is planted on the ground |
+| `PerfectWindow` | 0.2 s | Parryable hits within this time of the press are **perfect** (5.6: was 0.16; Sekiro ≈ 0.2, Nine Sols ≈ 0.13 + a 0.5 s imprecise window) |
+| `LateGrace` | 0.08 s | 5.6: a parryable hit with no window open is **held** this long; a press in that time is still **perfect** ([ADR 0016](../Decisions/0016-parry-late-grace.md)) |
 | `Rearm` | 0.15 s | A new press is allowed this soon after the last one (an early press doesn't lock you out). Re-pressing during an open window counts the old one as a whiff |
 | `SpamPenalty` / `MinPerfectWindow` / `SpamMemory` | 0.04 / 0.06 / 0.8 s | Each whiff in the last 0.8 s shrinks the perfect window by 0.04 s (floor 0.06). A successful parry clears it |
 | `SuccessRearm` | 0.05 s | After a successful parry, ready again almost at once (combos) |
 | `_parryBuffer` | 0.1 s | A press during a dash / hurt fires as soon as parrying becomes possible |
 | `_perfectParryPosture` / `_imperfectParryPosture` | 40 / 10 | Posture dealt to the attacker (`Enemy.OnParried`) |
-| `_parryHitStop` | 0.1 s | Hit-stop on perfect parries |
+| `_perfectParryFreeze` / `_imperfectParryFreeze` | 0.16 / 0.05 s | Hit-stop on parries (5.6; `_parryHitStop` 0.1 s remains for guard breaks) |
 | `_hitsToRecoverHeart` | 2 | Landed hits per recoverable heart |
 | `_maxEmber` | 5 | Ember pips |
 
@@ -74,7 +75,11 @@ Only hits with `Parryable = true` can be deflected (enemy attacks; body contact 
 - **Recoverable hearts** (`RecoverableHealth`): each `AttackHitbox.Hit` advances recovery, and every 2 hits heals one heart. Any unblocked hit, or a respawn, clears them.
 - `ParryEvent { Perfect, Position }` is published for audio and VFX listeners.
 
-**Telegraph timing (Phase 5.5).** An attack's windup is shown in two beats: the tint builds slowly from the start of the windup, then the **glint** (sprite + `glint_parry` / `glint_danger` sound) fires a *fixed* time before the Active phase: `EnemyAttack.GlintLead` (default melee 0.3 s, body 0.22 s, projectile 0.15 s). With ~0.2 s human reaction time, pressing on the glint lands inside the perfect window regardless of how long the windup is.
+**Parry feedback (5.6, `Visuals/ParryFeedback.cs`).** Press: `parry_ready` swish. Perfect: 0.16 s freeze, gold screen flash, two shockwave rings, radial speed-line sparks, a gold flash on Mira, chromatic pulse (`RoomLighting.Pulse`), heavier `parry_perfect`, gamepad rumble. Imperfect: 0.05 s freeze, grey ring, short rumble. With **Settings → Parry guide** (default on): a **timing ring** shrinks onto the attacker and closes exactly when the hit lands, and `EARLY` (imperfect) / `LATE` (pressed within 0.35 s after being hit) labels appear above Mira.
+
+**Every landed sword hit (5.6):** 0.045 s hit-stop (0.09 s on a kill), sparks and a small impact ring.
+
+**Telegraph timing (Phase 5.5).** An attack's windup is shown in two beats: the tint builds slowly from the start of the windup, then the **glint** (sprite + `glint_parry` / `glint_danger` sound) fires a *fixed* time before the Active phase: `EnemyAttack.GlintLead` (default melee 0.3 s, body 0.22 s, projectile 0.15 s). With ~0.2 s human reaction time, pressing on the glint lands inside the perfect window regardless of how long the windup is. **5.6:** projectile attacks only glint quietly at the shooter; the shot itself glints (sound + ring) when it is `Projectile.GlintLead` (0.32 s) from reaching Mira, so the cue matches the moment of impact at any distance.
 
 ## Posture (Phase 3)
 `PostureComponent` (added to every enemy, at runtime if missing) wraps `PostureMeter`:

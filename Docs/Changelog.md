@@ -6,6 +6,11 @@
 - `Visuals/DeathFx.cs`: on death an enemy's sprite becomes "remains" that hop away from the killing blow (flyers drop to the ground), char from white-hot to ash and collapse into falling ash and rising embers. Bosses (unscaled time, during the victory slow-motion) smoulder for 1.4 s, crack open with four ember bursts and shakes, then collapse.
 - `PlayerFx.LandDust`: two dust fans when Mira lands from a fall faster than 7 u/s.
 
+- **Parry rework** ([ADR 0016](Decisions/0016-parry-late-grace.md)): `ParryTimer` perfect 0.2 s, window 0.4 s, `LateGrace` 0.08 s + `ResolveLate`; held hits in `PlayerController`; shots glint by time-to-impact (`Projectile.TryGlint`); `Visuals/ParryFeedback.cs` (timing ring, flash, shockwaves, rays, gold flash, rumble, EARLY/LATE labels); setting **Parry guide**; sounds `parry_ready`, heavier `parry_perfect`.
+- Hit-stop (0.045 / 0.09 s on kills), sparks and a ring on every landed sword hit.
+- UI: Pixelify Sans (OFL) via `UIKit.Font`; `Tools/ArtGen/ui_kit.py` frames; `UIKit.Frame/BarFrame/SelectFrame/Divider/PopIn`, `UIPop`; `MenuList` gliding highlight + cursor; framed notices; title logo outline + divider; heart shake, red hurt flash, last-heart heartbeat + vignette.
+- `RoomLighting`: per-biome split toning + colour adjustments, `Pulse` chromatic aberration (perfect parry, posture break, getting hit).
+
 ### Changed
 - `Enemy.Die` uses `DeathFx.Crumble` (the poof remains as a fallback for hidden sprites); death logs are editor-only.
 

@@ -2,6 +2,8 @@
 
 All screens are built in code (`UIKit`, 1920×1080 reference canvas) and driven by `MenuInput` (keyboard, gamepad, mouse buttons). They run with `Time.timeScale = 0` and unscaled time.
 
+**Look (5.6 Polish).** Text uses **Pixelify Sans** (`Resources/Fonts`, SIL Open Font License, `OFL.txt` alongside) with a hard ink drop shadow. Panels are 9-slice pixel frames from `Tools/ArtGen/ui_kit.py` (`Resources/UI/uikit_*.png`; borders are set in code by `UIKit.Sliced`, art pixels drawn 4 units wide): `UIKit.Frame` (gold-trimmed panel, pops in via `UIPop`), `BarFrame` (HUD bars), `SelectFrame` + cursor (menu highlight that glides between rows in `MenuList`), `Divider`. The HUD shakes the hearts on damage, flashes a red screen-edge vignette, and on the last heart beats it with a pulsing vignette.
+
 | Screen | Where | Opens with | Notes |
 |---|---|---|---|
 | Title | `UI/TitleScreen.cs` in `Scenes/Title.unity` | Game start | Continue (last slot) · Play (3 slots: continue / start over / delete, each confirmed) · Settings · Quit. Music `mus_title`, background `cut_road` |

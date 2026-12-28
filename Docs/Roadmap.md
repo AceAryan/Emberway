@@ -151,5 +151,9 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 
 - [x] Enemy deaths: knocked away, burn to ash, crumble into ash and embers (`DeathFx`); bosses smoulder, crack and collapse
 - [x] Landing dust after a real fall
+- [x] Parry rework: late grace, wider windows, projectile cues timed to impact, timing ring + early/late labels, layered perfect-parry feedback ([ADR 0016](Decisions/0016-parry-late-grace.md))
+- [x] Hit-stop and sparks on every landed hit
+- [x] UI: pixel font, framed 9-slice panels that pop in, sliding menu highlight, heartbeat and danger vignette
+- [x] Biome colour grading, chromatic pulse on big moments
 - [ ] Fixes and tuning from the playtest checklist
 
