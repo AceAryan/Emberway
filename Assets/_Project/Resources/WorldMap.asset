@@ -1,0 +1,315 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0598bef512a64618bb6800a84b0333a1, type: 3}
+  m_Name: WorldMap
+  m_EditorClassIdentifier: Emberway::WorldMapData
+  Rooms:
+  - Room: Hut
+    Rect:
+      x: 0
+      y: 0
+      width: 34
+      height: 13
+    Biome: forest
+    HearthId: hut_hearth
+    HearthCell: {x: 13, y: 3}
+    Boss: 
+  - Room: Forest_01
+    Rect:
+      x: 34
+      y: 0
+      width: 54
+      height: 14
+    Biome: forest
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Forest_02
+    Rect:
+      x: 88
+      y: 0
+      width: 52
+      height: 14
+    Biome: forest
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Forest_03
+    Rect:
+      x: 140
+      y: 0
+      width: 42
+      height: 16
+    Biome: forest
+    HearthId: forest_03_hearth
+    HearthCell: {x: 11, y: 3}
+    Boss: 
+  - Room: Hollow
+    Rect:
+      x: 164
+      y: -16
+      width: 38
+      height: 16
+    Biome: forest
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Forest_08
+    Rect:
+      x: 182
+      y: 0
+      width: 32
+      height: 14
+    Biome: forest
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Clearing
+    Rect:
+      x: 202
+      y: -16
+      width: 48
+      height: 14
+    Biome: forest
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Forest_04
+    Rect:
+      x: 250
+      y: -16
+      width: 38
+      height: 14
+    Biome: forest
+    HearthId: forest_04_hearth
+    HearthCell: {x: 9, y: 3}
+    Boss: 
+  - Room: Forest_05
+    Rect:
+      x: 288
+      y: -16
+      width: 56
+      height: 14
+    Biome: forest
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Forest_06
+    Rect:
+      x: 344
+      y: -16
+      width: 52
+      height: 14
+    Biome: forest
+    HearthId: forest_06_hearth
+    HearthCell: {x: 7, y: 3}
+    Boss: 
+  - Room: Forest_Boss
+    Rect:
+      x: 396
+      y: -16
+      width: 44
+      height: 14
+    Biome: forest
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: hunters
+  - Room: Forest_07
+    Rect:
+      x: 440
+      y: -16
+      width: 48
+      height: 14
+    Biome: forest
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Gloom_01
+    Rect:
+      x: 476
+      y: -31
+      width: 44
+      height: 15
+    Biome: gloom
+    HearthId: gloom_01_hearth
+    HearthCell: {x: 8, y: 3}
+    Boss: 
+  - Room: Gloom_02
+    Rect:
+      x: 520
+      y: -31
+      width: 56
+      height: 15
+    Biome: gloom
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Gloom_03
+    Rect:
+      x: 576
+      y: -31
+      width: 48
+      height: 15
+    Biome: gloom
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Gloom_04
+    Rect:
+      x: 624
+      y: -31
+      width: 56
+      height: 15
+    Biome: gloom
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Gloom_05
+    Rect:
+      x: 680
+      y: -30
+      width: 50
+      height: 16
+    Biome: gloom
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Gateway_02
+    Rect:
+      x: 718
+      y: 5
+      width: 40
+      height: 14
+    Biome: gateway
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Gloom_06
+    Rect:
+      x: 730
+      y: -31
+      width: 40
+      height: 15
+    Biome: gloom
+    HearthId: gloom_06_hearth
+    HearthCell: {x: 9, y: 3}
+    Boss: 
+  - Room: Gateway_01
+    Rect:
+      x: 758
+      y: 5
+      width: 44
+      height: 14
+    Biome: gateway
+    HearthId: gateway_01_hearth
+    HearthCell: {x: 28, y: 3}
+    Boss: 
+  - Room: Gloom_07
+    Rect:
+      x: 770
+      y: -31
+      width: 56
+      height: 15
+    Biome: gloom
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Cinder_Boss
+    Rect:
+      x: 802
+      y: 5
+      width: 46
+      height: 16
+    Biome: cinder
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: cinder
+  - Room: Gloom_Boss
+    Rect:
+      x: 826
+      y: -31
+      width: 46
+      height: 19
+    Biome: gloom
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: gloom
+  - Room: Cinder_06
+    Rect:
+      x: 848
+      y: 5
+      width: 60
+      height: 14
+    Biome: cinder
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Gloom_08
+    Rect:
+      x: 872
+      y: -27
+      width: 24
+      height: 25
+    Biome: gloom
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Cinder_01
+    Rect:
+      x: 896
+      y: -10
+      width: 48
+      height: 14
+    Biome: cinder
+    HearthId: cinder_01_hearth
+    HearthCell: {x: 9, y: 3}
+    Boss: 
+  - Room: Cinder_05
+    Rect:
+      x: 908
+      y: 5
+      width: 40
+      height: 14
+    Biome: cinder
+    HearthId: cinder_05_hearth
+    HearthCell: {x: 15, y: 3}
+    Boss: 
+  - Room: Cinder_02
+    Rect:
+      x: 944
+      y: -10
+      width: 56
+      height: 14
+    Biome: cinder
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Cinder_04
+    Rect:
+      x: 948
+      y: 5
+      width: 52
+      height: 14
+    Biome: cinder
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 
+  - Room: Cinder_03
+    Rect:
+      x: 1000
+      y: -9
+      width: 30
+      height: 23
+    Biome: cinder
+    HearthId: 
+    HearthCell: {x: 0, y: 0}
+    Boss: 

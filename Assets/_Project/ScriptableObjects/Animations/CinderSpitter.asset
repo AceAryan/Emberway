@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0d534ad2c195b99881ce39763df77d0, type: 3}
+  m_Name: CinderSpitter
+  m_EditorClassIdentifier: Emberway::SpriteAnimationSet
+  Clips:
+  - Name: idle
+    Frames:
+    - {fileID: 4768350679661913826, guid: b05a395cfebebbb81cca22380b6a7717, type: 3}
+    - {fileID: 6357570843519938662, guid: b05a395cfebebbb81cca22380b6a7717, type: 3}
+    - {fileID: 8844759593406774888, guid: b05a395cfebebbb81cca22380b6a7717, type: 3}
+    - {fileID: -1814580084224594718, guid: b05a395cfebebbb81cca22380b6a7717, type: 3}
+    Fps: 4
+    Loop: 1
+  - Name: walk
+    Frames:
+    - {fileID: 4768350679661913826, guid: b05a395cfebebbb81cca22380b6a7717, type: 3}
+    - {fileID: 6357570843519938662, guid: b05a395cfebebbb81cca22380b6a7717, type: 3}
+    - {fileID: 8844759593406774888, guid: b05a395cfebebbb81cca22380b6a7717, type: 3}
+    - {fileID: -1814580084224594718, guid: b05a395cfebebbb81cca22380b6a7717, type: 3}
+    Fps: 4
+    Loop: 1
+  - Name: spit_windup
+    Frames:
+    - {fileID: 655249180074114979, guid: 77caacfed0d5749c1479b6c7a3440c8f, type: 3}
+    - {fileID: 642877608021304400, guid: 77caacfed0d5749c1479b6c7a3440c8f, type: 3}
+    Fps: 3
+    Loop: 0
+  - Name: spit
+    Frames:
+    - {fileID: -2763515194031175459, guid: 77caacfed0d5749c1479b6c7a3440c8f, type: 3}
+    - {fileID: 2041640098145713895, guid: 77caacfed0d5749c1479b6c7a3440c8f, type: 3}
+    Fps: 10
+    Loop: 0
+  - Name: spit_recover
+    Frames:
+    - {fileID: 7868991173537551934, guid: 77caacfed0d5749c1479b6c7a3440c8f, type: 3}
+    Fps: 1
+    Loop: 0
+  - Name: burst_windup
+    Frames:
+    - {fileID: -787491053812173383, guid: 2537e6bbf379bd173f658a927f8e149c, type: 3}
+    - {fileID: 1438888188934376281, guid: 2537e6bbf379bd173f658a927f8e149c, type: 3}
+    Fps: 3
+    Loop: 0
+  - Name: burst
+    Frames:
+    - {fileID: 1951319940030672176, guid: 2537e6bbf379bd173f658a927f8e149c, type: 3}
+    - {fileID: 8515957873085038647, guid: 2537e6bbf379bd173f658a927f8e149c, type: 3}
+    Fps: 10
+    Loop: 1
+  - Name: burst_recover
+    Frames:
+    - {fileID: -2819943626044716609, guid: 2537e6bbf379bd173f658a927f8e149c, type: 3}
+    Fps: 1
+    Loop: 0

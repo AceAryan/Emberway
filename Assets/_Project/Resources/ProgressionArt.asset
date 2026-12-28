@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8bd5ee18e0c452f9cb598e5db69f6b1, type: 3}
+  m_Name: ProgressionArt
+  m_EditorClassIdentifier: Emberway::ProgressionArt
+  Fireball:
+  - {fileID: 2106372978375520511, guid: 453d50fb61c7ea744d926394cf61a3ec, type: 3}
+  - {fileID: -4147301891715330851, guid: 453d50fb61c7ea744d926394cf61a3ec, type: 3}
+  - {fileID: 4457455427249563526, guid: 453d50fb61c7ea744d926394cf61a3ec, type: 3}
+  - {fileID: -136966151578043592, guid: 453d50fb61c7ea744d926394cf61a3ec, type: 3}
+  FireBurst:
+  - {fileID: 3957830921253049652, guid: a8ac0f9dec0e1599075b95909427fc12, type: 3}
+  - {fileID: -2398886192049864958, guid: a8ac0f9dec0e1599075b95909427fc12, type: 3}
+  - {fileID: -6509023450730408039, guid: a8ac0f9dec0e1599075b95909427fc12, type: 3}
+  - {fileID: 3720449488077195342, guid: a8ac0f9dec0e1599075b95909427fc12, type: 3}
+  - {fileID: 7312100232969565312, guid: a8ac0f9dec0e1599075b95909427fc12, type: 3}
+  Wings:
+  - {fileID: -5663040789427196814, guid: 79407e989b13a512727c1958986524db, type: 3}
+  - {fileID: 3414055789497151204, guid: 79407e989b13a512727c1958986524db, type: 3}
+  - {fileID: 1652045115562596249, guid: 79407e989b13a512727c1958986524db, type: 3}
+  - {fileID: -8023233343430120990, guid: 79407e989b13a512727c1958986524db, type: 3}
+  Spark:
+  - {fileID: 1958733587851026748, guid: 162ed07093bed739ad8121a983b8808d, type: 3}
+  - {fileID: -2993987151990934195, guid: 162ed07093bed739ad8121a983b8808d, type: 3}
+  - {fileID: -6501038962739184463, guid: 162ed07093bed739ad8121a983b8808d, type: 3}
+  - {fileID: -770762154677579838, guid: 162ed07093bed739ad8121a983b8808d, type: 3}
+  Shard:
+  - {fileID: -168498780852951312, guid: abe320c42ca6b68fe6a9e36222bfb4a2, type: 3}
+  - {fileID: -8173010430944090949, guid: abe320c42ca6b68fe6a9e36222bfb4a2, type: 3}
+  - {fileID: 2471135481119637791, guid: abe320c42ca6b68fe6a9e36222bfb4a2, type: 3}
+  - {fileID: 8070613652248168009, guid: abe320c42ca6b68fe6a9e36222bfb4a2, type: 3}
+  Shrine:
+  - {fileID: -1687173413831410270, guid: d869667c9549274c181b1d50a08837a0, type: 3}
+  - {fileID: 8022544007799395492, guid: d869667c9549274c181b1d50a08837a0, type: 3}
+  - {fileID: 1405235681293211504, guid: d869667c9549274c181b1d50a08837a0, type: 3}
+  - {fileID: -8734847103832216758, guid: d869667c9549274c181b1d50a08837a0, type: 3}
+  ShrineSpent:
+  - {fileID: -6780753918526645398, guid: c1105ca7604c19a6ec485efc28695d50, type: 3}
+  Cache:
+  - {fileID: 8810480220529937954, guid: 513d02b6721daa14129e821987c27a93, type: 3}
+  - {fileID: -4302648678654796611, guid: 513d02b6721daa14129e821987c27a93, type: 3}
+  Bramble:
+  - {fileID: 5365518426939427807, guid: 4fb159234d70bd9cb035f20c659ef927, type: 3}
+  - {fileID: 4665745876128344009, guid: 4fb159234d70bd9cb035f20c659ef927, type: 3}
+  - {fileID: -8752737306236411245, guid: 4fb159234d70bd9cb035f20c659ef927, type: 3}
+  BrambleBurn:
+  - {fileID: 3767559650115806889, guid: ad90c9b4422d51fb9af94d24de15559f, type: 3}
+  - {fileID: -4730809290763137955, guid: ad90c9b4422d51fb9af94d24de15559f, type: 3}
+  - {fileID: 1841199765392003914, guid: ad90c9b4422d51fb9af94d24de15559f, type: 3}
+  - {fileID: -4575871330075831471, guid: ad90c9b4422d51fb9af94d24de15559f, type: 3}
+  SparkIcon: {fileID: 8196246786601619717, guid: 8f756f05fffa2d74f6b9b00af132c42f, type: 3}
+  ShardIcons:
+  - {fileID: 3651058152116296246, guid: c1cd4aded80eb7c71087869afd4ed47e, type: 3}
+  - {fileID: 1571032109952036056, guid: c1cd4aded80eb7c71087869afd4ed47e, type: 3}
+  - {fileID: -8763786506288664284, guid: c1cd4aded80eb7c71087869afd4ed47e, type: 3}
+  - {fileID: -7623930583225404032, guid: c1cd4aded80eb7c71087869afd4ed47e, type: 3}
+  - {fileID: 6190859883052136093, guid: c1cd4aded80eb7c71087869afd4ed47e, type: 3}
+  DragonHop: {fileID: 11400000, guid: b5f876b683665eb40a9773db7e1fe945, type: 2}
+  DragonFlutter: {fileID: 11400000, guid: fcb64027516be834089241cff4f52761, type: 2}

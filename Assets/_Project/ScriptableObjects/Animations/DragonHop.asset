@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0d534ad2c195b99881ce39763df77d0, type: 3}
+  m_Name: DragonHop
+  m_EditorClassIdentifier: Emberway::SpriteAnimationSet
+  Clips:
+  - Name: idle
+    Frames:
+    - {fileID: 4457568952338718538, guid: 237ebb48e8436412bfc4bbf315afc73f, type: 3}
+    - {fileID: 8262175529404001575, guid: 237ebb48e8436412bfc4bbf315afc73f, type: 3}
+    - {fileID: -6845588898225892302, guid: 237ebb48e8436412bfc4bbf315afc73f, type: 3}
+    - {fileID: 5566891104884893546, guid: 237ebb48e8436412bfc4bbf315afc73f, type: 3}
+    Fps: 5
+    Loop: 1
+  - Name: walk
+    Frames:
+    - {fileID: 7323656017403367625, guid: 491977a846c193576c6808ea7eb5a144, type: 3}
+    - {fileID: 6085769434832729387, guid: 491977a846c193576c6808ea7eb5a144, type: 3}
+    - {fileID: -3730476161128210202, guid: 491977a846c193576c6808ea7eb5a144, type: 3}
+    - {fileID: -8707725640561852363, guid: 491977a846c193576c6808ea7eb5a144, type: 3}
+    - {fileID: -588989977077538063, guid: 491977a846c193576c6808ea7eb5a144, type: 3}
+    Fps: 9
+    Loop: 1
+  - Name: run
+    Frames:
+    - {fileID: 7323656017403367625, guid: 491977a846c193576c6808ea7eb5a144, type: 3}
+    - {fileID: 6085769434832729387, guid: 491977a846c193576c6808ea7eb5a144, type: 3}
+    - {fileID: -3730476161128210202, guid: 491977a846c193576c6808ea7eb5a144, type: 3}
+    - {fileID: -8707725640561852363, guid: 491977a846c193576c6808ea7eb5a144, type: 3}
+    - {fileID: -588989977077538063, guid: 491977a846c193576c6808ea7eb5a144, type: 3}
+    Fps: 15
+    Loop: 1
+  - Name: cheer
+    Frames:
+    - {fileID: 348280164384199712, guid: c00f3be08f03d8115887bef45f39da6b, type: 3}
+    - {fileID: 872514458902785730, guid: c00f3be08f03d8115887bef45f39da6b, type: 3}
+    - {fileID: -8238902573472918075, guid: c00f3be08f03d8115887bef45f39da6b, type: 3}
+    - {fileID: 9078870856690036801, guid: c00f3be08f03d8115887bef45f39da6b, type: 3}
+    Fps: 10
+    Loop: 0
+  - Name: struggle
+    Frames:
+    - {fileID: -7615947051182694910, guid: e97cab75175b508cfb5877cbe06bb815, type: 3}
+    - {fileID: -7695944560773513020, guid: e97cab75175b508cfb5877cbe06bb815, type: 3}
+    - {fileID: 6841880238830024813, guid: e97cab75175b508cfb5877cbe06bb815, type: 3}
+    Fps: 8
+    Loop: 1

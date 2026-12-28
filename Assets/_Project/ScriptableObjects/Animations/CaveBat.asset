@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0d534ad2c195b99881ce39763df77d0, type: 3}
+  m_Name: CaveBat
+  m_EditorClassIdentifier: Emberway::SpriteAnimationSet
+  Clips:
+  - Name: roost
+    Frames:
+    - {fileID: -1106545884573187823, guid: b83bfd514efdf8cc50a693c639baf30c, type: 3}
+    - {fileID: 4801099825698485340, guid: b83bfd514efdf8cc50a693c639baf30c, type: 3}
+    Fps: 1.5
+    Loop: 1
+  - Name: idle
+    Frames:
+    - {fileID: 6537899400780510692, guid: 4e95f7fc91db149607714bb98f5d6656, type: 3}
+    - {fileID: -7609831152284767803, guid: 4e95f7fc91db149607714bb98f5d6656, type: 3}
+    - {fileID: 7238826708921453143, guid: 4e95f7fc91db149607714bb98f5d6656, type: 3}
+    - {fileID: 7851332100487357949, guid: 4e95f7fc91db149607714bb98f5d6656, type: 3}
+    Fps: 12
+    Loop: 1
+  - Name: walk
+    Frames:
+    - {fileID: 6537899400780510692, guid: 4e95f7fc91db149607714bb98f5d6656, type: 3}
+    - {fileID: -7609831152284767803, guid: 4e95f7fc91db149607714bb98f5d6656, type: 3}
+    - {fileID: 7238826708921453143, guid: 4e95f7fc91db149607714bb98f5d6656, type: 3}
+    - {fileID: 7851332100487357949, guid: 4e95f7fc91db149607714bb98f5d6656, type: 3}
+    Fps: 12
+    Loop: 1
+  - Name: swoop_windup
+    Frames:
+    - {fileID: 5029237413761044401, guid: 63c3d55ab233827308eb4aafb4cd550f, type: 3}
+    - {fileID: 4808550118552881523, guid: 63c3d55ab233827308eb4aafb4cd550f, type: 3}
+    Fps: 4
+    Loop: 0
+  - Name: swoop
+    Frames:
+    - {fileID: -8244442936575036204, guid: 63c3d55ab233827308eb4aafb4cd550f, type: 3}
+    - {fileID: 4449514454329666690, guid: 63c3d55ab233827308eb4aafb4cd550f, type: 3}
+    Fps: 10
+    Loop: 1
+  - Name: swoop_recover
+    Frames:
+    - {fileID: -7471335871992884647, guid: 63c3d55ab233827308eb4aafb4cd550f, type: 3}
+    - {fileID: -5887248315652845998, guid: 63c3d55ab233827308eb4aafb4cd550f, type: 3}
+    Fps: 8
+    Loop: 0

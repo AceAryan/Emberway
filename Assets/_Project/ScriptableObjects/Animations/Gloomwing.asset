@@ -1,0 +1,114 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0d534ad2c195b99881ce39763df77d0, type: 3}
+  m_Name: Gloomwing
+  m_EditorClassIdentifier: Emberway::SpriteAnimationSet
+  Clips:
+  - Name: idle
+    Frames:
+    - {fileID: 6968474404219150252, guid: ed79a571edaf1e01f8dab35acf0c4ae5, type: 3}
+    - {fileID: 9115296202587338152, guid: ed79a571edaf1e01f8dab35acf0c4ae5, type: 3}
+    - {fileID: -4325783978071988358, guid: ed79a571edaf1e01f8dab35acf0c4ae5, type: 3}
+    - {fileID: 7373072661162070514, guid: ed79a571edaf1e01f8dab35acf0c4ae5, type: 3}
+    Fps: 9
+    Loop: 1
+  - Name: walk
+    Frames:
+    - {fileID: 6968474404219150252, guid: ed79a571edaf1e01f8dab35acf0c4ae5, type: 3}
+    - {fileID: 9115296202587338152, guid: ed79a571edaf1e01f8dab35acf0c4ae5, type: 3}
+    - {fileID: -4325783978071988358, guid: ed79a571edaf1e01f8dab35acf0c4ae5, type: 3}
+    - {fileID: 7373072661162070514, guid: ed79a571edaf1e01f8dab35acf0c4ae5, type: 3}
+    Fps: 9
+    Loop: 1
+  - Name: roar
+    Frames:
+    - {fileID: -5111918023527012640, guid: 6781b394b216dbab4de83c5c17e56c89, type: 3}
+    - {fileID: 6060487436952590355, guid: 6781b394b216dbab4de83c5c17e56c89, type: 3}
+    - {fileID: 1176190372785854511, guid: 6781b394b216dbab4de83c5c17e56c89, type: 3}
+    - {fileID: 1722123539037951527, guid: 6781b394b216dbab4de83c5c17e56c89, type: 3}
+    Fps: 4
+    Loop: 0
+  - Name: dive_windup
+    Frames:
+    - {fileID: 943583493685700125, guid: 9c8a95481b9a2cf7b494601b5a619922, type: 3}
+    - {fileID: 6914185815073387665, guid: 9c8a95481b9a2cf7b494601b5a619922, type: 3}
+    Fps: 3
+    Loop: 0
+  - Name: dive
+    Frames:
+    - {fileID: -888873653533804657, guid: 9c8a95481b9a2cf7b494601b5a619922, type: 3}
+    - {fileID: -15753885423236195, guid: 9c8a95481b9a2cf7b494601b5a619922, type: 3}
+    Fps: 10
+    Loop: 1
+  - Name: dive_recover
+    Frames:
+    - {fileID: 5295243216165253491, guid: 9c8a95481b9a2cf7b494601b5a619922, type: 3}
+    - {fileID: -2677277958998239852, guid: 9c8a95481b9a2cf7b494601b5a619922, type: 3}
+    Fps: 5
+    Loop: 0
+  - Name: volley_windup
+    Frames:
+    - {fileID: 1872402555196694204, guid: ae0cf0a4d06ba5a4e7fa69cf07576629, type: 3}
+    - {fileID: 6727170731862782315, guid: ae0cf0a4d06ba5a4e7fa69cf07576629, type: 3}
+    Fps: 3
+    Loop: 0
+  - Name: volley
+    Frames:
+    - {fileID: -3768447765971441419, guid: ae0cf0a4d06ba5a4e7fa69cf07576629, type: 3}
+    - {fileID: 6207410360841966192, guid: ae0cf0a4d06ba5a4e7fa69cf07576629, type: 3}
+    Fps: 8
+    Loop: 0
+  - Name: volley_recover
+    Frames:
+    - {fileID: 7778227597897094122, guid: ae0cf0a4d06ba5a4e7fa69cf07576629, type: 3}
+    Fps: 1
+    Loop: 0
+  - Name: shriek_windup
+    Frames:
+    - {fileID: 8039847652699376197, guid: f1855671c5a3808b7becf65221e621b4, type: 3}
+    - {fileID: -910774022442179420, guid: f1855671c5a3808b7becf65221e621b4, type: 3}
+    Fps: 2.5
+    Loop: 0
+  - Name: shriek
+    Frames:
+    - {fileID: -1964390242693264591, guid: f1855671c5a3808b7becf65221e621b4, type: 3}
+    - {fileID: -5431373997905134795, guid: f1855671c5a3808b7becf65221e621b4, type: 3}
+    Fps: 10
+    Loop: 1
+  - Name: shriek_recover
+    Frames:
+    - {fileID: -9177019286223175749, guid: f1855671c5a3808b7becf65221e621b4, type: 3}
+    Fps: 1
+    Loop: 0
+  - Name: rain_windup
+    Frames:
+    - {fileID: 1872402555196694204, guid: ae0cf0a4d06ba5a4e7fa69cf07576629, type: 3}
+    - {fileID: 6727170731862782315, guid: ae0cf0a4d06ba5a4e7fa69cf07576629, type: 3}
+    Fps: 2.5
+    Loop: 0
+  - Name: rain
+    Frames:
+    - {fileID: -1964390242693264591, guid: f1855671c5a3808b7becf65221e621b4, type: 3}
+    - {fileID: -5431373997905134795, guid: f1855671c5a3808b7becf65221e621b4, type: 3}
+    Fps: 10
+    Loop: 1
+  - Name: rain_recover
+    Frames:
+    - {fileID: -9177019286223175749, guid: f1855671c5a3808b7becf65221e621b4, type: 3}
+    Fps: 1
+    Loop: 0
+  - Name: fallen
+    Frames:
+    - {fileID: 7585593470358496753, guid: b1b02e672bfa37ac8d130d78f222b8d5, type: 3}
+    - {fileID: 6516562292626645615, guid: b1b02e672bfa37ac8d130d78f222b8d5, type: 3}
+    Fps: 3
+    Loop: 1

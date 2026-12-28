@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a5d4c2a3265413ca000d9595fa567d5, type: 3}
+  m_Name: BossArt
+  m_EditorClassIdentifier: Emberway::BossArt
+  Seal:
+  - {fileID: 1117909398613742739, guid: 66194bd13a2aff8b04efa0f7487065dd, type: 3}
+  - {fileID: 4416769312377555968, guid: 66194bd13a2aff8b04efa0f7487065dd, type: 3}
+  - {fileID: -7998449809565069638, guid: 66194bd13a2aff8b04efa0f7487065dd, type: 3}
+  - {fileID: -9120916357530816195, guid: 66194bd13a2aff8b04efa0f7487065dd, type: 3}
+  Spore:
+  - {fileID: -1780356031957310241, guid: 5240cc6da3f97ebe413bb531d440e323, type: 3}
+  - {fileID: -2918298538172995817, guid: 5240cc6da3f97ebe413bb531d440e323, type: 3}
+  - {fileID: -5314180358952703274, guid: 5240cc6da3f97ebe413bb531d440e323, type: 3}
+  - {fileID: 476006033338977705, guid: 5240cc6da3f97ebe413bb531d440e323, type: 3}
+  LavaBlob:
+  - {fileID: 7546902584992253037, guid: e6239bcbbb2f9e010b157b246ac079e5, type: 3}
+  - {fileID: 2639248995821434670, guid: e6239bcbbb2f9e010b157b246ac079e5, type: 3}
+  - {fileID: -1603859663977815739, guid: e6239bcbbb2f9e010b157b246ac079e5, type: 3}
+  - {fileID: -1670229033987691533, guid: e6239bcbbb2f9e010b157b246ac079e5, type: 3}
+  Rock:
+  - {fileID: -2826798654525260588, guid: ef48828b1306b8c0807e74d8274a5fe4, type: 3}
+  - {fileID: -6968461761906416027, guid: ef48828b1306b8c0807e74d8274a5fe4, type: 3}
+  Shockwave:
+  - {fileID: -7369548460568279692, guid: 0fb50f6c8dfaaee448aebe6c2b969a60, type: 3}
+  - {fileID: 3051316094475390610, guid: 0fb50f6c8dfaaee448aebe6c2b969a60, type: 3}
+  - {fileID: 4506577313750561897, guid: 0fb50f6c8dfaaee448aebe6c2b969a60, type: 3}
+  - {fileID: -5629342389233191576, guid: 0fb50f6c8dfaaee448aebe6c2b969a60, type: 3}
+  Warning:
+  - {fileID: 8446375407355518636, guid: 86d6bf2392209778d6a926e7d17d3b6b, type: 3}
+  - {fileID: -6111721767015757986, guid: 86d6bf2392209778d6a926e7d17d3b6b, type: 3}

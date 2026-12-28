@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0d534ad2c195b99881ce39763df77d0, type: 3}
+  m_Name: DragonFlutter
+  m_EditorClassIdentifier: Emberway::SpriteAnimationSet
+  Clips:
+  - Name: idle
+    Frames:
+    - {fileID: 6969571627523829857, guid: 210320bbe02e319a16752719f7ad178f, type: 3}
+    - {fileID: -8993222140499889464, guid: 210320bbe02e319a16752719f7ad178f, type: 3}
+    - {fileID: -7450484267556780283, guid: 210320bbe02e319a16752719f7ad178f, type: 3}
+    - {fileID: -6939009990576451957, guid: 210320bbe02e319a16752719f7ad178f, type: 3}
+    Fps: 8
+    Loop: 1
+  - Name: walk
+    Frames:
+    - {fileID: 579484171039501189, guid: 4b457e9801546f99cb0e6a637dee8a32, type: 3}
+    - {fileID: -727028199667301874, guid: 4b457e9801546f99cb0e6a637dee8a32, type: 3}
+    - {fileID: 1151674001636705, guid: 4b457e9801546f99cb0e6a637dee8a32, type: 3}
+    - {fileID: -1066068592004439348, guid: 4b457e9801546f99cb0e6a637dee8a32, type: 3}
+    Fps: 12
+    Loop: 1
+  - Name: run
+    Frames:
+    - {fileID: 579484171039501189, guid: 4b457e9801546f99cb0e6a637dee8a32, type: 3}
+    - {fileID: -727028199667301874, guid: 4b457e9801546f99cb0e6a637dee8a32, type: 3}
+    - {fileID: 1151674001636705, guid: 4b457e9801546f99cb0e6a637dee8a32, type: 3}
+    - {fileID: -1066068592004439348, guid: 4b457e9801546f99cb0e6a637dee8a32, type: 3}
+    Fps: 16
+    Loop: 1
+  - Name: cheer
+    Frames:
+    - {fileID: 4431004946412965075, guid: 111aeb23c2b3be70f1127cd3d8967afe, type: 3}
+    - {fileID: -7944583152498956239, guid: 111aeb23c2b3be70f1127cd3d8967afe, type: 3}
+    - {fileID: -6784082679851320403, guid: 111aeb23c2b3be70f1127cd3d8967afe, type: 3}
+    - {fileID: 3997942950072223984, guid: 111aeb23c2b3be70f1127cd3d8967afe, type: 3}
+    Fps: 10
+    Loop: 0
+  - Name: struggle
+    Frames:
+    - {fileID: -7615947051182694910, guid: e97cab75175b508cfb5877cbe06bb815, type: 3}
+    - {fileID: -7695944560773513020, guid: e97cab75175b508cfb5877cbe06bb815, type: 3}
+    - {fileID: 6841880238830024813, guid: e97cab75175b508cfb5877cbe06bb815, type: 3}
+    Fps: 8
+    Loop: 1
