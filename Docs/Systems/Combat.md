@@ -45,7 +45,8 @@ flowchart LR
 
 ## Enemies
 - **Pass-through:** each enemy calls `Physics2D.IgnoreCollision` between its body collider and the player's body collider ([ADR 0004](../Decisions/0004-contact-damage.md)).
-- **Contact damage:** every physics step, `Collider2D.Distance(...).isOverlapped` against the player deals `_damage` with `_contactKnockback` (7). The player's invulnerability prevents repeated hits.
+- **Contact damage:** every physics step, `Collider2D.Distance(...).isOverlapped` against the player deals `_damage` with `_contactKnockback` (7). The player's invulnerability prevents repeated hits. **5.6:** only while a Body attack is Active (lunge, ram, dive, charge, swoop). Passive touch damage is off by default (`_passiveContactDamage`, or override `PassiveContactDamage`), Nine Sols-style, so standing close to fight is safe; enemies' attacks are what hurt.
+- **Sword reach (5.6):** each swing sizes the hitbox to its visible slash arc (`PlayerController.SwingShape`; `PlayerFx.Slash` plays `Resources/Fx/slash_1|2|3` from `Tools/ArtGen/slash_art.py`). Swings 1–2 reach about 1.5 units (box 1.35×1.15); the finisher reaches about 2 (1.8×1.4).
 - **Hit reaction:** white flash (`_hitFlashTime` 0.08 s). Knockback hits also stun the enemy (`_hurtStunTime` 0.25 s), which suspends `FixedUpdateBehavior` so the knockback velocity plays out.
 
 ## Health HUD

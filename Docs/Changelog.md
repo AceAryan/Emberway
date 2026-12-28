@@ -16,8 +16,11 @@
 - **Skill trees:** Blade / Guard / Kindred with branching paths (`SkillDef.Parents` any-of, `Tier`/`Column`, `StageGate`, `TreeGate` capstones), 10 new skills, free respec (`SkillTree.Refund`, `Progress.RefundSkills`), `UI/SkillTreeView` with tabs, links and animations; art `uikit_node`, `uikit_cap`, tree emblems.
 - **Living cutscenes:** `fx:` / `transition:` lines (`CutsceneScript.Effect`), cross-dissolves, white flashes, sliding letterbox, vignette, film grain, sway, embers, fireflies, glows, god rays, parallax motes and dragon blinks (`cut_*_blink.png`).
 
+- **Sword reach you can see:** slash arcs (`slash_1/2/3`, `PlayerFx.Slash`) and a hitbox sized to them (reach ~1.5, finisher ~2; was 0.75).
+
 ### Changed
-- `Enemy.Die` uses `DeathFx.Crumble` (the poof remains as a fallback for hidden sprites); death logs are editor-only.
+- `Enemy.Die` uses `DeathFx.Crumble`
+- Enemy bodies no longer hurt on touch; only attacks do (body attacks while Active). `Enemy._passiveContactDamage` re-enables it. (the poof remains as a fallback for hidden sprites); death logs are editor-only.
 
 ## Phase 10 — Release
 
