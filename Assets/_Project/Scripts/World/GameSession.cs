@@ -1,14 +1,34 @@
 using UnityEngine;
 
 // The running game's save data (Core scene). Loads the save on startup and writes it when asked
-// (resting at a hearth, story moments). One slot for now; slots come with the main menu (Phase 8).
+// (resting at a hearth, story moments). Phase 8: three slots; the title screen picks one (StartSlot) and then
+// loads Core. Playing Core or a room straight from the Editor uses the last slot played.
 public class GameSession : MonoBehaviour
 {
     public static GameSession Instance { get; private set; }
 
-    [SerializeField] private int _slot;
+    public const string LastSlotKey = "Emberway.LastSlot";
+    private static int _requestedSlot = -1;
 
+    private int _slot;
     private SaveStore _store;
+
+    public int Slot => _slot;
+    public static SaveStore Store => new SaveStore(Application.persistentDataPath);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => _requestedSlot = -1;
+
+    // Title screen: play this slot next (a new game wipes it first). The caller then loads the Core scene.
+    public static void StartSlot(int slot, bool newGame)
+    {
+        _requestedSlot = Mathf.Clamp(slot, 0, SlotSummary.Slots - 1);
+        if (newGame) Store.Delete(_requestedSlot);
+        PlayerPrefs.SetInt(LastSlotKey, _requestedSlot);
+        PlayerPrefs.Save();
+    }
+
+    public static int LastSlot => Mathf.Clamp(PlayerPrefs.GetInt(LastSlotKey, 0), 0, SlotSummary.Slots - 1);
 
     public SaveData Data { get; private set; } = new SaveData();
     public bool LoadedFromDisk { get; private set; }
@@ -21,7 +41,8 @@ public class GameSession : MonoBehaviour
             return;
         }
         Instance = this;
-        _store = new SaveStore(Application.persistentDataPath);
+        _slot = _requestedSlot >= 0 ? _requestedSlot : LastSlot;
+        _store = Store;
         SaveData loaded = _store.Read(_slot);
         LoadedFromDisk = loaded != null;
         Data = loaded ?? new SaveData();

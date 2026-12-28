@@ -301,6 +301,11 @@ public class WorldTests
                 else if (back.TargetRoom != l.Name || back.TargetDoor != d.Letter) errors.Add($"{l.Name} {d.Letter} -> {d.TargetRoom} {d.TargetDoor} does not lead back");
             }
         Assert.IsEmpty(errors, string.Join("\n", errors));
+
+        // ...and they fit together on the world map: everything reachable from the Hut, nothing overlapping.
+        var problems = new System.Collections.Generic.List<string>();
+        WorldAtlas.Layout(layouts, "Hut", problems);
+        Assert.IsEmpty(problems, string.Join("\n", problems));
     }
 
     private static string FindRoomsFolder()

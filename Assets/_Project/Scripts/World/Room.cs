@@ -28,6 +28,11 @@ public class Room : MonoBehaviour
     public void SetDark(bool dark) => _dark = dark;
     public void SetAmbience(string ambience) => _ambience = ambience;
 
+    [Tooltip("Phase 8: music loop, Resources/Audio/Music/<id> (mus_forest, mus_gloom...). Empty = keep the current one.")]
+    [SerializeField] private string _music = "mus_forest";
+    public string Music => _music;
+    public void SetMusic(string music) => _music = music;
+
     [Tooltip("Global 2D light in this room (RoomLighting eases to it on entry).")]
     [SerializeField] private Color _lightColor = new Color(0.76f, 0.85f, 0.96f);
     [SerializeField] private float _lightIntensity = 0.85f;

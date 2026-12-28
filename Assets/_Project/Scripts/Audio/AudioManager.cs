@@ -9,6 +9,7 @@ using UnityEngine;
 //   Voices     a pool of AudioSources, each with a low-pass filter. Positional voices are re-mixed every frame
 //              from the camera's position (AudioSpatial): pan, distance fade, distance muffling.
 //   Ambience   one looping bed per room (Resources/Audio/Ambience), crossfaded on room change.
+//   Music      Phase 8: one loop per biome + boss and title themes (Resources/Audio/Music), crossfaded.
 public class AudioManager : MonoBehaviour
 {
     private const int PoolSize = 28;
@@ -18,6 +19,8 @@ public class AudioManager : MonoBehaviour
 
     [Range(0f, 1f)] public float SfxVolume = 0.9f;
     [Range(0f, 1f)] public float AmbienceVolume = 0.5f;
+    [Range(0f, 1f)] public float MusicVolume = 0.7f;
+    private const float MusicFade = 2f;
 
     private class Voice
     {
@@ -38,6 +41,10 @@ public class AudioManager : MonoBehaviour
     private AudioSource _ambA, _ambB;
     private string _ambience;
     private Coroutine _ambFade;
+    private AudioSource _musA, _musB;
+    private string _music, _roomMusic;
+    private Coroutine _musFade;
+    private bool _bossMusic;
     private Transform _listener;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -58,16 +65,43 @@ public class AudioManager : MonoBehaviour
         for (int i = 0; i < PoolSize; i++) _voices.Add(NewVoice($"Voice {i}"));
         _ambA = NewAmbienceSource("Ambience A");
         _ambB = NewAmbienceSource("Ambience B");
+        _musA = NewAmbienceSource("Music A");
+        _musB = NewAmbienceSource("Music B");
+        _musA.ignoreListenerPause = _musB.ignoreListenerPause = true;
         if (FindFirstObjectByType<AudioListener>() == null) gameObject.AddComponent<AudioListener>();
     }
 
-    private void OnEnable() => EventBus<RoomEnteredEvent>.Subscribe(OnRoomEntered);
-    private void OnDisable() => EventBus<RoomEnteredEvent>.Unsubscribe(OnRoomEntered);
+    private void OnEnable()
+    {
+        EventBus<RoomEnteredEvent>.Subscribe(OnRoomEntered);
+        EventBus<BossEngagedEvent>.Subscribe(OnBossEngaged);
+        EventBus<BossDefeatedEvent>.Subscribe(OnBossDefeated);
+    }
+
+    private void OnDisable()
+    {
+        EventBus<RoomEnteredEvent>.Unsubscribe(OnRoomEntered);
+        EventBus<BossEngagedEvent>.Unsubscribe(OnBossEngaged);
+        EventBus<BossDefeatedEvent>.Unsubscribe(OnBossDefeated);
+    }
     private void OnDestroy() { if (Instance == this) Instance = null; }
 
     private void Start()
     {
-        if (Room.Current == null) SetAmbience("amb_forest");   // test scenes without the world
+        Settings.Apply();
+        if (Room.Current == null && WorldManager.Instance == null && FindFirstObjectByType<TitleScreen>() == null)
+            SetAmbience("amb_forest");   // test scenes without the world
+    }
+
+    public void SetVolumes(float music, float sfx, float ambience)
+    {
+        MusicVolume = music;
+        SfxVolume = sfx;
+        AmbienceVolume = ambience;
+        if (_ambFade == null)
+            foreach (AudioSource a in new[] { _ambA, _ambB }) if (a.isPlaying) a.volume = AmbienceVolume;
+        if (_musFade == null)
+            foreach (AudioSource m in new[] { _musA, _musB }) if (m.isPlaying) m.volume = MusicVolume;
     }
 
     private void LoadClips()
@@ -183,6 +217,67 @@ public class AudioManager : MonoBehaviour
     {
         string bed = Room.Current != null ? Room.Current.Ambience : "";
         SetAmbience(string.IsNullOrEmpty(bed) ? "amb_forest" : "amb_" + bed);
+        _bossMusic = false;
+        string music = Room.Current != null ? Room.Current.Music : "";
+        if (!string.IsNullOrEmpty(music)) _roomMusic = music;
+        if (!string.IsNullOrEmpty(_roomMusic)) SetMusic(_roomMusic);
+    }
+
+    private void OnBossEngaged(BossEngagedEvent e)
+    {
+        _bossMusic = true;
+        SetMusic("mus_boss");
+    }
+
+    private void OnBossDefeated(BossDefeatedEvent e)
+    {
+        _bossMusic = false;
+        SetMusic("");                                   // silence for the victory moment...
+        StartCoroutine(ResumeRoomMusic(5f));            // ...then the region's theme again
+    }
+
+    private IEnumerator ResumeRoomMusic(float delay)
+    {
+        yield return new WaitForSecondsRealtime(delay);
+        if (!_bossMusic && string.IsNullOrEmpty(_music) && !string.IsNullOrEmpty(_roomMusic)) SetMusic(_roomMusic);
+    }
+
+    // ---------------------------------------------------------------- music
+
+    // "" fades the music out.
+    public void SetMusic(string id, float fade = MusicFade)
+    {
+        id ??= "";
+        if (id == _music) return;
+        _music = id;
+        AudioClip clip = id.Length > 0 ? Resources.Load<AudioClip>("Audio/Music/" + id) : null;
+        if (clip == null && id.Length > 0) Debug.LogWarning($"[Audio] No music '{id}'.");
+        if (_musFade != null) StopCoroutine(_musFade);
+        _musFade = StartCoroutine(CrossfadeMusic(clip, fade));
+    }
+
+    private IEnumerator CrossfadeMusic(AudioClip clip, float fade)
+    {
+        AudioSource from = _musA.isPlaying && _musA.volume >= _musB.volume ? _musA : _musB;
+        AudioSource to = from == _musA ? _musB : _musA;
+        if (clip != null)
+        {
+            to.clip = clip;
+            to.volume = 0f;
+            to.time = 0f;
+            to.Play();
+        }
+        float fromStart = from.volume;
+        for (float t = 0f; t < fade; t += Time.unscaledDeltaTime)
+        {
+            float k = t / fade;
+            from.volume = fromStart * (1f - k);
+            if (clip != null) to.volume = MusicVolume * k;
+            yield return null;
+        }
+        from.Stop();
+        if (clip != null) to.volume = MusicVolume;
+        _musFade = null;
     }
 
     public void SetAmbience(string id)

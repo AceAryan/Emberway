@@ -150,7 +150,8 @@ public class PlayerController : Entity, INettable
     public bool IsRespawning => _isRespawning;
     // Dash = dodge: dashing, the post-hit window and respawning all ignore damage.
     public bool IsInvulnerable => _invulnerableTimer > 0f || _isDashing || _isRespawning;
-    private bool CanAct => !IsHurt && !IsRooted && !_isRespawning && !IsDead && !_controlLocked && !CutscenePlayer.IsPlaying;
+    private bool CanAct => !IsHurt && !IsRooted && !_isRespawning && !IsDead && !_controlLocked && !CutscenePlayer.IsPlaying
+                          && !PauseMenu.IsOpen && !MapScreen.IsOpen;
 
     // ---- Phase 5 (world) ----
     public bool ControlLocked => _controlLocked;
@@ -193,6 +194,7 @@ public class PlayerController : Entity, INettable
     {
         SparksHUD.Ensure();
         GuardHUD.Ensure();
+        if (TryGetComponent(out UnityEngine.InputSystem.PlayerInput input)) Settings.UseActions(input.actions);   // saved key bindings
         ApplyStats();
         PublishHealthNow();
         PublishEmber();
@@ -326,6 +328,19 @@ public class PlayerController : Entity, INettable
         ApplyJumpGravity();
     }
 
+    private float _afterimageTimer;
+
+    // Phase 8: Esc / Start pauses; Tab / M / Select opens the map. Menus close themselves (MenuInput.Back).
+    public void OnPause(InputValue value)
+    {
+        if (value.isPressed && !PauseMenu.IsOpen && !MapScreen.IsOpen && !IsDead) PauseMenu.Open();
+    }
+
+    public void OnMap(InputValue value)
+    {
+        if (value.isPressed && !MapScreen.IsOpen && PauseMenu.CanOpen && !IsDead) MapScreen.OpenView();
+    }
+
     public void OnDash(InputValue value)
     {
         if (TryStruggle(value.isPressed)) return;
@@ -348,6 +363,12 @@ public class PlayerController : Entity, INettable
 
         if (_isDashing)
         {
+            _afterimageTimer -= Time.deltaTime;
+            if (_afterimageTimer <= 0f)
+            {
+                _afterimageTimer = 0.035f;
+                PlayerFx.Afterimage(_sprite);
+            }
             _dashTimer -= Time.deltaTime;
             if (_dashTimer <= 0f)
                 _isDashing = false;   // FixedUpdate resumes normal movement + gravity next step
@@ -798,6 +819,7 @@ public class PlayerController : Entity, INettable
         _animator.SetTrigger("Hurt");
 
         yield return new WaitForSeconds(0.4f);  // let the hit read
+        PlayerFx.DeathBurst(transform.position + Vector3.up * 0.1f);
         if (_sprite != null) _sprite.enabled = false;
         if (ExternalRespawn) yield break;       // the WorldManager takes it from here
         yield return new WaitForSeconds(_respawnDelay);
@@ -825,6 +847,7 @@ public class PlayerController : Entity, INettable
         _controlLocked = false;
         _lastSafePosition = position;
         if (_sprite != null) _sprite.enabled = true;
+        PlayerFx.Gather(transform.position + Vector3.up * 0.1f);
 
         EventBus<PlayerRespawnedEvent>.Publish(new PlayerRespawnedEvent());
     }

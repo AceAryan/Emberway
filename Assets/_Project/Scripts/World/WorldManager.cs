@@ -10,6 +10,7 @@ using UnityEngine.SceneManagement;
 //   RestAt        light the hearth, heal, save, reload the room (enemies come back), fade in
 //   Death         fade out -> reload the last hearth's room -> respawn Mira there
 //   HazardHit     thorns / pit: damage, then a quick fade back to the last safe ground
+//   TravelTo      Phase 8: hearth fast travel (from the hearth menu's Travel, via MapScreen)
 //
 // Everything else (player, dragon, camera, HUD) lives in Core and is never unloaded.
 // See Docs/Systems/World.md and ADR 0008.
@@ -59,13 +60,64 @@ public class WorldManager : MonoBehaviour
         _fader.SetAlpha(1f);   // start black; Boot fades in
     }
 
-    private void OnEnable() => EventBus<PlayerDiedEvent>.Subscribe(OnPlayerDied);
+    private void OnEnable()
+    {
+        EventBus<PlayerDiedEvent>.Subscribe(OnPlayerDied);
+        HearthMenu.TravelHandler = OfferTravel;
+    }
 
-    private void OnDisable() => EventBus<PlayerDiedEvent>.Unsubscribe(OnPlayerDied);
+    private void OnDisable()
+    {
+        EventBus<PlayerDiedEvent>.Unsubscribe(OnPlayerDied);
+        if (HearthMenu.TravelHandler == OfferTravel) HearthMenu.TravelHandler = null;
+    }
 
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
+    }
+
+    // Hearth menu > Travel: show the map of lit hearths. False = nowhere else to go yet (the menu stays open).
+    private bool OfferTravel(string fromHearth)
+    {
+        bool opened = MapScreen.OpenTravel(fromHearth, pick => StartCoroutine(TravelRoutine(pick.Room, pick.HearthId)), CancelTravel);
+        if (!opened)
+        {
+            Notice.Show("Light another hearth to travel between them.", NoticeStyle.Hint, 3f);
+            return false;
+        }
+        _travelling = true;
+        return true;
+    }
+
+    private void CancelTravel()
+    {
+        _travelling = false;
+        _player.SetControlLocked(false);
+        _busy = false;
+    }
+
+    private IEnumerator TravelRoutine(string roomId, string hearthId)
+    {
+        _busy = true;
+        _travelling = true;
+        _player.SetControlLocked(true);
+        Sfx.UI("door", 0.8f);
+        yield return _fader.FadeTo(1f, 0.5f);
+        if (Session != null)
+        {
+            Session.Data.RestAt(roomId, hearthId);
+            Session.Save();
+        }
+        _player.SetFrozen(true);
+        yield return SwapRoom(roomId);
+        _player.SetFrozen(false);
+        PlaceAtHearthOrSpawn(hearthId);
+        AnnounceRoom();
+        yield return _fader.FadeTo(0f, 0.6f);
+        _player.SetControlLocked(false);
+        _travelling = false;
+        _busy = false;
     }
 
     private void Start()

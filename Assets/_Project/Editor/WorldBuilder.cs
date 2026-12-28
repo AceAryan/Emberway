@@ -147,8 +147,9 @@ public static class WorldBuilder
     [MenuItem("Emberway/World/Delete Save")]
     public static void DeleteSave()
     {
-        new SaveStore(Application.persistentDataPath).Delete(0);
-        Debug.Log($"[WorldBuilder] Save deleted ({Application.persistentDataPath}). Next Play starts a new game.");
+        var store = new SaveStore(Application.persistentDataPath);
+        for (int i = 0; i < SlotSummary.Slots; i++) store.Delete(i);
+        Debug.Log($"[WorldBuilder] All save slots deleted ({Application.persistentDataPath}). Next Play starts a new game.");
     }
 
     [MenuItem("Emberway/World/Open Save Folder")]
@@ -316,7 +317,45 @@ public static class WorldBuilder
             ValidateDoors(layout, layouts);
             if (BuildRoom(layout)) built++;
         }
+        BakeWorldMap(layouts);
         return built;
+    }
+
+    public const string WorldMapPath = "Assets/_Project/Resources/WorldMap.asset";
+
+    // Phase 8: room positions for the world map (WorldAtlas, from the doors) -> Resources/WorldMap.asset.
+    private static void BakeWorldMap(List<RoomLayout> layouts)
+    {
+        var byName = new Dictionary<string, RoomLayout>();
+        foreach (RoomLayout l in layouts) byName[l.Name] = l;
+        var problems = new List<string>();
+        string start = byName.ContainsKey("Hut") ? "Hut" : layouts.Count > 0 ? layouts[0].Name : "";
+        Dictionary<string, WorldAtlas.Cell> cells = WorldAtlas.Layout(byName, start, problems);
+        foreach (string p in problems) Debug.LogWarning("[WorldBuilder] World map: " + p);
+
+        var map = AssetDatabase.LoadAssetAtPath<WorldMapData>(WorldMapPath);
+        if (map == null)
+        {
+            map = ScriptableObject.CreateInstance<WorldMapData>();
+            AssetDatabase.CreateAsset(map, WorldMapPath);
+        }
+        map.Rooms.Clear();
+        foreach (var kv in cells)
+        {
+            RoomLayout l = byName[kv.Key];
+            var entry = new WorldMapData.RoomEntry
+            {
+                Room = l.Name, Rect = new RectInt(kv.Value.X, kv.Value.Y, kv.Value.Width, kv.Value.Height),
+                Biome = l.Biome, Boss = l.Boss,
+            };
+            for (int y = 0; y < l.Height && entry.HearthId.Length == 0; y++)
+                for (int x = 0; x < l.Width; x++)
+                    if (l.At(x, y) == '*') { entry.HearthId = l.Name.ToLowerInvariant() + "_hearth"; entry.HearthCell = new Vector2Int(x, y); break; }
+            map.Rooms.Add(entry);
+        }
+        map.Rooms.Sort((a, b) => a.Rect.x.CompareTo(b.Rect.x));
+        EditorUtility.SetDirty(map);
+        AssetDatabase.SaveAssets();
     }
 
     // Every door's target room must exist and lead back through the matching door.
@@ -478,6 +517,7 @@ public static class WorldBuilder
         if (RoomLayout.TryParseHex(layout.Background, out float r, out float g, out float b)) bg = new Color(r, g, b);
         room.Configure(layout.Name, poly, spawn, bg);
         room.SetAmbience(layout.Ambience);
+        room.SetMusic("mus_" + layout.Biome);
         room.SetDark(layout.Dark);
         AmbientLight(layout, out Color lightColor, out float lightIntensity);
         room.SetLighting(lightColor, lightIntensity);
@@ -916,9 +956,11 @@ public static class WorldBuilder
     // Build settings
     // =====================================================================
 
-    private static void UpdateBuildSettings()
+    public static void UpdateBuildSettings()
     {
-        var scenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(CoreScenePath, true) };
+        var scenes = new List<EditorBuildSettingsScene>();
+        if (File.Exists(PresentationSetupTool.TitleScenePath)) scenes.Add(new EditorBuildSettingsScene(PresentationSetupTool.TitleScenePath, true));   // boots first
+        scenes.Add(new EditorBuildSettingsScene(CoreScenePath, true));
         foreach (string file in Directory.GetFiles(RoomScenesFolder, "*.unity"))
             scenes.Add(new EditorBuildSettingsScene(file.Replace('\\', '/'), true));
         foreach (EditorBuildSettingsScene old in EditorBuildSettings.scenes)
