@@ -457,3 +457,35 @@ def cut_home():
 def build_stills():
     return {"evolve2": [cut_evolve2()], "evolve3": [cut_evolve3()], "peak": [cut_peak()], "gate": [cut_gate()],
             "parents": [cut_parents()], "farewell": [cut_farewell()], "home": [cut_home()]}
+
+
+# ===================================================================== Phase 10: the memento
+
+def memento_frame(t):
+    """The glowing scale on a little wooden stand in the hut (32x32, pivot centre; stand base at the bottom)."""
+    c = Canvas(32, 32)
+    pulse = 0.5 + 0.5 * math.sin(t * math.pi / 2)
+    glow(c, 16, 13, 12 + 2 * pulse, EMBER, int(140 + 70 * pulse))
+    c.rect(8, 26, 24, 28, WOOD)                       # the stand
+    c.rect(10, 28, 12, 32, BARK)
+    c.rect(20, 28, 22, 32, BARK)
+    c.rect(14, 22, 18, 26, BARK_DARK)
+    scale = Canvas(32, 32)
+    bob = 1 if t in (1, 2) else 0
+    scale.poly([(12, 8 - bob), (21, 11 - bob), (19, 22 - bob), (11, 18 - bob)], DRAGON)
+    scale.poly([(13, 10 - bob), (18, 12 - bob), (16, 18 - bob)], DRAGON_LIGHT)
+    scale.line(12, 18 - bob, 19, 22 - bob, DRAGON_SHADE)
+    scale.outline(OUTLINE)
+    c.composite(scale)
+    c.set(15, 11 - bob, SPARK)
+    if t % 2 == 0:
+        c.set(23, 7, SPARK)
+        c.set(8, 14, EMBER)
+    else:
+        c.set(24, 12, EMBER)
+        c.set(9, 8, SPARK)
+    return c
+
+
+def build_memento():
+    return {"scale": [memento_frame(t) for t in range(4)]}

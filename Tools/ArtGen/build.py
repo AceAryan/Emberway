@@ -71,6 +71,8 @@ TARGETS = [
     (os.path.join(ROOT, "Assets", "_Project", "Resources", "Portraits"), "portrait", story_art.build_portraits),
     (os.path.join(ROOT, "Assets", "_Project", "Resources", "Cutscenes"), "cut", story_art.build_stills),
     (os.path.join(SPRITES, "World", "Gateway"), "gate", story_art.build_gate),
+    # Phase 10: New Game+
+    (os.path.join(SPRITES, "World", "Pickups"), "memento", story_art.build_memento),
 ]
 
 
