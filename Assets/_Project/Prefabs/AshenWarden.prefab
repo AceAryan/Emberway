@@ -255,6 +255,8 @@ MonoBehaviour:
   _parryTelegraph: {r: 1, g: 0.95686275, b: 0.7607843, a: 1}
   _dangerTelegraph: {r: 1, g: 0.2901961, b: 0.23921569, a: 1}
   _telegraphHeight: 1.5
+  _giveUpAfter: 1.6
+  _ignoreAfterGiveUp: 3
   _phaseAt:
   - 0.6
   - 0.3
