@@ -614,6 +614,366 @@ def amb_cave(r):
     return loopable(x, 1.0)
 
 
+# =====================================================================  PHASE 7: BIOME CREATURES, BOSSES, ARENAS
+
+
+def thud(r, f0=90, f1=40, d=0.4, grit=0.6):
+    boom = osc(glide(f0, f1, d), d) * env(d, 0.001, curve=3.5)
+    body = lp(noise(d * 0.6, r), 700) * env(d * 0.6, 0.001, curve=5) * grit
+    return mix(boom, body)
+
+
+def rubble(r, d=0.6, count=26, lo=1200, hi=5000):
+    n = n_of(d)
+    out = np.zeros(n)
+    for _ in range(count):
+        dd = r.uniform(0.02, 0.06)
+        g = bp(noise(dd, r), lo, hi) * env(dd, 0.0005, curve=5) * r.uniform(0.2, 1.0)
+        i = int(r.integers(0, n - len(g))) if r.random() < 0.7 else int(r.integers(0, n // 3))
+        out[i:i + len(g)] += g
+    return out * env(d, 0.01, curve=1.5)
+
+
+def flutter(r, d=0.5, rate=22, lo=200, hi=1400):
+    tt = timeline(d)
+    beat = np.clip(np.sin(2 * np.pi * rate * tt), 0, 1) ** 2
+    return bp(noise(d, r), lo, hi) * beat
+
+
+def bubble(r, f=None):
+    f = f or r.uniform(180, 420)
+    dd = r.uniform(0.05, 0.11)
+    return osc(glide(f, f * 2.2, dd, curve=0.6), dd) * env(dd, 0.003, curve=3)
+
+
+def hiss(r, d=0.6, lo=2500, hi=9000):
+    return bp(noise(d, r), lo, hi) * adsr(d, 0.02, 0.1, 0.7, d * 0.6)
+
+
+# ---- shellback (armoured beetle)
+
+@sound("shell_click", peak=-12, variants=3)
+def shell_click(r):
+    clicks = [(partials(r.uniform(1800, 2600), [1, 2.3, 3.7], [1, 0.5, 0.3], [0.01, 0.008, 0.006], 0.03), i * r.uniform(0.05, 0.09))
+              for i in range(int(r.integers(2, 5)))]
+    return mix(*clicks)
+
+
+@sound("shell_block", peak=-4, variants=2)
+def shell_block(r):
+    ring = partials(r.uniform(620, 760), [1, 2.76, 5.4, 8.9], [1, 0.5, 0.35, 0.2], [0.25, 0.15, 0.08, 0.05], 0.4, r=r, detune=0.01)
+    knock = lp(noise(0.04, r), 1500) * env(0.04, 0.0005, curve=5)
+    return reverb(mix(knock, ring * 0.7), r, 0.4, 0.2)
+
+
+@sound("shell_crack", peak=-5)
+def shell_crack(r):
+    snap = hp(noise(0.05, r), 1500) * env(0.05, 0.0003, curve=6)
+    return reverb(mix(snap, (rubble(r, 0.4, 14, 1500, 6000), 0.02), (thud(r, 140, 60, 0.25, 0.4) * 0.6, 0.0)), r, 0.4, 0.2)
+
+
+@sound("windup_ram", peak=-9)
+def windup_ram(r):
+    d = 0.6
+    tt = timeline(d)
+    scrape = bp(noise(d, r), 600, 2400) * (0.5 + 0.5 * np.sin(2 * np.pi * 9 * tt)) * adsr(d, 0.1, 0.1, 0.8, 0.1)
+    return mix(scrape, (shell_click(r) * 0.6, 0.0))
+
+
+@sound("atk_ram", peak=-6)
+def atk_ram(r):
+    d = 0.5
+    rush = svf(noise(d, r), glide(300, 900, d), q=1.0) * adsr(d, 0.03, 0.1, 0.7, 0.2)
+    return mix(rush, (thud(r, 110, 50, 0.3) * 0.5, 0.0))
+
+
+# ---- cave bat
+
+@sound("bat_screech", peak=-8, variants=3)
+def bat_screech(r):
+    return reverb(V.chirps(r, int(r.integers(2, 4)), r.uniform(2600, 3400), up=r.random() < 0.5), r, 0.5, 0.3)
+
+
+@sound("bat_death", peak=-8)
+def bat_death(r):
+    d = 0.35
+    s = osc(glide(3200, 900, d), d, "saw") * env(d, 0.005, curve=2)
+    return reverb(mix(bp(s, 800, 5000) * 0.6, (flutter(r, 0.3, 30, 300, 2000) * 0.5, 0.05)), r, 0.6, 0.3)
+
+
+@sound("windup_swoop", peak=-10)
+def windup_swoop(r):
+    return mix(flutter(r, 0.5, 24, 300, 1800), (V.chirp(r, 2900, 0.12, up=True) * 0.6, 0.3))
+
+
+@sound("atk_swoop", peak=-7)
+def atk_swoop(r):
+    d = 0.45
+    return svf(noise(d, r), glide(500, 2600, d), q=1.6) * env(d, 0.05, curve=2)
+
+
+# ---- cinder spitter (lava slug)
+
+@sound("lava_bubble", peak=-12, variants=3)
+def lava_bubble(r):
+    parts = [(bubble(r) * r.uniform(0.4, 1.0), r.uniform(0, 0.5)) for _ in range(int(r.integers(3, 7)))]
+    return lp(mix(*parts, lp(noise(0.7, r), 300) * 0.2 * adsr(0.7, 0.1, 0.1, 0.8, 0.3)), 2500)
+
+
+@sound("lava_hiss", peak=-6)
+def lava_hiss(r):
+    return reverb(mix(hiss(r, 0.9, 1500, 8000), (lava_bubble(r) * 0.5, 0.0)), r, 0.5, 0.2)
+
+
+@sound("windup_spit", peak=-10)
+def windup_spit(r):
+    d = 0.5
+    gurgle = lp(noise(d, r), 500) * (0.6 + 0.4 * np.sin(2 * np.pi * 14 * timeline(d))) * adsr(d, 0.25, 0.05, 0.9, 0.05)
+    return mix(gurgle, (bubble(r, 260), 0.2), (bubble(r, 330), 0.35))
+
+
+@sound("atk_spit", peak=-6)
+def atk_spit(r):
+    pop = osc(glide(500, 140, 0.12), 0.12) * env(0.12, 0.002, curve=4)
+    return mix(pop, (hiss(r, 0.3, 2000, 7000) * 0.5, 0.02))
+
+
+@sound("windup_burst", peak=-8)
+def windup_burst(r):
+    d = 0.7
+    rise = lp(noise(d, r), 900) * adsr(d, 0.6, 0.05, 1.0, 0.05)
+    return mix(rise * 0.7, *[(bubble(r) * 0.7, t) for t in (0.1, 0.25, 0.38, 0.5, 0.58, 0.64)])
+
+
+@sound("atk_burst", peak=-3)
+def atk_burst(r):
+    blast = lp(noise(0.5, r), 1800) * env(0.5, 0.002, curve=4)
+    return reverb(saturate(mix(thud(r, 90, 35, 0.5), blast, (hiss(r, 0.6) * 0.5, 0.05)), 2.0), r, 0.7, 0.25)
+
+
+# ---- Gloomwing (giant moth)
+
+@sound("moth_flutter", peak=-9, variants=2)
+def moth_flutter(r):
+    return reverb(flutter(r, 0.9, r.uniform(9, 12), 80, 700) * adsr(0.9, 0.1, 0.1, 0.9, 0.3), r, 0.6, 0.25)
+
+
+@sound("moth_hurt", peak=-6, variants=2)
+def moth_hurt(r):
+    d = 0.35
+    cry = formants(osc(glide(r.uniform(700, 850), 520, d), d, "saw"), (900, 1900, 3100)) * env(d, 0.01, curve=2)
+    return reverb(mix(cry, (flutter(r, 0.25, 28) * 0.4, 0.02)), r, 0.7, 0.3)
+
+
+@sound("moth_death", peak=-4)
+def moth_death(r):
+    d = 1.6
+    cry = formants(osc(glide(820, 240, d, curve=1.6), d, "saw"), (850, 1700, 2900)) * adsr(d, 0.05, 0.2, 0.8, 1.0)
+    fall = flutter(r, d, 14, 80, 900) * glide(1.0, 0.1, d)
+    return reverb(mix(cry * 0.8, fall * 0.6, (thud(r, 70, 30, 0.6), 1.4)), r, 1.4, 0.35)
+
+
+@sound("spore_puff", peak=-9, variants=3)
+def spore_puff(r):
+    d = 0.3
+    return mix(lp(noise(d, r), 1200) * env(d, 0.005, curve=4), (bp(noise(0.2, r), 3000, 8000) * 0.25 * env(0.2, 0.02, curve=3), 0.03))
+
+
+@sound("windup_dive", peak=-9)
+def windup_dive(r):
+    return mix(moth_flutter(r) * 0.8, (formants(osc(glide(500, 760, 0.4), 0.4, "saw"), (800, 1600, 2800)) * env(0.4, 0.1, curve=2) * 0.5, 0.2))
+
+
+@sound("atk_dive", peak=-5)
+def atk_dive(r):
+    d = 0.7
+    return svf(noise(d, r), glide(250, 1800, d), q=1.2) * adsr(d, 0.05, 0.1, 0.8, 0.3)
+
+
+@sound("windup_volley", peak=-10)
+def windup_volley(r):
+    d = 0.6
+    return mix(lp(noise(d, r), 700) * adsr(d, 0.4, 0.05, 1.0, 0.1) * 0.5, (spore_puff(r) * 0.6, 0.35))
+
+
+@sound("atk_volley", peak=-7)
+def atk_volley(r):
+    return mix(*[(spore_puff(r), t) for t in (0.0, 0.07, 0.14)])
+
+
+@sound("windup_shriek", peak=-8)
+def windup_shriek(r):
+    d = 0.8
+    return reverb(formants(osc(glide(300, 900, d, curve=0.7), d, "saw"), (700, 1500, 2600)) * adsr(d, 0.6, 0.05, 1.0, 0.1), r, 0.8, 0.3)
+
+
+@sound("atk_shriek", peak=-3)
+def atk_shriek(r):
+    d = 1.0
+    tt = timeline(d)
+    wob = 1 + 0.04 * np.sin(2 * np.pi * 30 * tt)
+    cry = formants(osc(1150 * wob, d, "saw"), (1200, 2600, 3800)) * adsr(d, 0.02, 0.2, 0.8, 0.5)
+    return reverb(saturate(mix(cry, hp(noise(d, r), 4000) * 0.2 * env(d, 0.01, curve=2)), 1.8), r, 1.2, 0.35)
+
+
+@sound("windup_rain", peak=-9)
+def windup_rain(r):
+    d = 0.9
+    rumble = lp(noise(d, r), 250) * adsr(d, 0.5, 0.1, 0.9, 0.3)
+    return reverb(mix(rumble, (rubble(r, 0.8, 10, 2000, 6000) * 0.3, 0.1)), r, 1.0, 0.3)
+
+
+@sound("atk_rain", peak=-8)
+def atk_rain(r):
+    return rubble(r, 0.9, 30, 1500, 6000)
+
+
+# ---- Ashen Warden (stone golem)
+
+@sound("golem_slam", peak=-2, variants=2)
+def golem_slam(r):
+    return reverb(saturate(mix(thud(r, 75, 28, 0.8, 0.9), (rubble(r, 0.7, 22), 0.03)), 2.2), r, 1.0, 0.3)
+
+
+@sound("golem_hurt", peak=-6, variants=2)
+def golem_hurt(r):
+    grind = bp(noise(0.4, r), 200, 1400) * (0.5 + 0.5 * np.sin(2 * np.pi * 17 * timeline(0.4))) * env(0.4, 0.01, curve=2)
+    return reverb(mix(grind, (V.grunt(r, 60, 0.3, "u") * 0.8, 0.0)), r, 0.7, 0.25)
+
+
+@sound("golem_death", peak=-3)
+def golem_death(r):
+    d = 2.2
+    groan = V.grunt(r, 55, 0.9, "u")
+    crumble = rubble(r, d, 60, 600, 5000)
+    return reverb(mix(groan, (crumble, 0.3), (thud(r, 60, 25, 1.0), 1.5)), r, 1.4, 0.35)
+
+
+@sound("windup_slam", peak=-8)
+def windup_slam(r):
+    d = 0.6
+    return mix(lp(noise(d, r), 400) * adsr(d, 0.5, 0.05, 1.0, 0.05), (V.grunt(r, 58, 0.5, "u") * 0.6, 0.05))
+
+
+@sound("atk_slam", peak=-6)
+def atk_slam(r):
+    d = 0.3
+    return svf(noise(d, r), glide(1500, 300, d), q=1.0) * env(d, 0.01, curve=2)
+
+
+@sound("windup_stomp", peak=-8)
+def windup_stomp(r):
+    return windup_slam(r)
+
+
+@sound("atk_stomp", peak=-2)
+def atk_stomp(r):
+    wave = svf(noise(0.8, r), glide(300, 1200, 0.8), q=0.9) * env(0.8, 0.02, curve=2) * 0.6
+    return reverb(saturate(mix(thud(r, 70, 30, 0.6), (wave, 0.05)), 2.0), r, 0.9, 0.3)
+
+
+@sound("windup_charge", peak=-8)
+def windup_charge(r):
+    return mix(V.growl(r, 0.6, 55), (rubble(r, 0.5, 8, 800, 3000) * 0.4, 0.1))
+
+
+@sound("atk_charge", peak=-5)
+def atk_charge(r):
+    d = 0.9
+    steps = mix(*[(thud(r, 90, 45, 0.2, 0.5) * 0.7, t) for t in (0.0, 0.22, 0.44, 0.66)])
+    return mix(steps, svf(noise(d, r), 500, q=0.8) * adsr(d, 0.1, 0.1, 0.7, 0.3) * 0.3)
+
+
+@sound("rock_fall", peak=-5, variants=2)
+def rock_fall(r):
+    return reverb(mix(thud(r, 160, 60, 0.3, 0.8), (rubble(r, 0.4, 12, 1200, 5000) * 0.7, 0.01)), r, 0.6, 0.25)
+
+
+# ---- bosses and arenas (shared)
+
+@sound("boss_roar", peak=-2)
+def boss_roar(r):
+    d = 1.6
+    tt = timeline(d)
+    pitch = glide(70, 95, d * 0.4)
+    pitch = np.concatenate([pitch, glide(95, 60, d - d * 0.4)])[:n_of(d)]
+    voice = formants(osc(pitch * (1 + 0.03 * np.sin(2 * np.pi * 7 * tt)), d, "saw"), (500, 1100, 2400)) * adsr(d, 0.15, 0.2, 0.85, 0.6)
+    grit = bp(noise(d, r), 300, 3000) * adsr(d, 0.1, 0.2, 0.6, 0.6) * 0.4
+    return reverb(saturate(mix(voice, grit), 2.5), r, 1.5, 0.35)
+
+
+@sound("boss_intro", peak=-4)
+def boss_intro(r):
+    d = 2.4
+    hit = thud(r, 55, 30, 1.6, 0.4)
+    brass = sum(osc(f, d, "saw") * a for f, a in ((73.4, 0.5), (110, 0.35), (146.8, 0.25), (155.6, 0.12)))
+    brass = lp(brass, 900) * adsr(d, 0.4, 0.3, 0.7, 1.2)
+    return reverb(mix(hit, (brass * 0.6, 0.05)), r, 1.8, 0.35)
+
+
+@sound("boss_defeated", peak=-3)
+def boss_defeated(r):
+    d = 3.0
+    notes = ((261.6, 0.0), (329.6, 0.18), (392.0, 0.36), (523.3, 0.54))
+    bells = mix(*[(partials(f, [1, 2.0, 3.01, 4.2], [1, 0.5, 0.3, 0.15], [1.6, 1.0, 0.6, 0.4], d - t), t) for f, t in notes])
+    pad = lp(sum(osc(f, d, "saw") for f in (130.8, 196.0, 261.6)), 1200) * adsr(d, 0.6, 0.4, 0.6, 1.5) * 0.2
+    return reverb(mix(thud(r, 60, 30, 1.0, 0.3) * 0.7, bells, pad), r, 2.0, 0.4)
+
+
+@sound("seal", peak=-6)
+def seal(r):
+    d = 0.8
+    crackle = bp(noise(d, r), 1500, 6000) * (r.random(n_of(d)) > 0.97) * env(d, 0.02, curve=1.5)
+    whoosh = svf(noise(d, r), glide(300, 1500, d), q=1.0) * adsr(d, 0.2, 0.2, 0.6, 0.3)
+    creak = lp(osc(glide(90, 130, d), d, "saw"), 700) * adsr(d, 0.1, 0.2, 0.6, 0.3) * 0.4
+    return reverb(mix(whoosh, crackle * 0.8, creak), r, 0.7, 0.3)
+
+
+# ---- ambience beds
+
+@sound("amb_cinder", peak=-12, folder="Ambience")
+def amb_cinder(r):
+    d = 41.0
+    tt = timeline(d)
+    wind = np.stack([bp(pink(d, r), 150, 900), bp(pink(d, r), 150, 900)], 1)
+    gust = (0.55 + 0.45 * np.sin(2 * np.pi * tt / 9.0) * np.sin(2 * np.pi * tt / 5.1 + 2))[:, None]
+    rumble = lp(pink(d, r), 90)
+    bed = wind * gust * 0.6 + np.stack([rumble, rumble], 1) * 0.7
+    n = n_of(d)
+    fx = np.zeros((n, 2))
+    for _ in range(40):   # crackling embers
+        dd = r.uniform(0.004, 0.015)
+        c = hp(noise(dd, r), 2500) * env(dd, 0.0003, curve=5) * r.uniform(0.05, 0.25)
+        i = int(r.integers(0, n - len(c)))
+        fx[i:i + len(c)] += pan(c, r.uniform(-0.9, 0.9))
+    for _ in range(10):   # distant lava bubbling
+        b = lava_bubble(r) * 0.12
+        i = int(r.integers(0, n - len(b)))
+        fx[i:i + len(b)] += pan(b, r.uniform(-0.7, 0.7))
+    x = reverb(bed + fx, r, 1.0, 0.2, stereo=True)[:n]
+    return loopable(x, 1.0)
+
+
+@sound("amb_gateway", peak=-13, folder="Ambience")
+def amb_gateway(r):
+    d = 41.0
+    tt = timeline(d)
+    chord = (110.0, 164.8, 220.0, 277.2, 329.6)
+    pad = sum(osc(f * (1 + 0.002 * np.sin(2 * np.pi * tt / (7 + i))), d) * (0.5 / (i + 1)) * (0.6 + 0.4 * np.sin(2 * np.pi * tt / (11 + 3 * i) + i))
+              for i, f in enumerate(chord))
+    air = hp(pink(d, r), 3000) * 0.05
+    bed = np.stack([pad + air, pad * 0.9 + hp(pink(d, r), 3000) * 0.05], 1) * 0.35
+    n = n_of(d)
+    chimes = np.zeros((n, 2))
+    for _ in range(12):
+        f = r.choice([880.0, 1108.7, 1318.5, 1760.0])
+        c = partials(f, [1, 2.76, 5.4], [1, 0.4, 0.2], [2.0, 1.0, 0.5], 2.5) * r.uniform(0.05, 0.15)
+        i = int(r.integers(0, n - len(c)))
+        chimes[i:i + len(c)] += pan(c, r.uniform(-0.8, 0.8))
+    x = reverb(bed + chimes, r, 2.0, 0.35, stereo=True)[:n]
+    return loopable(x, 1.0)
+
+
 # =====================================================================  build
 
 META = """fileFormatVersion: 2
