@@ -150,7 +150,21 @@ public abstract class Enemy : Entity, IParryReceiver
     // Start runs after every Awake, so subclasses have built their own states by now.
     protected virtual void Start()
     {
+        ApplyNewGamePlus();
         Brain.ChangeState(DecideState());
+    }
+
+    // Phase 10: tougher enemies in New Game+ (more health and posture; their hits are scaled in PlayerController).
+    private void ApplyNewGamePlus()
+    {
+        int level = Progress.NewGamePlus;
+        if (level <= 0) return;
+        if (_health != null) _health.SetMaxHealth(NewGamePlusRules.ScaleHealth(_health.MaxHealth, level), true);
+        if (_posture != null)
+        {
+            _posture.Init();
+            _posture.Meter.SetMax(_posture.Meter.Max * NewGamePlusRules.PostureMultiplier(level));
+        }
     }
 
     protected override void OnDestroy()

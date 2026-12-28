@@ -70,6 +70,9 @@ public static class Progress
 
     public static bool HasFlag(string flag) => Data.HasFlag(flag);
 
+    // Phase 10: 0 on the first journey, 1+ in New Game+ (NewGamePlusRules scales enemies by it).
+    public static int NewGamePlus => Data.NewGamePlus;
+
     public static bool Evolve(int stage)
     {
         stage = Mathf.Clamp(stage, 1, 3);

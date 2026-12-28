@@ -473,6 +473,7 @@ public static class WorldBuilder
                     case '$': BuildShrine(props, layout, x, y, art); break;
                     case 'o': BuildCache(props, layout, x, y, art); break;
                     case '=': BuildRealmGate(props, x, y, art); break;
+                    case 'm': BuildMemento(props, x, y, art); break;
                     default:
                         if (char.IsDigit(c) && layout.Signs.TryGetValue(c, out string text))
                             BuildSign(props, text, x, y, art);
@@ -499,6 +500,7 @@ public static class WorldBuilder
         }
 
         if (layout.Boss.Length > 0) BuildBossArena(root, enemies, layout);
+        PlaceRemix(enemies, layout);
         BuildDepthShade(grid, layout, art);
         BuildDecor(props, layout, art);
         BuildBackdrop(root, layout, art);
@@ -640,6 +642,35 @@ public static class WorldBuilder
     }
 
     private const string GateSprite = "Assets/Art/Sprites/World/Gateway/gate_realm.png";
+    private const string MementoSprite = "Assets/Art/Sprites/World/Pickups/memento_scale.png";
+
+    // Phase 10: the glowing scale on its stand (only visible after the ending); breaking it starts New Game+.
+    private static void BuildMemento(GameObject parent, int x, int y, Art art)
+    {
+        Sprite[] frames = CombatSetupTool.LoadFrames(MementoSprite);
+        GameObject m = Sprite(parent, "Memento", frames.Length > 0 ? frames[0] : null, new Vector3(x + 0.5f, y + 0.5f, 0f), HutOrder + 4, art);
+        var prompt = Sprite(m, "Prompt", art.Prompt.Length > 0 ? art.Prompt[0] : null, new Vector3(x + 0.5f, y + 1.7f, 0f), PromptOrder, art);
+        m.AddComponent<Memento>().Configure(frames, prompt.GetComponent<SpriteRenderer>(), art.Prompt);
+        PointLight(m, "Scale Glow", new Vector3(x + 0.5f, y + 0.9f, 0f), new Color(1f, 0.55f, 0.3f), 1f, 2.5f, 0.15f);
+    }
+
+    // Phase 10: enemies that only exist in New Game+ (layout '?' + remix:).
+    private static void PlaceRemix(GameObject parent, RoomLayout layout)
+    {
+        foreach (var (x, y, kind) in layout.RemixCells())
+        {
+            GameObject e = kind switch
+            {
+                't' => PlaceEnemy(parent, EnemySetupTool.TrapperPrefab, "Trapper (NG+)", x, y),
+                'g' => PlaceEnemy(parent, EnemySetupTool.GunnerPrefab, "Gunner (NG+)", x, y),
+                's' => PlaceEnemy(parent, BossSetupTool.ShellbackPrefab, "Shellback (NG+)", x, y),
+                'v' => PlaceEnemy(parent, BossSetupTool.CaveBatPrefab, "CaveBat (NG+)", x, y, hang: true),
+                'c' => PlaceEnemy(parent, BossSetupTool.SpitterPrefab, "CinderSpitter (NG+)", x, y),
+                _ => PlaceEnemy(parent, EnemySetupTool.HoundPrefab, "Hound (NG+)", x, y),
+            };
+            if (e != null) e.AddComponent<NewGamePlusOnly>();
+        }
+    }
 
     private static RoomDoor BuildDoor(GameObject parent, RoomLayout layout, RoomLayout.Door d)
     {

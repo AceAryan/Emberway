@@ -93,10 +93,10 @@ public class WorldTests
     [Test]
     public void Layout_ReportsUndeclaredDoorAndUnknownTile()
     {
-        RoomLayout l = RoomLayout.Parse("name: X\n---\nC..\n#?#\n");
+        RoomLayout l = RoomLayout.Parse("name: X\n---\nC..\n#~#\n");
         Assert.IsFalse(l.IsValid);
         Assert.IsTrue(l.Errors.Exists(e => e.Contains("door C")));
-        Assert.IsTrue(l.Errors.Exists(e => e.Contains("unknown tile '?'")));
+        Assert.IsTrue(l.Errors.Exists(e => e.Contains("unknown tile '~'")));
     }
 
     [Test]

@@ -634,6 +634,8 @@ public class PlayerController : Entity, INettable
 
     // ---------------- Hurt ----------------
 
+    private readonly DamageScaler _ngDamage = new DamageScaler();
+
     public override bool TakeDamage(DamageInfo info)
     {
         if (IsInvulnerable) return false;               // dash, i-frames or respawning
@@ -644,6 +646,7 @@ public class PlayerController : Entity, INettable
         }
 
         _recoverable.Clear();                           // a real hit makes recoverable hearts permanent
+        info.Amount = _ngDamage.Scale(info.Amount, NewGamePlusRules.DamageMultiplier(Progress.NewGamePlus));   // NG+
         info.Amount = _stats.ReduceDamage(info.Amount);  // Thick Cloak
         if (_stats.SecondWind && !_secondWindUsed && info.Amount >= _health.CurrentHealth)
         {

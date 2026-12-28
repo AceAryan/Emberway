@@ -36,8 +36,24 @@ public class TitleScreen : MonoBehaviour
             if (hud != null) Destroy(hud.gameObject);
     }
 
+    // Phase 10: set before returning to the title to continue the last slot at once (New Game+ reload).
+    public static bool AutoContinue;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetAutoContinue() => AutoContinue = false;
+
     private void Start()
     {
+        if (AutoContinue)
+        {
+            AutoContinue = false;
+            Settings.UseActions(_actions);
+            Settings.Apply();
+            AudioManager.Ensure();
+            GameSession.StartSlot(GameSession.LastSlot, false);
+            SceneManager.LoadScene(CoreScene);
+            return;
+        }
         Settings.UseActions(_actions);
         Settings.Apply();
         AudioManager.Ensure();

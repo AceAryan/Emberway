@@ -74,6 +74,15 @@ public class GameSession : MonoBehaviour
 
     public bool HasFlag(string flag) => Data.HasFlag(flag);
 
+    // Phase 10: the memento was broken. The finished save becomes a fresh NG+ save (skills, sparks, shards kept).
+    public void BeginNewGamePlus()
+    {
+        if (!NewGamePlusRules.CanBegin(Data)) return;
+        Data = NewGamePlusRules.Next(Data);
+        Save();
+        Debug.Log($"[GameSession] New Game+ {Data.NewGamePlus} begins in slot {_slot}.");
+    }
+
     // Story beats are saved right away (Hollow Knight saves on key moments too).
     public void SetFlag(string flag, bool saveNow = true)
     {

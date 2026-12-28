@@ -18,6 +18,7 @@ using System.Globalization;
 //   shrine: light                   (Phase 6: the ability the room's '$' shrine teaches)
 //   biome: gloom                    (Phase 7: forest | gloom | cinder | gateway: tiles, backdrop, default ambience)
 //   boss: hunters                   (Phase 7: boss arena; 'x' cells = where its fighters stand)
+//   remix: t g h                    (Phase 10: the '?' cells, in reading order, hold these enemies in New Game+ only)
 //   talk 3: gloom_enter             (Phase 9: digit 3 = an invisible zone that plays Resources/Dialogue/gloom_enter once per save)
 //   ---
 //   <grid, one character per 1x1 tile, top row first>
@@ -29,7 +30,7 @@ using System.Globalization;
 //   h  hound                 t  trapper           g  gunner
 //   %  bramble (burnable)    +  heart shard       $  ember shrine         o  spark jar
 //   x  boss fighter          s  shellback beetle  v  cave bat             c  cinder spitter
-//   =  the realm gate (Phase 9 finale)
+//   =  the realm gate (Phase 9 finale)   m  the memento (Phase 10)   ?  New Game+ enemy (see remix:)
 //   A-Z door cells (must be declared with "door X:" and touch the room's edge)
 public class RoomLayout
 {
@@ -52,7 +53,9 @@ public class RoomLayout
     public float LightIntensity = -1f;
     public bool Dark;
     public string Biome = "forest";
-    public string Boss = "";                                     // boss id (BossCatalog), "" = none
+    public string Boss = "";
+    public readonly List<char> Remix = new List<char>();          // Phase 10: enemy kinds for the '?' cells
+    public const string RemixKinds = "htgsvc";                                     // boss id (BossCatalog), "" = none
     private bool _ambienceSet;
     public string Shrine = "";                                   // ability id taught by '$'
     public readonly Dictionary<char, string> Gates = new Dictionary<char, string>();   // door letter -> requirement
@@ -112,6 +115,7 @@ public class RoomLayout
         layout.CheckDigits();
         layout.CheckShrine();
         layout.CheckBoss();
+        layout.CheckRemix();
         if (!layout._ambienceSet) layout.Ambience = DefaultAmbience(layout.Biome);
         return layout;
     }
@@ -141,6 +145,12 @@ public class RoomLayout
         {
             if (BossCatalog.Find(value.Trim().ToLowerInvariant()) != null) Boss = value.Trim().ToLowerInvariant();
             else Errors.Add($"line {lineNo}: unknown boss '{value}'");
+        }
+        else if (key == "remix")
+        {
+            foreach (string k in value.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
+                if (k.Length == 1 && RemixKinds.IndexOf(k[0]) >= 0) Remix.Add(k[0]);
+                else Errors.Add($"line {lineNo}: remix enemy '{k}' must be one of {RemixKinds}");
         }
         else if (key == "dark") Dark = value.ToLowerInvariant() is "yes" or "true" or "1";
         else if (key == "shrine")
@@ -186,7 +196,7 @@ public class RoomLayout
             Errors.Add($"line {lineNo}: unknown key '{key}'");
     }
 
-    private const string Known = ".#-^@*&u|!bhtg%+$oxsvc=";
+    private const string Known = ".#-^@*&u|!bhtg%+$oxsvc=m?";
 
     public static readonly string[] Biomes = { "forest", "gloom", "cinder", "gateway" };
 
@@ -206,6 +216,26 @@ public class RoomLayout
             for (int x = 0; x < Width; x++)
                 if (_cells[x, y] == 'x') cells.Add((x, y));
         return cells;
+    }
+
+    // Phase 10: '?' cells in reading order (top row first, left to right) paired with their remix enemy.
+    public List<(int x, int y, char kind)> RemixCells()
+    {
+        var cells = new List<(int, int, char)>();
+        int i = 0;
+        for (int y = Height - 1; y >= 0; y--)
+            for (int x = 0; x < Width; x++)
+                if (_cells[x, y] == '?') cells.Add((x, y, i < Remix.Count ? Remix[i++] : 'h'));
+        return cells;
+    }
+
+    private void CheckRemix()
+    {
+        int n = 0;
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+                if (_cells[x, y] == '?') n++;
+        if (n != Remix.Count) Errors.Add($"{n} '?' cells but {Remix.Count} enemies in 'remix:'");
     }
 
     private void BuildGrid(List<string> rows)
