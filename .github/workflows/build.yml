@@ -39,20 +39,33 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       publish: ${{ steps.v.outputs.publish }}
+      skip: ${{ steps.v.outputs.skip }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' && secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '' }}
     steps:
       - id: v
         run: |
+          skip=false
           if [ "${{ github.event_name }}" = "push" ]; then
             v="${GITHUB_REF_NAME#v}"; publish=true
           else
             v="${{ inputs.version }}"; v="${v#v}"; publish="${{ inputs.publish }}"
           fi
+          # A release made locally (release.ps1 -Publish) also pushes its tag: don't rebuild what's already released.
+          if [ "${{ github.event_name }}" = "push" ] && gh release view "v$v" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "::notice::Release v$v already exists; nothing to build."; skip=true
+          elif [ "$HAS_LICENSE" != "true" ]; then
+            echo "::error::Unity licence secrets are missing (UNITY_EMAIL, UNITY_PASSWORD, UNITY_LICENSE). See Docs/Release.md."; exit 1
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
           echo "Building Emberway $v (publish: $publish)"
 
   build:
     needs: version
+    if: needs.version.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -116,7 +129,7 @@ jobs:
 
   release:
     needs: [version, build]
-    if: needs.version.outputs.publish == 'true'
+    if: needs.version.outputs.publish == 'true' && needs.version.outputs.skip != 'true'
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
