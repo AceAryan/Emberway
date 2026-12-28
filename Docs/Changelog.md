@@ -1,5 +1,27 @@
 # Changelog
 
+## Phase 6 — Progression
+
+### Added
+- `Systems/Progression.cs`: `Ability`, `AbilityIds`, `SkillCatalog` (12 skills), `SkillTree`, `PlayerStats` (`ProgressionTests`).
+- `SaveData` v2: `Sparks`, `DragonStage`, `Abilities`, `Skills`, `Collected`, `HeartShards`; `SaveSerializer` migrates v1.
+- `World/Progress.cs` runtime glue and events `ProgressionChangedEvent`, `SparksChangedEvent`, `AbilityGrantedEvent`, `DragonEvolvedEvent`.
+- `Fireball` projectile, `IBurnable`; `CameraShake`.
+- Pickups: `SparkPickup`, `HeartShardPickup`, `SparkCache`, `EmberShrine`, `BrambleGate`; `DoorGate` for ability/flag-gated doors.
+- UI: `UIKit`, `MenuInput`, `SparksHUD`, `HearthMenu` (skills after resting).
+- Input actions `Fireball` (F / RT), `Heal` (Q / B), `Pause` (Esc / Start), `Map` (Tab, M / Select).
+- Dragon stages: `DragonCompanion.SetStage`, hop movement, flying follow, Candle Light glow; `SpriteAnimator.SetSet`.
+- `ProgressionArt` Resources asset + **Emberway → Setup → Phase 6 Progression** (`ProgressionSetupTool`).
+- Art: `dragon_hop_*`, `dragon_flutter_*`, `pickup_*`, `proj_fireball`, `fx_fire_burst`, `fx_wings`, `ui_spark`, `ui_shard`. Audio: fireball, burn, pickups, ability fanfare, skill buy, menu, wings, mend, evolve, jar.
+- Layout: `%`, `+`, `$`, `o`, `dark:`, `gate X:`, `shrine:`; `RoomLayout.IsMet`.
+
+### Changed
+- `HealthComponent.SetMaxHealth`, `EmberMeter.SetMax`; enemies drop sparks (`Enemy.SparkValue`).
+- Resting opens the hearth menu before control returns.
+- `AttackHitbox` finds `IStrikeable` on parents (multi-cell gates).
+- Gamepad B moved from the unused Crouch action to Heal.
+
+
 ## Phase 5.5 — Polish pass (playtest feedback)
 
 ### Added

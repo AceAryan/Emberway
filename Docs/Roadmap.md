@@ -11,7 +11,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 | 4 | Enemy AI & companion | Enemy FSM framework, telegraphed attacks, hunter archetypes, dragon companion follow AI | ✅ |
 | 5 | World | Tilemap rooms, room transitions, save points, save/load, death & respawn | ✅ |
 | 5.5 | Polish pass (playtest feedback) | Hunter-gated rescue, parry timing, notices, hints, synthesized audio, lighting/parallax/particles, storybook cutscenes | ✅ |
-| 6 | Progression | Dragon evolution stages (fireball, light, attack/defence), ability-gated areas, skill tree, ScriptableObject-driven data | ⬜ |
+| 6 | Progression | Dragon evolution stages, abilities (fireball, candle light, ember wings), ability-gated areas, sparks currency, skill tree, heart shards | ✅ |
 | 7 | Bosses | Boss framework (phases, attack patterns), first boss | ⬜ |
 | 8 | Presentation | Menus, pause, world map, music, VFX and game feel (audio, lighting, parallax started in 5.5) | ⬜ |
 | 9 | Narrative | Dialogue system, more cutscenes (cutscene player started in 5.5) | ⬜ |
@@ -96,3 +96,15 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Parallax backdrops, depth-shaded ground, scattered decor, ambient particles
 - [x] Storybook cutscenes: prologue, the hunters, the rescue ([ADR 0012](Decisions/0012-still-cutscenes.md))
 - [ ] Music (Phase 8)
+
+## Phase 6 — Progression
+
+- [x] Save data v2 (sparks, dragon stage, abilities, skills, collected pickups) with v1 migration
+- [x] Abilities: Fireball (burns bramble), Candle Light (dark rooms), Ember Wings (double jump)
+- [x] Embers from landed hits as well as perfect parries
+- [x] Sparks currency dropped by enemies; spark jars; HUD counter
+- [x] 12-skill tree in four branches, bought at hearths ([ADR 0013](Decisions/0013-data-in-code-catalogs.md))
+- [x] Heart shards (4 = +1 heart)
+- [x] Dragon growth stages: hop (climbs steps) and flutter (flies)
+- [x] Layout support: `%` bramble, `+` shard, `$` shrine, `o` jar, `dark:`, `gate X:`, `shrine:`
+- [x] Camera shake helper (used by fireball bursts; setting in Phase 8)
