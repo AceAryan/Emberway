@@ -10,6 +10,9 @@ rim-lit figures. Every colour comes from the palette (alpha variants for glows).
     cut_net      close: the dragon in the net, looking at her
     cut_freed    Mira kneels; the dragon presses against her hand
     cut_road     the two of them on the road under the moon; far away, a shimmer in the sky
+
+5.6: cut_<name>_blink overlays (only the pixels that change when the dragon closes its eyes; CutscenePlayer
+flashes them now and then so the stills breathe). See blink_overlay().
 """
 import math
 
@@ -22,6 +25,7 @@ from palette import (BARK, BARK_DARK, BELLY, BOOT, CLEAR, DRAGON, DRAGON_LIGHT, 
 from pixel import Canvas
 
 W, H = 320, 180
+BLINK = False   # 5.6: render with every small dragon's eyes shut (for the blink overlays)
 BAYER4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
 
@@ -284,7 +288,7 @@ def dragon(c, x, y, s=1.0, facing=1, eye_open=True):
     layer.ellipse(*P(4, -14), 4 * s, 3 * s, DRAGON_LIGHT)
     layer.poly([P(-1, -21), P(-3, -27), P(1, -22)], HORN)
     layer.poly([P(4, -22), P(5, -28), P(7, -21)], HORN)
-    if eye_open:
+    if eye_open and not BLINK:
         layer.ellipse(*P(6, -17), 1.8 * s, 2 * s, OUTLINE)
         layer.set(*P(6.5, -18), EYE_SHINE)
     else:
@@ -525,13 +529,39 @@ def cut_road():
     return c
 
 
+def blink_overlay(fn):
+    """The still rendered twice, eyes open and shut: an overlay of only the pixels that differ (or None)."""
+    global BLINK
+    base = fn()
+    BLINK = True
+    try:
+        shut = fn()
+    finally:
+        BLINK = False
+    out = Canvas(base.w, base.h)
+    changed = 0
+    for y in range(base.h):
+        for x in range(base.w):
+            a = shut.get(x, y)
+            if a != base.get(x, y):
+                out.set(x, y, a)
+                changed += 1
+    return out if changed else None
+
+
+def with_blinks(stills):
+    """{name: fn} -> build dict with each still plus a <name>_blink overlay where a dragon looks out."""
+    out = {}
+    for name, fn in stills.items():
+        out[name] = [fn()]
+        overlay = blink_overlay(fn)
+        if overlay is not None:
+            out[name + "_blink"] = [overlay]
+    return out
+
+
 def build():
-    return {
-        "vista": [cut_vista()],
-        "hearth": [cut_hearth()],
-        "door": [cut_door()],
-        "hunters": [cut_hunters()],
-        "net": [cut_net()],
-        "freed": [cut_freed()],
-        "road": [cut_road()],
-    }
+    return with_blinks({
+        "vista": cut_vista, "hearth": cut_hearth, "door": cut_door, "hunters": cut_hunters,
+        "net": cut_net, "freed": cut_freed, "road": cut_road,
+    })

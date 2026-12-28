@@ -455,8 +455,9 @@ def cut_home():
 
 
 def build_stills():
-    return {"evolve2": [cut_evolve2()], "evolve3": [cut_evolve3()], "peak": [cut_peak()], "gate": [cut_gate()],
-            "parents": [cut_parents()], "farewell": [cut_farewell()], "home": [cut_home()]}
+    from cutscenes import with_blinks
+    return with_blinks({"evolve2": cut_evolve2, "evolve3": cut_evolve3, "peak": cut_peak, "gate": cut_gate,
+                        "parents": cut_parents, "farewell": cut_farewell, "home": cut_home})
 
 
 # ===================================================================== Phase 10: the memento
