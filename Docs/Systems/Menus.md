@@ -36,5 +36,11 @@ Loading Core fresh for each session means every component reads the chosen slot 
 ## Fast travel
 `WorldManager` registers `HearthMenu.TravelHandler`. Travel opens the map in travel mode; picking a hearth fades out, rests there (`SaveData.RestAt`, save), loads its room and places Mira at it. Backing out returns control at the current hearth.
 
+## Dev mode
+
+`Core/DevMode.Enabled` is on in the Editor and in development builds. In a release build, F10 on the pause menu toggles it (PlayerPrefs `Emberway.DevMode`). It adds two pause-menu items:
+- **Dev: Cutscenes** lists every `Resources/Cutscenes/*.txt` in story order and plays the picked one without setting its `cutscene_<id>` flag.
+- **Dev: Teleport** opens `MapScreen.OpenDevTeleport`: every room on the map. Left/right steps one room, up/down jumps five, confirm teleports. `WorldManager.OfferDevTeleport` reuses the travel fade with `rest: false`, so it doesn't save or move the respawn hearth. Mira lands at the room's hearth if it has one, otherwise at its default spawn.
+
 ## Setup
 **Emberway → Setup → Phase 8 Presentation** (`Editor/PresentationSetupTool.cs`) builds `Scenes/Title.unity` and puts it first in the build list (the room builder keeps it first). Rebuild Rooms bakes the map and sets each room's music.
