@@ -109,7 +109,7 @@ jobs:
         with:
           targetPlatform: StandaloneWindows64
           buildMethod: ${{ matrix.method }}
-          customParameters: -buildVersion ${{ env.VERSION }}
+          customParameters: -emberwayVersion ${{ env.VERSION }}
           versioning: None
 
       - name: Zip

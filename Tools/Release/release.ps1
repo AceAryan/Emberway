@@ -34,7 +34,7 @@ function Invoke-UnityBuild([string]$Method, [string]$LogName) {
     Write-Host "Unity $Method (log: $log)"
     $p = Start-Process -FilePath $Unity -Wait -PassThru -NoNewWindow -ArgumentList @(
         "-batchmode", "-quit", "-projectPath", "`"$Root`"",
-        "-executeMethod", $Method, "-buildVersion", $Version, "-logFile", "`"$log`"")
+        "-executeMethod", $Method, "-emberwayVersion", $Version, "-logFile", "`"$log`"")
     if ($p.ExitCode -ne 0) {
         Get-Content $log -Tail 40 | Write-Host
         throw "$Method failed (exit $($p.ExitCode)). Full log: $log"

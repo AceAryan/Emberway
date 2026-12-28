@@ -21,7 +21,7 @@ Close the Unity Editor (batch mode can't open a project that's already open). Un
 ./Tools/Release/release.ps1 -Version 1.1.0 -Publish -Prerelease  # build + publish as a pre-release
 ```
 
-- `-buildVersion` is passed to `ReleaseBuildTool.BuildFromCommandLine` / `BuildDevFromCommandLine`, which set `PlayerSettings.bundleVersion`.
+- `-emberwayVersion` is passed to `ReleaseBuildTool.BuildFromCommandLine` / `BuildDevFromCommandLine`, which set `PlayerSettings.bundleVersion`.
 - Logs: `Builds/build-release.log`, `Builds/build-dev.log`.
 - Zips leave out the `*_BurstDebugInformation_DoNotShip` folder.
 - `-Publish` refuses to run while local commits are unpushed. It then runs `gh release create v<v> --target main` with both zips and generated notes (`Builds/release-notes.md`). GitHub creates the `v<v>` tag on `main`.

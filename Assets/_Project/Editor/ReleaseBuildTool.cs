@@ -21,9 +21,9 @@ public static class ReleaseBuildTool
     public static void BuildDev() => Build(true);
 
     // Batch mode (Tools/Release/release.ps1 runs both):
-    //   Unity.exe -batchmode -quit -projectPath . -executeMethod ReleaseBuildTool.BuildFromCommandLine    [-buildVersion 1.1.0]
-    //   Unity.exe -batchmode -quit -projectPath . -executeMethod ReleaseBuildTool.BuildDevFromCommandLine [-buildVersion 1.1.0]
-    // -buildVersion (not -version: Unity itself takes that one) sets PlayerSettings.bundleVersion (the build folder name and the version the game reports).
+    //   Unity.exe -batchmode -quit -projectPath . -executeMethod ReleaseBuildTool.BuildFromCommandLine    [-emberwayVersion 1.1.0]
+    //   Unity.exe -batchmode -quit -projectPath . -executeMethod ReleaseBuildTool.BuildDevFromCommandLine [-emberwayVersion 1.1.0]
+    // -emberwayVersion (not -version, which Unity takes, nor -buildVersion, which GameCI passes) sets PlayerSettings.bundleVersion (the build folder name and the version the game reports).
     public static void BuildFromCommandLine() => BuildBatch(false);
 
     public static void BuildDevFromCommandLine() => BuildBatch(true);
@@ -36,7 +36,7 @@ public static class ReleaseBuildTool
 
     private static void BuildCi(bool development)
     {
-        string version = ArgValue("-buildVersion");
+        string version = ArgValue("-emberwayVersion");
         if (!string.IsNullOrEmpty(version)) PlayerSettings.bundleVersion = version.TrimStart('v');
         if (!Build(development, interactive: false))
             throw new Exception("[ReleaseBuildTool] " + (development ? "dev" : "release") + " build failed; see the log above.");
@@ -44,7 +44,7 @@ public static class ReleaseBuildTool
 
     private static void BuildBatch(bool development)
     {
-        string version = ArgValue("-buildVersion");
+        string version = ArgValue("-emberwayVersion");
         if (!string.IsNullOrEmpty(version)) PlayerSettings.bundleVersion = version.TrimStart('v');
         bool ok;
         try { ok = Build(development, interactive: false); }
