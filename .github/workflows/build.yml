@@ -1,0 +1,144 @@
+# Builds Emberway (release + dev, Windows) on GitHub with GameCI. Docs/Release.md.
+#
+# It does NOT run on ordinary pushes. It runs only when you ask:
+#   1. By hand: GitHub > Actions > "Build Emberway" > Run workflow (or: gh workflow run build.yml -f version=1.0.1)
+#      -> builds both and attaches the zips to the run (Artifacts). Tick "publish" to also make a GitHub release.
+#   2. By pushing a version tag: git tag v1.0.1 && git push origin v1.0.1
+#      -> builds both and publishes release v1.0.1 with the zips.
+#
+# Needs repository secrets UNITY_EMAIL, UNITY_PASSWORD and UNITY_LICENSE (Unity Personal; see Docs/Release.md).
+name: Build Emberway
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, e.g. 1.0.1"
+        required: true
+      publish:
+        description: "Create a GitHub release with the zips"
+        type: boolean
+        default: false
+      prerelease:
+        description: "Mark the release as a pre-release"
+        type: boolean
+        default: false
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      publish: ${{ steps.v.outputs.publish }}
+    steps:
+      - id: v
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            v="${GITHUB_REF_NAME#v}"; publish=true
+          else
+            v="${{ inputs.version }}"; v="${v#v}"; publish="${{ inputs.publish }}"
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "Building Emberway $v (publish: $publish)"
+
+  build:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavour: release
+            method: ReleaseBuildTool.CiBuild
+            suffix: ""
+          - flavour: dev
+            method: ReleaseBuildTool.CiBuildDev
+            suffix: "-dev"
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Free disk space (the Unity image is large)
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+
+      - uses: actions/checkout@v4
+
+      - name: Cache Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ matrix.flavour }}-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: |
+            Library-${{ matrix.flavour }}-
+            Library-
+
+      - name: Build (${{ matrix.flavour }})
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneWindows64
+          buildMethod: ${{ matrix.method }}
+          customParameters: -buildVersion ${{ env.VERSION }}
+          versioning: None
+
+      - name: Zip
+        run: |
+          dir="Builds/Emberway-${VERSION}${{ matrix.suffix }}"
+          zip="Emberway-${VERSION}${{ matrix.suffix }}-windows.zip"
+          sudo chown -R "$(id -u)" Builds
+          test -f "$dir/Emberway.exe" || { echo "No build at $dir"; ls -R Builds | head -50; exit 1; }
+          (cd "$dir" && zip -qr "../../$zip" . -x '*_DoNotShip/*')
+          ls -lh "$zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Emberway-${{ env.VERSION }}${{ matrix.suffix }}-windows
+          path: Emberway-${{ env.VERSION }}${{ matrix.suffix }}-windows.zip
+          retention-days: 14
+
+  release:
+    needs: [version, build]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish GitHub release
+        run: |
+          cat > notes.md <<EOF
+          ## Emberway ${VERSION} (Windows)
+
+          **Download one:**
+          - **Emberway-${VERSION}-windows.zip**: the game. Unzip anywhere and run \`Emberway.exe\`.
+          - **Emberway-${VERSION}-dev-windows.zip**: development build for testers. Dev mode is on (pause menu: **Dev: Cutscenes**, **Dev: Teleport**), errors show on screen, and the Unity profiler can attach.
+
+          See [Docs/Changelog.md](https://github.com/${{ github.repository }}/blob/v${VERSION}/Docs/Changelog.md) for what's new.
+          EOF
+          flags=""
+          if [ "${{ inputs.prerelease }}" = "true" ]; then flags="--prerelease"; fi
+          gh release create "v${VERSION}" dist/*.zip --repo "${{ github.repository }}" \
+            --title "Emberway ${VERSION}" --notes-file notes.md --target "${{ github.sha }}" $flags
