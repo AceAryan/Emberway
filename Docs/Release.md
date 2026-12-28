@@ -21,7 +21,7 @@ Close the Unity Editor (batch mode can't open a project that's already open). Un
 ./Tools/Release/release.ps1 -Version 1.1.0 -Publish -Prerelease  # build + publish as a pre-release
 ```
 
-- `-version` is passed to `ReleaseBuildTool.BuildFromCommandLine` / `BuildDevFromCommandLine`, which set `PlayerSettings.bundleVersion`.
+- `-buildVersion` is passed to `ReleaseBuildTool.BuildFromCommandLine` / `BuildDevFromCommandLine`, which set `PlayerSettings.bundleVersion`.
 - Logs: `Builds/build-release.log`, `Builds/build-dev.log`.
 - Zips leave out the `*_BurstDebugInformation_DoNotShip` folder.
 - `-Publish` refuses to run while local commits are unpushed. It then runs `gh release create v<v> --target main` with both zips and generated notes (`Builds/release-notes.md`). GitHub creates the `v<v>` tag on `main`.
@@ -33,5 +33,23 @@ By hand instead of `-Publish`: repo → *Releases* → *Draft a new release* →
 
 Versioning: `MAJOR.MINOR.PATCH`. Bump PATCH for fixes, MINOR for new content, MAJOR for save-breaking changes.
 
-## Building on GitHub instead (optional, not set up)
-GitHub Actions can build Unity projects with [GameCI](https://game.ci) (`game-ci/unity-builder`). It needs your Unity licence stored as repository secrets (`UNITY_LICENSE` or `UNITY_EMAIL`/`UNITY_PASSWORD`/`UNITY_SERIAL`). It runs on GitHub's Linux runners in Docker, and a full build takes 20–40 min of Actions minutes. For a solo project, building locally with the script is simpler; CI is worth it once several people push.
+## Building on GitHub (GameCI)
+`.github/workflows/build.yml` builds both flavours on GitHub's Linux runners with [GameCI](https://game.ci) (`game-ci/unity-builder@v4`, methods `ReleaseBuildTool.CiBuild` / `CiBuildDev`, Windows Mono target). **It never runs on ordinary pushes**, only when asked:
+
+| Trigger | What happens |
+|---|---|
+| Actions tab → *Build Emberway* → *Run workflow* (or `gh workflow run build.yml -f version=1.0.1`) | Builds both; the zips are attached to the run as *Artifacts* (kept 14 days). Tick **publish** (`-f publish=true`) to also make release `v<version>`. |
+| Pushing a tag: `git tag v1.0.1 && git push origin v1.0.1` | Builds both and publishes release `v1.0.1`. |
+
+A new run on the same ref cancels the one in progress. The `Library` folder is cached between runs. A cold build takes roughly 20–40 min; the repo is public, so standard runners cost nothing.
+
+### One-time setup: Unity licence secrets
+GameCI needs a Unity Personal licence. Store three repository secrets (Settings → Secrets and variables → Actions, or `gh secret set NAME`). GitHub encrypts them; they are never shown in logs.
+
+| Secret | Value |
+|---|---|
+| `UNITY_EMAIL` | Unity account email |
+| `UNITY_PASSWORD` | Unity account password |
+| `UNITY_LICENSE` | Full contents of the `Unity_lic.ulf` licence file |
+
+Getting `Unity_lic.ulf`: in Unity Hub, *Preferences → Licenses → Add → Get a free personal license*. The file appears at `C:\ProgramData\Unity\Unity_lic.ulf`. Then run `gh secret set UNITY_LICENSE < C:\ProgramData\Unity\Unity_lic.ulf`. Newer Hubs may only keep an entitlement licence (`%LOCALAPPDATA%\Unity\licenses`) and write no `.ulf`; in that case follow GameCI's current activation guide (game.ci/docs/github/activation). A Personal licence can expire; if builds start failing at activation, refresh the file and the secret.

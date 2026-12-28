@@ -4,7 +4,7 @@
 
 ### Added
 - `Visuals/DeathFx.cs`: on death an enemy's sprite becomes "remains" that hop away from the killing blow (flyers drop to the ground), char from white-hot to ash and collapse into falling ash and rising embers. Bosses (unscaled time, during the victory slow-motion) smoulder for 1.4 s, crack open with four ember bursts and shakes, then collapse.
-- **Release script** (`Tools/Release/release.ps1`, [Release.md](Release.md)): builds the release and dev builds, zips both, `-Publish` makes a GitHub release. `ReleaseBuildTool.BuildDevFromCommandLine` and `-version`.
+- **Release script** (`Tools/Release/release.ps1`, [Release.md](Release.md)): builds the release and dev builds, zips both, `-Publish` makes a GitHub release. `ReleaseBuildTool.BuildDevFromCommandLine` and `-buildVersion`.
 - **Dev mode** (`Core/DevMode.cs`): pause menu **Dev: Cutscenes** (replay any cutscene) and **Dev: Teleport** (any room, picked on the map; doesn't save). On in the Editor and dev builds; F10 on the pause menu in release.
 - `PlayerFx.LandDust`: two dust fans when Mira lands from a fall faster than 7 u/s.
 
