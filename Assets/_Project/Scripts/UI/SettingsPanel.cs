@@ -27,7 +27,7 @@ public class SettingsPanel
     public SettingsPanel(Transform canvas)
     {
         _panel = UIKit.Rect(canvas, "Settings", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, 820f));
-        UIKit.Box(_panel, UIKit.Panel);
+        UIKit.Frame(_panel);
         UIKit.Label(UIKit.Rect(_panel, "Title", new Vector2(0.5f, 1f), new Vector2(0f, -55f), new Vector2(1000f, 70f)),
                     "Settings", 50, UIKit.Ember, TextAnchor.MiddleCenter, FontStyle.Bold);
         _hint = UIKit.Label(UIKit.Rect(_panel, "Hint", new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(1000f, 40f)),

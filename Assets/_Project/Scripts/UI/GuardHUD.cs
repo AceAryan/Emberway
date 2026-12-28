@@ -32,9 +32,9 @@ public class GuardHUD : MonoBehaviour
         _group = _root.gameObject.AddComponent<CanvasGroup>();
         UIKit.Label(UIKit.Rect(_root, "Label", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(80f, 30f)),
                     "GUARD", 18, UIKit.Muted, TextAnchor.MiddleLeft, FontStyle.Bold);
-        RectTransform back = UIKit.Rect(_root, "Back", new Vector2(0f, 0.5f), new Vector2(84f, 0f), new Vector2(150f, 12f));
-        UIKit.Box(back, UIKit.Ink);
-        RectTransform fill = UIKit.Rect(back, "Fill", new Vector2(0f, 0.5f), new Vector2(2f, 0f), new Vector2(146f, 8f));
+        RectTransform back = UIKit.Rect(_root, "Back", new Vector2(0f, 0.5f), new Vector2(84f, 0f), new Vector2(158f, 16f));
+        UIKit.BarFrame(back);
+        RectTransform fill = UIKit.Rect(back, "Fill", new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(150f, 8f));
         _fill = UIKit.Box(fill, Calm);
         _fill.type = Image.Type.Filled;
         _fill.fillMethod = Image.FillMethod.Horizontal;

@@ -53,6 +53,12 @@ public class IconRow
 
     public void Pop(int index, float duration) => _popTimers[index] = duration;
 
+    // Direct scale (e.g. a heartbeat); ignored while that icon is popping.
+    public void SetScale(int index, float scale)
+    {
+        if (_popTimers[index] <= 0f) _icons[index].rectTransform.localScale = Vector3.one * scale;
+    }
+
     // Call every frame with unscaled delta time (so pops play during pause / hit-stop).
     public void Tick(float unscaledDeltaTime, float popScale, float popDuration)
     {

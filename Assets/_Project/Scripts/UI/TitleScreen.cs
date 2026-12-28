@@ -72,6 +72,11 @@ public class TitleScreen : MonoBehaviour
 
         _logo = UIKit.Rect(transform, "Logo", new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1400f, 200f));
         UIKit.Label(_logo, "EMBERWAY", 150, UIKit.Ember, TextAnchor.MiddleCenter, FontStyle.Bold);
+        // 5.6 Polish: a thick ink outline around the logo (pixel-style) and an ornamental rule under it
+        Outline ink = _logo.GetComponent<Text>().gameObject.AddComponent<Outline>();
+        ink.effectColor = UIKit.Ink;
+        ink.effectDistance = new Vector2(6f, -6f);
+        UIKit.Divider(UIKit.Rect(_logo, "Rule", new Vector2(0.5f, 0f), new Vector2(0f, -150f), new Vector2(384f, 20f)));   // under the subtitle
         UIKit.Label(UIKit.Rect(transform, "Sub", new Vector2(0.5f, 1f), new Vector2(0f, -305f), new Vector2(1400f, 50f)),
                     "the long way home", 36, UIKit.Paper, TextAnchor.MiddleCenter, FontStyle.Italic);
 
@@ -83,13 +88,13 @@ public class TitleScreen : MonoBehaviour
         _main.Add("Quit", Quit);
 
         _slotPanel = UIKit.Rect(transform, "Slots", new Vector2(0.5f, 0.5f), new Vector2(0f, -120f), new Vector2(1300f, 520f));
-        UIKit.Box(_slotPanel, UIKit.Panel);
+        UIKit.Frame(_slotPanel);
         UIKit.Label(UIKit.Rect(_slotPanel, "Title", new Vector2(0.5f, 1f), new Vector2(0f, -45f), new Vector2(1200f, 60f)),
                     "Choose a journey", 42, UIKit.Ember, TextAnchor.MiddleCenter, FontStyle.Bold);
         _slots = new MenuList(_slotPanel, new Vector2(0.5f, 1f), new Vector2(0f, -90f), 1200f, 130f, 34);
 
         _actionPanel = UIKit.Rect(transform, "SlotActions", new Vector2(0.5f, 0.5f), new Vector2(0f, -120f), new Vector2(700f, 420f));
-        UIKit.Box(_actionPanel, UIKit.Panel);
+        UIKit.Frame(_actionPanel);
         _actionTitle = UIKit.Label(UIKit.Rect(_actionPanel, "Title", new Vector2(0.5f, 1f), new Vector2(0f, -45f), new Vector2(640f, 60f)),
                                    "", 40, UIKit.Ember, TextAnchor.MiddleCenter, FontStyle.Bold);
         _slotActions = new MenuList(_actionPanel, new Vector2(0.5f, 1f), new Vector2(0f, -100f), 640f, 66f, 36);

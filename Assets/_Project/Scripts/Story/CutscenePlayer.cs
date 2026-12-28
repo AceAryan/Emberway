@@ -225,7 +225,7 @@ public class CutscenePlayer : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.matchWidthOrHeight = 0.5f;
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        Font font = UIKit.Font;
 
         RectTransform root = Rect("Root", transform, Vector2.zero, Vector2.one);
         _root = root.gameObject.AddComponent<CanvasGroup>();

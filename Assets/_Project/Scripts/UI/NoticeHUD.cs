@@ -36,7 +36,7 @@ public class NoticeHUD : MonoBehaviour
 
     private void Awake()
     {
-        _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        _font = UIKit.Font;
         var canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 900;   // above the HUD, below the ScreenFader (1000) and cutscenes
@@ -124,7 +124,7 @@ public class NoticeHUD : MonoBehaviour
         bodyRt.sizeDelta = new Vector2(width, height);
 
         float titleH = slot.Title != null ? 30f : 0f;
-        const float padX = 36f, padY = 18f;
+        const float padX = 48f, padY = 28f;   // room for the frame's 8-unit border
         slot.Root.sizeDelta = new Vector2(width + padX * 2f, height + titleH + padY * 2f);
         bodyRt.anchoredPosition = new Vector2(0f, -titleH * 0.5f);
         if (slot.Title != null) slot.Title.rectTransform.anchoredPosition = new Vector2(0f, (height + titleH) * 0.5f - titleH * 0.5f + 2f);
@@ -141,21 +141,7 @@ public class NoticeHUD : MonoBehaviour
         slot.Group.blocksRaycasts = slot.Group.interactable = false;
 
         if (framed)
-        {
-            slot.Frame = root.gameObject.AddComponent<Image>();
-            slot.Frame.color = new Color(0.05f, 0.08f, 0.07f, 0.86f);
-            slot.Frame.raycastTarget = false;
-            // Thin ember line along the top edge.
-            var line = new GameObject("Ember", typeof(RectTransform)).GetComponent<RectTransform>();
-            line.SetParent(root, false);
-            line.anchorMin = new Vector2(0f, 1f);
-            line.anchorMax = new Vector2(1f, 1f);
-            line.sizeDelta = new Vector2(0f, 3f);
-            line.anchoredPosition = new Vector2(0f, -1.5f);
-            var img = line.gameObject.AddComponent<Image>();
-            img.color = new Color(1f, 0.6f, 0.24f, 0.9f);   // palette EMBER
-            img.raycastTarget = false;
-        }
+            slot.Frame = UIKit.Frame(root, 0.92f, pop: false);   // 5.6: the gold-trimmed pixel panel (this HUD fades it itself)
 
         slot.Body = MakeText(root, "Body", size, style, new Color(1f, 0.96f, 0.76f));   // palette SPARK
         if (title != null)
@@ -182,8 +168,8 @@ public class NoticeHUD : MonoBehaviour
         text.lineSpacing = 1.1f;
         text.raycastTarget = false;
         var shadow = rt.gameObject.AddComponent<Shadow>();
-        shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
-        shadow.effectDistance = new Vector2(2f, -2f);
+        shadow.effectColor = new Color(0.17f, 0.11f, 0.18f, 0.9f);
+        shadow.effectDistance = new Vector2(3f, -3f);
         return text;
     }
 }

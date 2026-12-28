@@ -65,9 +65,9 @@ public class DialogueBox : MonoBehaviour
         _openedFrame = Time.frameCount;
         UIKit.MakeCanvas(gameObject, 1050);
         _box = UIKit.Rect(transform, "Box", new Vector2(0.5f, 0f), new Vector2(0f, 50f), new Vector2(1560f, 300f), new Vector2(0.5f, 0f));
-        UIKit.Box(_box, UIKit.Panel);
+        UIKit.Frame(_box);
         _portraitFrame = UIKit.Rect(_box, "Portrait", new Vector2(0f, 0.5f), new Vector2(30f, 0f), new Vector2(256f, 256f), new Vector2(0f, 0.5f));
-        UIKit.Box(_portraitFrame, new Color(0.16f, 0.12f, 0.18f, 1f));
+        UIKit.Frame(_portraitFrame, 1f);
         _portrait = UIKit.Icon(UIKit.Rect(_portraitFrame, "Image", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(240f, 240f)), null);
         _name = UIKit.Label(UIKit.Rect(_box, "Name", new Vector2(0f, 1f), new Vector2(316f, -40f), new Vector2(900f, 50f), new Vector2(0f, 0.5f)),
                             "", 40, UIKit.Ember, TextAnchor.MiddleLeft, FontStyle.Bold);

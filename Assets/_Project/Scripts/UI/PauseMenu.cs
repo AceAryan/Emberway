@@ -39,7 +39,7 @@ public class PauseMenu : MonoBehaviour
         UIKit.MakeCanvas(gameObject, 960);
         UIKit.Box(UIKit.Stretch(transform, "Dim"), UIKit.Dim);
         _main = UIKit.Rect(transform, "Main", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640f, 600f));
-        UIKit.Box(_main, UIKit.Panel);
+        UIKit.Frame(_main);
         UIKit.Label(UIKit.Rect(_main, "Title", new Vector2(0.5f, 1f), new Vector2(0f, -55f), new Vector2(560f, 70f)),
                     "Paused", 52, UIKit.Ember, TextAnchor.MiddleCenter, FontStyle.Bold);
         GameSession session = GameSession.Instance;

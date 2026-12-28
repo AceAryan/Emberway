@@ -598,7 +598,7 @@ public static class WorldBuilder
         tm.fontSize = 48;
         tm.characterSize = 0.05f;
         tm.color = new Color(1f, 0.96f, 0.76f);   // palette SPARK
-        tm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        tm.font = UIKit.Font;
         var mr = label.GetComponent<MeshRenderer>();
         mr.sharedMaterial = tm.font.material;
         mr.sortingOrder = TextOrder;

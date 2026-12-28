@@ -52,7 +52,7 @@ public class HearthMenu : MonoBehaviour
 
         // ---- main ----
         _mainPanel = UIKit.Rect(transform, "Main", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 470f));
-        UIKit.Box(_mainPanel, UIKit.Panel);
+        UIKit.Frame(_mainPanel);
         UIKit.Label(UIKit.Rect(_mainPanel, "Title", new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(560f, 60f)),
                     "Ember Hearth", 48, UIKit.Ember, TextAnchor.MiddleCenter, FontStyle.Bold);
         UIKit.Label(UIKit.Rect(_mainPanel, "Sub", new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(560f, 40f)),
@@ -63,7 +63,7 @@ public class HearthMenu : MonoBehaviour
 
         // ---- skills ----
         _skillPanel = UIKit.Rect(transform, "Skills", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1500f, 860f));
-        UIKit.Box(_skillPanel, UIKit.Panel);
+        UIKit.Frame(_skillPanel);
         UIKit.Label(UIKit.Rect(_skillPanel, "Title", new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(1400f, 60f)),
                     "Skills", 48, UIKit.Ember, TextAnchor.MiddleCenter, FontStyle.Bold);
         ProgressionArt art = ProgressionArt.Instance;

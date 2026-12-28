@@ -24,6 +24,10 @@ public class MenuList
     private readonly float _spacing, _width;
     private readonly int _fontSize;
     private readonly TextAnchor _align;
+    // 5.6 Polish: a highlight bar that glides to the selected row, a bobbing ember cursor, a pop on change
+    private RectTransform _highlight, _cursor;
+    private float _highlightY;
+    private int _shownIndex = -1;
     public int Index { get; set; }
     public RectTransform Root => _root;
     public int Count => _items.Count;
@@ -36,6 +40,12 @@ public class MenuList
         _spacing = spacing;
         _fontSize = fontSize;
         _align = align;
+        _highlight = UIKit.Rect(_root, "Highlight", new Vector2(0.5f, 1f), new Vector2(0f, -spacing * 0.5f),
+                                new Vector2(width + 40f, spacing * 0.92f));
+        UIKit.SelectFrame(_highlight);
+        _cursor = UIKit.Rect(_highlight, "Cursor", new Vector2(0f, 0.5f), new Vector2(22f, 0f), new Vector2(32f, 36f));
+        Image cur = UIKit.Icon(_cursor, UIKit.Plain("cursor"));
+        if (cur.sprite == null) cur.enabled = false;
     }
 
     public Item Add(string label, Action confirm = null, Func<string> value = null, Action<int> adjust = null, Func<bool> enabled = null)
@@ -53,6 +63,7 @@ public class MenuList
         foreach (Item i in _items) UnityEngine.Object.Destroy(i.Text.gameObject);
         _items.Clear();
         Index = 0;
+        _shownIndex = -1;
     }
 
     public void SetActive(bool on) => _root.gameObject.SetActive(on);
@@ -86,18 +97,43 @@ public class MenuList
             used = true;
         }
         Refresh();
+        Animate();
         return used;
+    }
+
+    private void Animate()
+    {
+        if (_highlight == null) return;
+        float target = -Index * _spacing - _spacing * 0.5f;
+        _highlightY = Mathf.Lerp(_highlightY, target, 1f - Mathf.Exp(-22f * Time.unscaledDeltaTime));
+        _highlight.anchoredPosition = new Vector2(0f, _highlightY);
+        _cursor.anchoredPosition = new Vector2(22f + Mathf.Sin(Time.unscaledTime * 6f) * 4f, 0f);
+        for (int i = 0; i < _items.Count; i++)
+        {
+            Transform t = _items[i].Text.transform;
+            t.localScale = Vector3.Lerp(t.localScale, Vector3.one, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+        }
     }
 
     public void Refresh()
     {
+        if (_highlight != null)
+        {
+            _highlight.gameObject.SetActive(_items.Count > 0);
+            _highlight.SetAsFirstSibling();                       // behind the texts
+            if (_shownIndex < 0) _highlightY = -Index * _spacing - _spacing * 0.5f;   // first show: no glide
+            if (Index != _shownIndex && _shownIndex >= 0 && Index < _items.Count)
+                _items[Index].Text.transform.localScale = Vector3.one * 1.08f;        // a little pop
+            _shownIndex = Index;
+            _highlight.anchoredPosition = new Vector2(0f, _highlightY);
+        }
         for (int i = 0; i < _items.Count; i++)
         {
             Item it = _items[i];
             bool on = i == Index;
-            string value = it.Value != null ? "   " + (it.Adjust != null && on ? "< " + it.Value() + " >" : it.Value()) : "";
-            it.Text.text = (on ? "> " : "") + it.Label + value + (on && it.Value == null ? " <" : "");
-            it.Text.color = !it.IsEnabled ? UIKit.Muted : on ? UIKit.Ember : UIKit.Paper;
+            string value = it.Value != null ? "   " + (it.Adjust != null && on ? "<  " + it.Value() + "  >" : it.Value()) : "";
+            it.Text.text = it.Label + value;
+            it.Text.color = !it.IsEnabled ? UIKit.Muted : on ? UIKit.Gold : UIKit.Paper;
         }
     }
 }

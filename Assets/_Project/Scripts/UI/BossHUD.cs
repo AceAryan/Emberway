@@ -51,13 +51,13 @@ public class BossHUD : MonoBehaviour
         _barGroup = bar.gameObject.AddComponent<CanvasGroup>();
         _name = UIKit.Label(UIKit.Rect(bar, "Name", new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(1100f, 36f)),
                             "", 30, UIKit.Paper, TextAnchor.MiddleCenter, FontStyle.Bold);
-        RectTransform back = UIKit.Rect(bar, "Back", new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(1100f, 22f));
-        UIKit.Box(back, UIKit.Ink);
+        RectTransform back = UIKit.Rect(bar, "Back", new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(1100f, 26f));
+        UIKit.BarFrame(back);
         _chip = Fill(back, "Chip", ChipColor, 18f);
         _health = Fill(back, "Health", HealthColor, 18f);
-        RectTransform pBack = UIKit.Rect(bar, "PostureBack", new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(600f, 10f));
-        UIKit.Box(pBack, UIKit.Ink);
-        _posture = Fill(pBack, "Posture", PostureColor, 6f);
+        RectTransform pBack = UIKit.Rect(bar, "PostureBack", new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(600f, 16f));
+        UIKit.BarFrame(pBack);
+        _posture = Fill(pBack, "Posture", PostureColor, 8f);
         _postureRow = pBack.gameObject;
 
         RectTransform card = UIKit.Rect(transform, "Title", new Vector2(0.5f, 0.5f), new Vector2(0f, 140f), new Vector2(1600f, 220f));
@@ -72,7 +72,7 @@ public class BossHUD : MonoBehaviour
 
     private static Image Fill(RectTransform parent, string name, Color color, float height)
     {
-        RectTransform rt = UIKit.Rect(parent, name, new Vector2(0f, 0.5f), new Vector2(2f, 0f), new Vector2(parent.sizeDelta.x - 4f, height), new Vector2(0f, 0.5f));
+        RectTransform rt = UIKit.Rect(parent, name, new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(parent.sizeDelta.x - 8f, height), new Vector2(0f, 0.5f));
         Image img = UIKit.Box(rt, color);
         img.sprite = UIKit.WhiteSprite;
         img.type = Image.Type.Filled;
