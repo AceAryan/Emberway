@@ -191,4 +191,62 @@ public class WorldTests
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
         }
     }
+
+    [Test]   // JsonUtility: Unity's runner only
+    public void Save_MigratesVersion1()
+    {
+        SaveData d = SaveSerializer.FromJson("{\"Version\": 1, \"HearthRoom\": \"Hut\", \"HearthId\": \"hut_hearth\", \"Flags\": [\"dragon_rescued\"]}");
+        Assert.IsNotNull(d);
+        Assert.AreEqual(SaveData.CurrentVersion, d.Version);
+        Assert.AreEqual(1, d.DragonStage);
+        Assert.AreEqual(0, d.Sparks);
+        Assert.IsNotNull(d.Skills);
+        Assert.IsTrue(d.HasFlag(WorldFlags.DragonRescued));
+    }
+
+    // ---------------- Phase 6 layout keys ----------------
+
+    private const string Gated =
+        "name: Gate\n" +
+        "dark: yes\n" +
+        "shrine: light\n" +
+        "door A: Left B\n" +
+        "gate A: light\n" +
+        "---\n" +
+        "A..%..+..$..o\n" +
+        "#############\n";
+
+    [Test]
+    public void Layout_ParsesProgressionTilesAndGates()
+    {
+        RoomLayout l = RoomLayout.Parse(Gated);
+        Assert.IsTrue(l.IsValid, string.Join("; ", l.Errors));
+        Assert.IsTrue(l.Dark);
+        Assert.AreEqual("light", l.Shrine);
+        Assert.AreEqual("light", l.FindDoor('A').Requires);
+        Assert.AreEqual('%', l.At(3, 1));
+        Assert.AreEqual('o', l.At(12, 1));
+    }
+
+    [Test]
+    public void Layout_RejectsBadGatesAndShrines()
+    {
+        Assert.IsFalse(RoomLayout.Parse(Gated.Replace("gate A: light", "gate A: teleport")).IsValid);
+        Assert.IsFalse(RoomLayout.Parse(Gated.Replace("gate A: light", "gate B: light")).IsValid);
+        Assert.IsFalse(RoomLayout.Parse(Gated.Replace("shrine: light\n", "")).IsValid);
+    }
+
+    [Test]
+    public void Requirements_AbilitiesAndFlags()
+    {
+        var d = new SaveData();
+        Assert.IsTrue(RoomLayout.IsMet("", d));
+        Assert.IsFalse(RoomLayout.IsMet("light", d));
+        Assert.IsFalse(RoomLayout.IsMet("flag:boss_hunters", d));
+        d.GrantAbility(Ability.CandleLight);
+        d.SetFlag("boss_hunters");
+        Assert.IsTrue(RoomLayout.IsMet("light", d));
+        Assert.IsTrue(RoomLayout.IsMet("flag:boss_hunters", d));
+        Assert.IsFalse(RoomLayout.IsMet("light", null));
+    }
 }

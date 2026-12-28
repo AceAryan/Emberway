@@ -13,6 +13,9 @@ using System.Globalization;
 //   door A: Hut B                   (letter A in the grid = door to room "Hut", arriving at its door B)
 //   sign 1: Hold JUMP to jump higher      (digit 1 in the grid = a signpost with this text)
 //   notice 2: Hunters!                    (digit 2 = an invisible zone: walking in shows an on-screen notice)
+//   dark: yes                       (Phase 6: nearly black room; needs the dragon's Candle Light)
+//   gate A: light                   (Phase 6: door A only opens with an ability (fireball/light/wings) or flag:<name>)
+//   shrine: light                   (Phase 6: the ability the room's '$' shrine teaches)
 //   ---
 //   <grid, one character per 1x1 tile, top row first>
 //
@@ -21,6 +24,7 @@ using System.Globalization;
 //   @  default spawn         *  hearth            &  captive-dragon spot  u  hut
 //   |  tree                  !  far tree          b  bush                 1-9 sign / notice
 //   h  hound                 t  trapper           g  gunner
+//   %  bramble (burnable)    +  heart shard       $  ember shrine         o  spark jar
 //   A-Z door cells (must be declared with "door X:" and touch the room's edge)
 public class RoomLayout
 {
@@ -33,6 +37,7 @@ public class RoomLayout
         public char TargetDoor;
         public Edge Edge;
         public int MinX, MinY, MaxX, MaxY;   // cells, y = 0 is the BOTTOM row
+        public string Requires = "";         // "" = always open; ability id or "flag:<name>"
     }
 
     public string Name = "";
@@ -40,6 +45,9 @@ public class RoomLayout
     public string Ambience = "forest";
     public string Light = "";            // ambient light colour (hex); empty = the ambience's default
     public float LightIntensity = -1f;
+    public bool Dark;
+    public string Shrine = "";                                   // ability id taught by '$'
+    public readonly Dictionary<char, string> Gates = new Dictionary<char, string>();   // door letter -> requirement
     public int Width, Height;
     public readonly List<Door> Doors = new List<Door>();
     public readonly Dictionary<char, string> Signs = new Dictionary<char, string>();
@@ -93,6 +101,7 @@ public class RoomLayout
         layout.BuildGrid(rows);
         layout.CollectDoors(doorTargets);
         layout.CheckDigits();
+        layout.CheckShrine();
         return layout;
     }
 
@@ -111,6 +120,18 @@ public class RoomLayout
         if (key == "name") Name = value;
         else if (key == "background") Background = value.TrimStart('#');
         else if (key == "ambience") Ambience = value;
+        else if (key == "dark") Dark = value.ToLowerInvariant() is "yes" or "true" or "1";
+        else if (key == "shrine")
+        {
+            if (AbilityIds.TryParse(value, out _)) Shrine = value.Trim().ToLowerInvariant();
+            else Errors.Add($"line {lineNo}: unknown ability '{value}' (fireball, light, wings)");
+        }
+        else if (key.StartsWith("gate ") && key.Length == 6 && char.IsUpper(key[5]))
+        {
+            string req = value.Trim();
+            if (req.StartsWith("flag:") && req.Length > 5 || AbilityIds.TryParse(req, out _)) Gates[key[5]] = req.ToLowerInvariant().StartsWith("flag:") ? req : req.ToLowerInvariant();
+            else Errors.Add($"line {lineNo}: gate must be 'gate X: <fireball|light|wings|flag:name>'");
+        }
         else if (key == "light")
         {
             string[] parts = value.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
@@ -138,7 +159,7 @@ public class RoomLayout
             Errors.Add($"line {lineNo}: unknown key '{key}'");
     }
 
-    private const string Known = ".#-^@*&u|!bhtg";
+    private const string Known = ".#-^@*&u|!bhtg%+$o";
 
     private void BuildGrid(List<string> rows)
     {
@@ -175,6 +196,24 @@ public class RoomLayout
             }
     }
 
+    private void CheckShrine()
+    {
+        bool has = false;
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+                if (_cells[x, y] == '$') has = true;
+        if (has && Shrine.Length == 0) Errors.Add("'$' shrine in the grid needs a 'shrine: <ability>' line");
+    }
+
+    // Requirement check shared by doors and tests: "" = open, ability id, or "flag:<name>".
+    public static bool IsMet(string requirement, SaveData data)
+    {
+        if (string.IsNullOrEmpty(requirement)) return true;
+        if (data == null) return false;
+        if (requirement.StartsWith("flag:")) return data.HasFlag(requirement.Substring(5));
+        return AbilityIds.TryParse(requirement, out Ability a) && data.HasAbility(a);
+    }
+
     private void CollectDoors(Dictionary<char, (string room, char door)> targets)
     {
         var seen = new Dictionary<char, Door>();
@@ -201,6 +240,7 @@ public class RoomLayout
             }
             d.TargetRoom = target.room;
             d.TargetDoor = target.door;
+            if (Gates.TryGetValue(d.Letter, out string req)) d.Requires = req;
             if (d.MinX == 0 && d.MaxX == 0) d.Edge = Edge.Left;
             else if (d.MinX == Width - 1 && d.MaxX == Width - 1) d.Edge = Edge.Right;
             else if (d.MinY == 0 && d.MaxY == 0) d.Edge = Edge.Bottom;
@@ -214,6 +254,8 @@ public class RoomLayout
         }
         foreach (char letter in targets.Keys)
             if (!seen.ContainsKey(letter)) Errors.Add($"door {letter} is declared but not in the grid");
+        foreach (char letter in Gates.Keys)
+            if (!targets.ContainsKey(letter)) Errors.Add($"gate {letter} has no 'door {letter}:' line");
         Doors.Sort((a, b) => a.Letter.CompareTo(b.Letter));
     }
 

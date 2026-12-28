@@ -11,11 +11,16 @@ public class RoomDoor : MonoBehaviour
     [SerializeField] private RoomLayout.Edge _edge;
     [Tooltip("Arrival point when coming IN through this door (inside the room, outside the trigger).")]
     [SerializeField] private Transform _spawnPoint;
+    [Tooltip("Phase 6: \"\" = open; an ability (fireball, light, wings) or flag:<name> needed to pass.")]
+    [SerializeField] private string _requires = "";
 
     public string DoorId => _doorId;
     public string TargetRoom => _targetRoom;
     public string TargetDoor => _targetDoor;
     public RoomLayout.Edge Edge => _edge;
+    public string Requires => _requires;
+    public bool IsOpen => RoomLayout.IsMet(_requires, Progress.Data);
+    public void SetRequirement(string requires) => _requires = requires ?? "";
     public Vector2 SpawnPoint => _spawnPoint != null ? (Vector2)_spawnPoint.position : (Vector2)transform.position;
 
     // Facing when arriving through this door: into the room.
@@ -39,6 +44,7 @@ public class RoomDoor : MonoBehaviour
     {
         if (!other.CompareTag("Player") || WorldManager.Instance == null) return;
         if (!other.TryGetComponent(out PlayerController player) || player.IsRespawning || player.IsDead) return;
+        if (!IsOpen) return;   // the DoorGate's wall and message handle it
         WorldManager.Instance.UseDoor(this);
     }
 

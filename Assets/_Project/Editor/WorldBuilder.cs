@@ -26,6 +26,8 @@ public static class WorldBuilder
     private const string SpriteLitMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat";
     private const string SpriteUnlitMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
     private const string EnvArt = "Assets/Art/Sprites/World/Environment/";
+    private const string PickupArt = "Assets/Art/Sprites/World/Pickups/";
+    private const int PickupOrder = 2, GateVeilOrder = 9;
 
     // Sorting orders (see CLAUDE.md): far trees -20, trees -10, hut -5, bushes/signs -1, ground 0,
     // grass/planks 1, thorns/hearth 2, enemies 3, dragon 4, Mira 5, projectiles 30, effects 40, prompts 45.
@@ -46,6 +48,7 @@ public static class WorldBuilder
         public Tile[] Shade;
         public Sprite[] Rock, Fern, Roots, Mushroom, Leaf;
         public Sprite Firefly, Dust, Ember;
+        public Sprite[] Bramble, Shard, Shrine, ShrineSpent, Cache;   // Phase 6
         public readonly Dictionary<string, Sprite> Backdrop = new Dictionary<string, Sprite>();
     }
 
@@ -58,6 +61,7 @@ public static class WorldBuilder
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         if (LoadArt() == null) return;   // creates/updates tiles and the hearth set, checks the art exists
+        ProgressionSetupTool.EnsureAssets();
         if (!BuildCore()) return;
         int rooms = BuildAllRooms();
         UpdateBuildSettings();
@@ -70,6 +74,7 @@ public static class WorldBuilder
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         if (LoadArt() == null) return;
+        ProgressionSetupTool.EnsureAssets();
         string open = SceneManager.GetActiveScene().path;
         int rooms = BuildAllRooms();
         UpdateBuildSettings();
@@ -114,12 +119,17 @@ public static class WorldBuilder
             Firefly = First(EnvArt + "env_particle_firefly.png"),
             Dust = First(EnvArt + "env_particle_dust.png"),
             Ember = First(EnvArt + "env_particle_ember.png"),
+            Bramble = CombatSetupTool.LoadFrames(PickupArt + "pickup_bramble.png"),
+            Shard = CombatSetupTool.LoadFrames(PickupArt + "pickup_shard.png"),
+            Shrine = CombatSetupTool.LoadFrames(PickupArt + "pickup_shrine.png"),
+            ShrineSpent = CombatSetupTool.LoadFrames(PickupArt + "pickup_shrine_spent.png"),
+            Cache = CombatSetupTool.LoadFrames(PickupArt + "pickup_cache.png"),
         };
         foreach (string layer in new[] { "forest_sky", "forest_hills", "forest_pines", "forest_trees", "cave_back", "cave_pillars" })
             art.Backdrop[layer] = First(EnvArt + "env_bg_" + layer + ".png");
         Sprite[] ground = CombatSetupTool.LoadFrames(ForestArt + "forest_ground.png");
         Sprite[] shade = CombatSetupTool.LoadFrames(EnvArt + "env_decor_shade.png");
-        if (ground.Length != 32 || art.Plank.Length != 3 || art.Tree == null || shade.Length != 3 || art.Firefly == null)
+        if (ground.Length != 32 || art.Plank.Length != 3 || art.Tree == null || shade.Length != 3 || art.Firefly == null || art.Bramble.Length != 3)
         {
             Debug.LogError("[WorldBuilder] Forest / environment sprites missing. Run python Tools/ArtGen/build.py and let Unity import them.");
             return null;
@@ -306,6 +316,7 @@ public static class WorldBuilder
         GameObject doors = Child(root, "Doors", Vector3.zero);
         Transform spawn = null;
         int hearths = 0;
+        var brambleDone = new HashSet<Vector2Int>();
 
         for (int y = 0; y < layout.Height; y++)
         {
@@ -348,6 +359,12 @@ public static class WorldBuilder
                     case 'h': PlaceEnemy(enemies, EnemySetupTool.HoundPrefab, "Hound", x, y); break;
                     case 't': PlaceEnemy(enemies, EnemySetupTool.TrapperPrefab, "Trapper", x, y); break;
                     case 'g': PlaceEnemy(enemies, EnemySetupTool.GunnerPrefab, "Gunner", x, y); break;
+                    case '%':
+                        if (!brambleDone.Contains(new Vector2Int(x, y))) BuildBramble(props, layout, x, y, groundLayer, art, brambleDone);
+                        break;
+                    case '+': BuildShard(props, layout, x, y, art); break;
+                    case '$': BuildShrine(props, layout, x, y, art); break;
+                    case 'o': BuildCache(props, layout, x, y, art); break;
                     default:
                         if (char.IsDigit(c) && layout.Signs.TryGetValue(c, out string text))
                             BuildSign(props, text, x, y, art);
@@ -362,6 +379,7 @@ public static class WorldBuilder
         foreach (RoomLayout.Door d in layout.Doors)
         {
             RoomDoor door = BuildDoor(doors, layout, d);
+            if (!string.IsNullOrEmpty(d.Requires)) BuildDoorGate(door, layout, d, groundLayer, art);
             if (firstDoor == null) firstDoor = door;
         }
         if (spawn == null)   // no '@': start at the first door's arrival point
@@ -391,6 +409,7 @@ public static class WorldBuilder
         if (RoomLayout.TryParseHex(layout.Background, out float r, out float g, out float b)) bg = new Color(r, g, b);
         room.Configure(layout.Name, poly, spawn, bg);
         room.SetAmbience(layout.Ambience);
+        room.SetDark(layout.Dark);
         AmbientLight(layout, out Color lightColor, out float lightIntensity);
         room.SetLighting(lightColor, lightIntensity);
 
@@ -516,6 +535,94 @@ public static class WorldBuilder
                 if (!layout.IsSolid(cx, y) && layout.IsSolid(cx, y - 1))
                     return new Vector3(cx + 0.5f, y + 0.6f, 0f);
         return new Vector3(d.MinX + (d.MaxX - d.MinX + 1) * 0.5f, 3f, 0f);
+    }
+
+    // =====================================================================
+    // Phase 6: progression pickups and gates
+    // =====================================================================
+
+    // A connected patch of '%' cells = one bramble gate (burns as a whole). Each cell is solid.
+    private static void BuildBramble(GameObject parent, RoomLayout layout, int x0, int y0, int groundLayer, Art art, HashSet<Vector2Int> done)
+    {
+        var cells = new List<Vector2Int>();
+        var queue = new Queue<Vector2Int>();
+        queue.Enqueue(new Vector2Int(x0, y0));
+        done.Add(new Vector2Int(x0, y0));
+        while (queue.Count > 0)
+        {
+            Vector2Int c = queue.Dequeue();
+            cells.Add(c);
+            foreach (Vector2Int n in new[] { c + Vector2Int.up, c + Vector2Int.down, c + Vector2Int.left, c + Vector2Int.right })
+                if (layout.At(n.x, n.y) == '%' && done.Add(n)) queue.Enqueue(n);
+        }
+        int minX = int.MaxValue, minY = int.MaxValue;
+        foreach (Vector2Int c in cells) { minX = Mathf.Min(minX, c.x); minY = Mathf.Min(minY, c.y); }
+        var gate = Child(parent, "Bramble Gate", new Vector3(minX + 0.5f, minY + 0.5f, 0f));
+        gate.layer = groundLayer;
+        var renderers = new List<SpriteRenderer>();
+        foreach (Vector2Int c in cells)
+        {
+            var cell = Sprite(gate, "Bramble", art.Bramble[Hash(c.x, c.y, 31) % art.Bramble.Length], new Vector3(c.x + 0.5f, c.y + 0.5f, 0f), ThornOrder, art);
+            cell.layer = groundLayer;
+            var box = cell.AddComponent<BoxCollider2D>();
+            box.size = Vector2.one;
+            renderers.Add(cell.GetComponent<SpriteRenderer>());
+        }
+        gate.AddComponent<BrambleGate>().Configure($"{layout.Name}/{minX}_{minY}", renderers.ToArray());
+    }
+
+    private static void BuildShard(GameObject parent, RoomLayout layout, int x, int y, Art art)
+    {
+        var go = Sprite(parent, "Heart Shard", art.Shard.Length > 0 ? art.Shard[0] : null, new Vector3(x + 0.5f, y + 0.5f, 0f), PickupOrder, art);
+        go.AddComponent<HeartShardPickup>().Configure($"{layout.Name}/{x}_{y}");
+    }
+
+    private static void BuildShrine(GameObject parent, RoomLayout layout, int x, int y, Art art)
+    {
+        // 32x48 sprite, pivot centre: its base sits on the cell's bottom edge
+        var go = Sprite(parent, "Ember Shrine", art.Shrine.Length > 0 ? art.Shrine[0] : null, new Vector3(x + 0.5f, y + 0.75f, 0f), HearthOrder, art);
+        go.AddComponent<EmberShrine>().Configure(layout.Shrine);
+    }
+
+    private static void BuildCache(GameObject parent, RoomLayout layout, int x, int y, Art art)
+    {
+        var go = Sprite(parent, "Spark Jar", art.Cache.Length > 0 ? art.Cache[0] : null, new Vector3(x + 0.5f, y + 0.25f, 0f), PickupOrder, art);
+        var box = go.AddComponent<BoxCollider2D>();
+        box.isTrigger = true;
+        box.size = new Vector2(0.6f, 0.6f);
+        go.AddComponent<SparkCache>().Configure($"{layout.Name}/{x}_{y}", 25);
+    }
+
+    // A wall one tile inside a gated door, a trigger in front of it for the "why" message, and for
+    // darkness gates a black veil.
+    private static void BuildDoorGate(RoomDoor door, RoomLayout layout, RoomLayout.Door d, int groundLayer, Art art)
+    {
+        float w = d.MaxX - d.MinX + 1, h = d.MaxY - d.MinY + 1;
+        Vector2 inward = d.Edge == RoomLayout.Edge.Left ? Vector2.right : d.Edge == RoomLayout.Edge.Right ? Vector2.left
+                       : d.Edge == RoomLayout.Edge.Bottom ? Vector2.up : Vector2.down;
+        bool side = d.Edge == RoomLayout.Edge.Left || d.Edge == RoomLayout.Edge.Right;
+        Vector3 centre = new Vector3(d.MinX + w * 0.5f, d.MinY + h * 0.5f, 0f) + (Vector3)inward;
+        var go = Child(door.gameObject, "Gate (" + d.Requires + ")", centre);
+        var wallGo = Child(go, "Wall", centre);
+        wallGo.layer = groundLayer;
+        var wall = wallGo.AddComponent<BoxCollider2D>();
+        wall.size = side ? new Vector2(0.5f, h + 2f) : new Vector2(w, 0.5f);
+        var sense = go.AddComponent<BoxCollider2D>();
+        sense.isTrigger = true;
+        sense.size = side ? new Vector2(3f, h + 2f) : new Vector2(w + 2f, 3f);
+        go.layer = 2;   // Ignore Raycast
+
+        SpriteRenderer veil = null;
+        if (d.Requires == AbilityIds.CandleLight && art.Shade.Length > 0)
+        {
+            var v = Sprite(go, "Darkness", art.Shade[art.Shade.Length - 1].sprite, centre + (Vector3)inward * 0.5f, GateVeilOrder, art);
+            v.transform.localScale = side ? new Vector3(3f, h + 3f, 1f) : new Vector3(w + 3f, 3f, 1f);
+            veil = v.GetComponent<SpriteRenderer>();
+            veil.color = Color.black;
+            veil.sharedMaterial = art.Unlit;
+        }
+        go.AddComponent<DoorGate>().Configure(door, wall, veil);
+        door.SetRequirement(d.Requires);
     }
 
     private static void PlaceEnemy(GameObject parent, string prefab, string name, int x, int y)
@@ -650,6 +757,11 @@ public static class WorldBuilder
         bool cave = layout.Ambience == "cave";
         color = cave ? new Color(0.55f, 0.68f, 0.82f) : new Color(0.76f, 0.85f, 0.96f);
         intensity = cave ? 0.5f : 0.85f;
+        if (layout.Dark)   // Gloom Hollows: almost nothing without the dragon's Candle Light
+        {
+            color = new Color(0.35f, 0.4f, 0.6f);
+            intensity = 0.07f;
+        }
         if (RoomLayout.TryParseHex(layout.Light, out float r, out float g, out float b)) color = new Color(r, g, b);
         if (layout.LightIntensity >= 0f) intensity = layout.LightIntensity;
     }

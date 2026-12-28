@@ -21,6 +21,11 @@ public class Room : MonoBehaviour
     [Tooltip("Ambience bed: Resources/Audio/Ambience/amb_<name> (forest, cave...).")]
     [SerializeField] private string _ambience = "forest";
     public string Ambience => _ambience;
+
+    // Phase 6: a dark room (Gloom Hollows). Nearly black without the dragon's Candle Light.
+    [SerializeField] private bool _dark;
+    public bool IsDark => _dark;
+    public void SetDark(bool dark) => _dark = dark;
     public void SetAmbience(string ambience) => _ambience = ambience;
 
     [Tooltip("Global 2D light in this room (RoomLighting eases to it on entry).")]
