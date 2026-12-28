@@ -155,5 +155,9 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Hit-stop and sparks on every landed hit
 - [x] UI: pixel font, framed 9-slice panels that pop in, sliding menu highlight, heartbeat and danger vignette
 - [x] Biome colour grading, chromatic pulse on big moments
+- [x] Enemy AI: give up on unreachable targets, spacing without jitter, evade, counter mashing, prowl and feint
+- [x] Directional parry + parry timing presets (Story / Normal / Hard / Extreme)
+- [x] Skill trees: three branching trees, dragon-growth gates, capstones, free respec
+- [x] Living cutscenes: dissolves, flashes, letterbox, grain, particles, glows, rays, blinks
 - [ ] Fixes and tuning from the playtest checklist
 

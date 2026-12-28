@@ -11,6 +11,11 @@
 - UI: Pixelify Sans (OFL) via `UIKit.Font`; `Tools/ArtGen/ui_kit.py` frames; `UIKit.Frame/BarFrame/SelectFrame/Divider/PopIn`, `UIPop`; `MenuList` gliding highlight + cursor; framed notices; title logo outline + divider; heart shake, red hurt flash, last-heart heartbeat + vignette.
 - `RoomLighting`: per-biome split toning + colour adjustments, `Pulse` chromatic aberration (perfect parry, posture break, getting hit).
 
+- **Enemy AI pass:** `Approach` + `Awareness.GiveUp` (no pacing at unreachable targets), `AI/Spacing` hysteresis, facing deadzone, patrol pauses, `TryEvade` hops, `CounterAttack` against mashing, hound prowl/feint (`EnemyAITests`).
+- **Directional parry** and **Settings → Parry timing** presets Story / Normal / Hard / Extreme (`Systems/ParryDifficulty.cs`).
+- **Skill trees:** Blade / Guard / Kindred with branching paths (`SkillDef.Parents` any-of, `Tier`/`Column`, `StageGate`, `TreeGate` capstones), 10 new skills, free respec (`SkillTree.Refund`, `Progress.RefundSkills`), `UI/SkillTreeView` with tabs, links and animations; art `uikit_node`, `uikit_cap`, tree emblems.
+- **Living cutscenes:** `fx:` / `transition:` lines (`CutsceneScript.Effect`), cross-dissolves, white flashes, sliding letterbox, vignette, film grain, sway, embers, fireflies, glows, god rays, parallax motes and dragon blinks (`cut_*_blink.png`).
+
 ### Changed
 - `Enemy.Die` uses `DeathFx.Crumble` (the poof remains as a fallback for hidden sprites); death logs are editor-only.
 

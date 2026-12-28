@@ -19,14 +19,18 @@ The dragon's growth is the progression system. Mira gains **abilities** from the
 Embers (the parry meter) now fill from perfect parries **and** every 3rd landed sword hit, so the fireball is usable without perfect play.
 
 ## Skills
-Twelve skills in four branches; each tier needs the one above it. Fire skills need the Fireball (Updraft needs Ember Wings).
+**5.6: three skill trees** (inspired by Marvel's Spider-Man Remastered): Blade, Guard and Kindred, 22 skills. Each tree has 4 tiers, two roots and paths that cross. A skill needs **any one** of its parents (`SkillDef.Parents`). Gates:
+- **Tier 3** needs the dragon at stage 2 (`StageGate`).
+- **Capstones** need stage 3 and 4 skills already in that tree (`TreeGate`).
+- Abilities still gate the fire skills.
 
-| Branch | Tier 1 | Tier 2 | Tier 3 |
-|---|---|---|---|
-| Blade | Keen Edge (30): posture damage ×1.3 | Heavy Finisher (60): combo finisher +1 | Riposte (90): perfect parries deal 1 damage |
-| Guard | Steady Hand (40): perfect window +0.04 s | Thick Cloak (80): hits of 2+ deal 1 less | Second Wind (120): once per rest, survive a lethal hit |
-| Ember | Kindling (40): +2 ember capacity | Ember Mend (60): `Q` / B spends 3 embers to heal 1 | Warm Heart (100): Mend costs 2 |
-| Fire | Blaze (60): fireball +1 damage | Flame Burst (100): fireballs explode (radius 1.7) | Updraft (80): double jump refreshes the air dash |
+**Respec is free at any hearth:** one tree or all of them go back into sparks (`SkillTree.Refund`, `Progress.RefundSkills`). Every Phase 6 skill id still exists, so old saves load.
+
+| Tree | Tier 0 | Tier 1 | Tier 2 (dragon stage 2) | Capstone |
+|---|---|---|---|---|
+| Blade | Keen Edge 30 (posture ×1.3) · Quick Draw 30 (swing recovery ×0.8) | Heavy Finisher 60 (finisher +1) ← Keen · Ember Edge 60 (finisher gives 1 ember) ← Keen/Quick | Riposte 90 ← Heavy · Executioner 90 (finishing a broken foe heals 1) ← Heavy/Edge | Ember Blade 150: after a perfect parry the next hit +2 damage, ×2 posture |
+| Guard | Steady Hand 40 (perfect +0.04 s) · Iron Stance 40 (guard fill ×0.7) | Thick Cloak 80 ← Steady/Iron · Light Feet 60 (dash cooldown ×0.7) ← Iron | Second Wind 120 ← Cloak · Counterweight 100 (perfect-parry posture ×1.5) ← Cloak/Feet | Sun Parry 150: perfect parries flare, staggering foes within 3.2 |
+| Kindred | Kindling 40 (+2 embers) · Dragon's Gift 40 (sparks ×1.25) | Ember Mend 60 ← Kindling · Blaze 60 (Fireball) ← Kindling/Gift | Warm Heart 100 ← Mend · Flame Burst 100 ← Blaze · Updraft 80 (Ember Wings) ← Mend/Blaze | Ember Surge 150: full embers → sword hits +1 |
 
 `PlayerController.ApplyStats()` re-reads `PlayerStats` on `ProgressionChangedEvent` (max hearts, ember capacity, parry window); combat code reads `Stats` directly.
 
@@ -38,7 +42,7 @@ Twelve skills in four branches; each tier needs the one above it. Fire skills ne
 - **Bramble gate** (`%`): connected cells form one solid gate; a fireball burns it permanently (`bramble:<room>/<x>_<y>`). Sword hits show a hint.
 
 ## Hearth menu
-After resting, `HearthMenu` opens (game paused, `MenuInput` navigation): **Skills** (grid of branches, buy with confirm), **Travel** (Phase 8, via `HearthMenu.TravelHandler`), **Leave**.
+After resting, `HearthMenu` opens (game paused, `MenuInput` navigation): **Skills** (`UI/SkillTreeView`: one tree at a time with tabs; Tab / LB / RB or walking off the edge switches tree; R / Y resets the tree, T / X resets everything, each confirmed by pressing again; learned links glow gold and new skills punch out), **Travel** (Phase 8, via `HearthMenu.TravelHandler`), **Leave**.
 
 ## Dragon stages
 `SaveData.DragonStage` (1 walk, 2 hop, 3 flutter). `DragonCompanion.SetStage` swaps the `SpriteAnimationSet` (`DragonHop`, `DragonFlutter`). Stage 2 climbs 1-tile steps and drops off ledges; stage 3 flies beside and above Mira (`Fly`), ignoring terrain. `Progress.Evolve(stage)` is called by bosses (Phase 7).

@@ -77,6 +77,17 @@ Only hits with `Parryable = true` can be deflected (enemy attacks; body contact 
 
 **Parry feedback (5.6, `Visuals/ParryFeedback.cs`).** Press: `parry_ready` swish. Perfect: 0.16 s freeze, gold screen flash, two shockwave rings, radial speed-line sparks, a gold flash on Mira, chromatic pulse (`RoomLighting.Pulse`), heavier `parry_perfect`, gamepad rumble. Imperfect: 0.05 s freeze, grey ring, short rumble. With **Settings → Parry guide** (default on): a **timing ring** shrinks onto the attacker and closes exactly when the hit lands, and `EARLY` (imperfect) / `LATE` (pressed within 0.35 s after being hit) labels appear above Mira.
 
+**Directional parry and difficulty (5.6).** Mira deflects only hits from the side she faces; hits from straight above (|dx| < 0.35) count as front. Holding a direction while pressing parry turns her first. A parryable hit from behind lands, with a `BEHIND!` label. **Settings → Parry timing** (`ParryDifficulty`, pure, tested) retunes the timer:
+
+| Preset | Perfect | Window | Late grace | Directional |
+|---|---|---|---|---|
+| Story | 0.30 s | 0.55 s | 0.14 s | no |
+| Normal | 0.20 | 0.40 | 0.08 | yes |
+| Hard | 0.15 | 0.35 | 0.05 | yes |
+| Extreme | 0.10 | 0.30 | none | yes |
+
+Skill bonuses add on top. The level is re-read whenever it changes.
+
 **Every landed sword hit (5.6):** 0.045 s hit-stop (0.09 s on a kill), sparks and a small impact ring.
 
 **Telegraph timing (Phase 5.5).** An attack's windup is shown in two beats: the tint builds slowly from the start of the windup, then the **glint** (sprite + `glint_parry` / `glint_danger` sound) fires a *fixed* time before the Active phase: `EnemyAttack.GlintLead` (default melee 0.3 s, body 0.22 s, projectile 0.15 s). With ~0.2 s human reaction time, pressing on the glint lands inside the perfect window regardless of how long the windup is. **5.6:** projectile attacks only glint quietly at the shooter; the shot itself glints (sound + ring) when it is `Projectile.GlintLead` (0.32 s) from reaching Mira, so the cue matches the moment of impact at any distance.

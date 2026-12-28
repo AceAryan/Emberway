@@ -14,8 +14,22 @@ Mira has lived there...
 ```
 `from … to …` is optional (default: slow push-in 1.08 → 1.0). Each caption stays up for `2.2 s + length / 15` unless advanced.
 
+**Living stills (5.6).** Lines under a shot header, before its captions:
+
+| Line | Effect (coordinates are art pixels: 320×180, y down) |
+|---|---|
+| `fx: embers X Y [spread]` | sparks rising from a point (~16/s), spark → ember → ash |
+| `fx: fireflies X0 Y0 X1 Y1` | 12 drifting, blinking lights with soft halos |
+| `fx: glow X Y R colour` | soft light; `ember`/`window` flicker like fire, others breathe (`spark moon wing aurora crystal`) |
+| `fx: twinkle YMAX` | stars twinkling above that height |
+| `fx: rays X Y` | six slow god rays |
+| `fx: motes` | large out-of-focus dust on a screen layer that pans 1.8× (parallax) |
+| `fx: blink` | the dragon blinks (`cut_<image>_blink.png`: only the changed pixels, from `with_blinks` in the art tools) |
+| `fx: shake` | a low rumble |
+| `transition: dissolve \| black \| flash` | how the shot comes in (default cross-dissolve 1.1 s; the first shot always from black) |
+
 ## Playback (`Story/CutscenePlayer`)
-`CutscenePlayer.Play(id, onDone)` builds its own canvas (sorting 1100, above the room fader). While playing: `Time.timeScale = 0`, `CutscenePlayer.IsPlaying` blocks player input (`PlayerController.CanAct`), all timing is unscaled. Advance with Space / Enter / E / left click / gamepad A or X (first press completes the typing); **hold** Esc / gamepad Start or B for 0.7 s to skip.
+`CutscenePlayer.Play(id, onDone)` builds its own canvas (sorting 1100, above the room fader). Two shot views (picture, blink overlay, effect layer) alternate so shots cross-dissolve; letterbox bars slide in and out; a vignette and 24 fps film grain sit over the picture; the framing adds a slight hand-held sway; captions fade and rise in, type out without re-wrapping (the untyped rest is transparent rich text) and show a bobbing ember cursor when complete. While playing: `Time.timeScale = 0`, `CutscenePlayer.IsPlaying` blocks player input (`PlayerController.CanAct`), all timing is unscaled. Advance with Space / Enter / E / left click / gamepad A or X (first press completes the typing); **hold** Esc / gamepad Start or B for 0.7 s to skip.
 
 ## Triggers (`Story/CutsceneDirector`, added by `WorldManager`)
 Each plays once per save (flag `cutscene_<id>`, saved immediately):

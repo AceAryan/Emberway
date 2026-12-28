@@ -67,6 +67,14 @@ Telegraph language: **gold glint / yellow pulse = parryable**, **red glint / red
 ### Base `Enemy` (unchanged behaviour from Phase 2/3)
 Pass-through with overlap contact damage ([ADR 0004](../Decisions/0004-contact-damage.md)); posture, break, finisher and `OnParried` ([Combat](Combat.md)); tint priority hit flash > broken > telegraph. Enemies implement `IParryReceiver`. `Die()` publishes `EnemyDefeatedEvent` and leaves `DeathFx` remains (knocked away, burned to ash, crumbling; bosses smoulder and collapse).
 
+### AI pass (5.6)
+- **No pacing in place:** walking towards Mira goes through `Approach`. If a ledge or wall blocks the way for `_giveUpAfter` (1.6 s), the enemy gives up and goes home. It then ignores her by sight for 3 s (`Awareness.GiveUp`); hitting it still provokes.
+- **No jitter:** spacing archetypes use `AI/Spacing` (pure, hysteresis, `EnemyAITests`). `FacePlayer` has a 0.3 deadzone.
+- **Patrol pauses:** an enemy stops for 0.5–1.3 s at each end of its beat.
+- **Evade:** `EvadeChance` (hound 0.3, trapper 0.45, gunner 0.5) gives a hop back from Mira's swing when she is close and facing it. It has a cooldown and never hops into a pit (`HasFloorAt`).
+- **Counter:** after `CounterAfterHits` (3) hits within 1.4 s, the enemy shrugs off the stagger and starts its `CounterAttack` (hound lunge, trapper club, gunner's unblockable blast). Mashing gets punished; parrying or dodging the counter works.
+- **Hound:** while its lunge recharges, it prowls 1.6–2.8 units away instead of standing on Mira. It sometimes hesitates 0.2–0.5 s (a growl) before lunging.
+
 ## Archetypes
 
 | | Hound | Trapper | Gunner |
