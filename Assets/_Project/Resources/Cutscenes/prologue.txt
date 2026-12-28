@@ -3,13 +3,23 @@
 # from one framing to the other while the captions below it are shown, one line per page)
 
 [vista] from 0.05 0.03 1.15 to -0.03 0 1.02
+fx: twinkle 70
+fx: glow 96 139 16 window
+fx: fireflies 60 130 260 170
+fx: motes
 At the edge of the Emberway wood, where the old road ends, there is a little hut.
 Mira has lived there for as long as she can remember.
 
 [hearth] from -0.04 0.02 1.12 to 0.03 0 1.0
+fx: glow 80 128 46 ember
+fx: embers 80 118 12
+fx: motes
 Tonight, the forest is too quiet.
 Then a cry rings out through the trees. High, thin, and frightened.
 
 [door] from 0 0.04 1.0 to 0 0 1.14
+fx: glow 196 128 22 wing
+fx: fireflies 120 110 300 170
+fx: motes
 Something is out there. Something small, and in trouble.
 She doesn't wait for morning.

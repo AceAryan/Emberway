@@ -11,6 +11,17 @@ using System.Globalization;
 //
 // Framing = pan x, pan y (fractions of the picture size) and zoom (1 = fills the screen).
 // "from ... to ..." is optional (default: a slow push-in).
+//
+// 5.6: living stills. Under a shot, before its captions:
+//   fx: embers 160 128          rising sparks from a point (art pixels: 320x180, y down)
+//   fx: fireflies 40 120 280 175  drifting, blinking lights in an area
+//   fx: glow 160 128 40 ember   a flickering light (colours: ember, spark, moon, wing, aurora, crystal, window)
+//   fx: twinkle 70              stars twinkling above this y
+//   fx: rays 160 90             slow god rays from a point
+//   fx: motes                   foreground dust drifting past the camera (parallax)
+//   fx: blink                   the dragon blinks now and then (cut_<image>_blink.png)
+//   fx: shake                   a low rumble on the shot
+//   transition: dissolve | black | flash    how this shot comes in (default dissolve; the first from black)
 public class CutsceneScript
 {
     public struct Framing
@@ -25,6 +36,20 @@ public class CutsceneScript
         public Framing From = new Framing(0f, 0f, 1.08f);
         public Framing To = new Framing(0f, 0f, 1f);
         public readonly List<string> Captions = new List<string>();
+        public readonly List<Effect> Effects = new List<Effect>();
+        public Transition In = Transition.Dissolve;
+    }
+
+    public enum Transition { Dissolve, Black, Flash }
+
+    public static readonly string[] EffectKinds = { "embers", "fireflies", "glow", "twinkle", "rays", "motes", "blink", "shake" };
+
+    public class Effect
+    {
+        public string Kind;
+        public float[] Args = new float[0];
+        public string Color;   // glow only
+        public float Arg(int i, float fallback) => i < Args.Length ? Args[i] : fallback;
     }
 
     public readonly List<Shot> Shots = new List<Shot>();
@@ -49,6 +74,21 @@ public class CutsceneScript
             if (shot == null)
             {
                 script.Errors.Add($"line {i + 1}: caption before the first [shot]");
+                continue;
+            }
+            if (line.StartsWith("fx:"))
+            {
+                Effect fx = ParseEffect(line.Substring(3).Trim(), i + 1, script.Errors);
+                if (fx != null) shot.Effects.Add(fx);
+                continue;
+            }
+            if (line.StartsWith("transition:"))
+            {
+                string t = line.Substring(11).Trim().ToLowerInvariant();
+                if (t == "dissolve") shot.In = Transition.Dissolve;
+                else if (t == "black") shot.In = Transition.Black;
+                else if (t == "flash") shot.In = Transition.Flash;
+                else script.Errors.Add($"line {i + 1}: unknown transition '{t}'");
                 continue;
             }
             shot.Captions.Add(line.Replace("\n", "\n"));
@@ -79,6 +119,32 @@ public class CutsceneScript
             return shot;
         }
         return shot;
+    }
+
+    private static Effect ParseEffect(string body, int lineNo, List<string> errors)
+    {
+        string[] t = body.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+        if (t.Length == 0 || Array.IndexOf(EffectKinds, t[0].ToLowerInvariant()) < 0)
+        {
+            errors.Add($"line {lineNo}: unknown effect '{body}'");
+            return null;
+        }
+        var fx = new Effect { Kind = t[0].ToLowerInvariant() };
+        var args = new List<float>();
+        for (int k = 1; k < t.Length; k++)
+        {
+            if (F(t[k], out float v)) args.Add(v);
+            else if (fx.Kind == "glow" && fx.Color == null) fx.Color = t[k].ToLowerInvariant();
+            else { errors.Add($"line {lineNo}: bad number '{t[k]}'"); return null; }
+        }
+        fx.Args = args.ToArray();
+        int needed = fx.Kind switch { "embers" => 2, "fireflies" => 4, "glow" => 3, "rays" => 2, _ => 0 };
+        if (args.Count < needed)
+        {
+            errors.Add($"line {lineNo}: '{fx.Kind}' needs {needed} numbers");
+            return null;
+        }
+        return fx;
     }
 
     private static bool TryFraming(string[] t, int i, out Framing f)

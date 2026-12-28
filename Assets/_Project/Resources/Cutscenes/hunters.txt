@@ -1,9 +1,17 @@
 # Plays once, the first time Mira reaches the Clearing (before the dragon is rescued).
 
 [hunters] from 0 0.03 1.12 to 0 0 1.0
+fx: twinkle 60
+fx: glow 160 144 44 ember
+fx: embers 160 136 8
+fx: glow 186 158 10 wing
 Hunters. Two of them, warming their hands by the fire.
 And beside them, tangled in a net...
 
 [net] from -0.03 0 1.0 to 0.02 0.02 1.16
+fx: blink
+fx: glow 250 100 60 ember
+fx: embers 250 125 45
+fx: motes
 ...a dragon. No bigger than a cat, glowing like a coal.
 It sees her. It doesn't look away.

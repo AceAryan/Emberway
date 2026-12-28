@@ -56,4 +56,27 @@ public class CutsceneTests
             }
         }
     }
+
+    [Test]
+    public void ParsesEffectsAndTransitions()
+    {
+        CutsceneScript s = CutsceneScript.Parse(
+            "[hunters] from 0 0 1.1 to 0 0 1\ntransition: flash\nfx: embers 160 128\nfx: glow 160 128 40 ember\nfx: blink\nHi\n");
+        Assert.IsTrue(s.IsValid, string.Join(";", s.Errors));
+        CutsceneScript.Shot shot = s.Shots[0];
+        Assert.AreEqual(CutsceneScript.Transition.Flash, shot.In);
+        Assert.AreEqual(3, shot.Effects.Count);
+        Assert.AreEqual("glow", shot.Effects[1].Kind);
+        Assert.AreEqual("ember", shot.Effects[1].Color);
+        Assert.AreEqual(40f, shot.Effects[1].Arg(2, 0f));
+        Assert.AreEqual(1, shot.Captions.Count, "fx lines are not captions");
+    }
+
+    [Test]
+    public void BadEffects_AreErrors()
+    {
+        Assert.IsFalse(CutsceneScript.Parse("[a]\nfx: lasers\nHi\n").IsValid);
+        Assert.IsFalse(CutsceneScript.Parse("[a]\nfx: embers 1\nHi\n").IsValid);
+        Assert.IsFalse(CutsceneScript.Parse("[a]\ntransition: wipe\nHi\n").IsValid);
+    }
 }
