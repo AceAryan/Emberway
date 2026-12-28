@@ -37,7 +37,9 @@ public class HealthComponent : MonoBehaviour
         if (IsDead || amount <= 0) return false;
 
         _currentHealth = Mathf.Max(0, _currentHealth - amount);
+#if UNITY_EDITOR
         Debug.Log($"{gameObject.name} took {amount} damage. HP: {_currentHealth}/{_maxHealth}");
+#endif
         HealthChanged?.Invoke(_currentHealth, _maxHealth);
 
         if (IsDead)

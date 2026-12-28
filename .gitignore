@@ -10,3 +10,5 @@ UserSettings/
 # Python (Tools/ArtGen)
 __pycache__/
 *.pyc
+# Release builds (Emberway > Build Release)
+Builds/

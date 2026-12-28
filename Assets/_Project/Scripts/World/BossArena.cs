@@ -28,6 +28,8 @@ public class BossArena : MonoBehaviour
 
     private readonly List<ArenaSeal> _seals = new List<ArenaSeal>();
     private int _totalMax;
+    private Transform _player;
+    private RoomDoor[] _doors = new RoomDoor[0];
 
     public void Configure(string bossId, Rect bounds, List<Enemy> fighters, float healthMultiplier, float postureMultiplier)
     {
@@ -96,10 +98,17 @@ public class BossArena : MonoBehaviour
     private void Update()
     {
         if (Engaged || Defeated || _fighters.Count == 0) return;
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player == null || !Contains(player.transform.position)) return;
-        foreach (RoomDoor door in FindObjectsByType<RoomDoor>(FindObjectsSortMode.None))
-            if (Vector2.Distance(door.SpawnPoint, player.transform.position) < _wakeDistance) return;
+        // cached once: searching the scene every frame adds up (Phase 10 performance pass)
+        if (_player == null)
+        {
+            GameObject p = GameObject.FindGameObjectWithTag("Player");
+            if (p == null) return;
+            _player = p.transform;
+            _doors = FindObjectsByType<RoomDoor>(FindObjectsSortMode.None);
+        }
+        if (!Contains(_player.position)) return;
+        foreach (RoomDoor door in _doors)
+            if (door != null && Vector2.Distance(door.SpawnPoint, _player.position) < _wakeDistance) return;
         Engage();
     }
 
