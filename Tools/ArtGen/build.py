@@ -3,6 +3,7 @@
 Usage (from repo root):
     python Tools/ArtGen/build.py                  # write sprite sheets (+ missing .meta files) into Assets/Art
     python Tools/ArtGen/build.py --preview DIR    # also write 8x upscaled previews into DIR
+    python Tools/ArtGen/build.py gloom warden     # only these file prefixes
 
 Existing .meta files are never touched, so Unity references stay valid across rebuilds.
 """
@@ -12,6 +13,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import backdrop  # noqa: E402
+import biomes  # noqa: E402
+import bosses  # noqa: E402
+import creatures  # noqa: E402
 import cutscenes  # noqa: E402
 import dragon  # noqa: E402
 import dragon_grown  # noqa: E402
@@ -50,6 +54,18 @@ TARGETS = [
     (os.path.join(SPRITES, "UI"), "ui", progression_art.build_ui),
     # Loaded by name at runtime (CutscenePlayer), so they live under Resources.
     (os.path.join(ROOT, "Assets", "_Project", "Resources", "Cutscenes"), "cut", cutscenes.build),
+    # Phase 7: biomes, biome enemies, bosses
+    (os.path.join(SPRITES, "World", "Gloom"), "gloom", biomes.build("gloom")),
+    (os.path.join(SPRITES, "World", "Cinder"), "cinder", biomes.build("cinder")),
+    (os.path.join(SPRITES, "World", "Gateway"), "gateway", biomes.build("gateway")),
+    (os.path.join(SPRITES, "World", "Environment"), "env", biomes.build_backdrops),
+    (os.path.join(SPRITES, "Enemies", "Shellback"), "shellback", creatures.build_shellback),
+    (os.path.join(SPRITES, "Enemies", "Bat"), "bat", creatures.build_bat),
+    (os.path.join(SPRITES, "Enemies", "Spitter"), "spitter", creatures.build_spitter),
+    (os.path.join(SPRITES, "Enemies", "Bosses"), "gloomwing", bosses.build_gloomwing),
+    (os.path.join(SPRITES, "Enemies", "Bosses"), "warden", bosses.build_warden),
+    (os.path.join(SPRITES, "Projectiles"), "proj", bosses.build_proj),
+    (os.path.join(SPRITES, "World", "Pickups"), "pickup", bosses.build_seal),
 ]
 
 
@@ -59,7 +75,10 @@ def main():
         prev_dir = sys.argv[sys.argv.index("--preview") + 1]
         os.makedirs(prev_dir, exist_ok=True)
 
+    only = [a for a in sys.argv[1:] if not a.startswith("--") and a != prev_dir]
     for folder, prefix, builder in TARGETS:
+        if only and prefix not in only:
+            continue
         os.makedirs(folder, exist_ok=True)
         ensure_folder_meta(folder, ROOT)
         for anim, frames in builder().items():
