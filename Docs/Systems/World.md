@@ -74,6 +74,8 @@ sign 1: Hold JUMP for the full height     (\n = new line)
 | `1`–`9` | notice or sign | `notice N:` → invisible 3×6 `NoticeZone` trigger, shows the text once per session (prefix `~` = Story style, `!` = Alert, else Tutorial). `sign N:` → post + `TextMesh` (`ProximityText`). Every digit must be declared as exactly one of them |
 | `h` `t` `g` | hound, trapper, gunner | prefab instances standing on the cell |
 | `s` `v` `c` | shellback, cave bat (hangs from the cell's ceiling), cinder spitter | Phase 7 prefabs |
+| `m` | the memento | `Memento`: after the ending; breaking it starts New Game+ ([New Game+](NewGamePlus.md)) |
+| `?` | New Game+ enemy | kinds from `remix: t g h` in reading order; `NewGamePlusOnly` hides it on the first journey |
 | `=` | the realm gate | `RealmGate`: the finale starts when Mira walks up to it ([Dialogue](Dialogue.md)) |
 | `x` | boss fighter | needs `boss:`; fighters are placed on the `x` cells in order and a `BossArena` covers the room ([Bosses](Bosses.md)) |
 | `A`–`Z` | door cells | trigger strip on the room's edge (must be declared with `door X:`) |

@@ -1,5 +1,18 @@
 # Changelog
 
+## Phase 10 — Release
+
+### Added
+- New Game+: `NewGamePlusRules` + `DamageScaler` (pure, `NewGamePlusTests`), `Memento` (layout `m`, in the Hut), `GameSession.BeginNewGamePlus`, `TitleScreen.AutoContinue`.
+- Layout `remix:` + `?` cells → NG+-only enemies (`NewGamePlusOnly`); 15 rooms remixed.
+- `Editor/ReleaseBuildTool.cs`: Build Release (Windows / Dev), `BuildFromCommandLine`.
+- Art: `memento_scale`. Docs: `Systems/NewGamePlus.md`, `Playtest.md`.
+
+### Changed
+- Enemies scale health/posture in NG+ (`Enemy.ApplyNewGamePlus`); Mira takes scaled damage.
+- `BossArena` caches the player and doors; `HealthComponent` damage log is editor-only. `Builds/` is git-ignored.
+- `WorldTests` unknown-tile example uses `~` (`?` is now the remix cell).
+
 ## Phase 9 — Narrative
 
 ### Added

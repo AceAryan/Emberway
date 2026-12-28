@@ -28,6 +28,8 @@ Emberway is a 2D action-platformer with metroidvania structure, built in Unity 6
 | [Bosses](Systems/Bosses.md) | Boss framework, arenas, the three bosses, player guard |
 | [Menus, saves and the map](Systems/Menus.md) | Title, save slots, pause, settings, rebinding, world map, fast travel |
 | [Dialogue and the ending](Systems/Dialogue.md) | Conversations with portraits, talk zones, story cutscenes, the finale and credits |
+| [New Game+ and release](Systems/NewGamePlus.md) | The memento, NG+ rules and remix enemies, release build, performance |
+| [Playtest checklist](Playtest.md) | What to check before a release build |
 | **Decisions** | |
 | [0001 — Event bus for cross-system communication](Decisions/0001-event-bus.md) | |
 | [0002 — Inheritance for entities, composition for capabilities](Decisions/0002-entity-hierarchy.md) | |

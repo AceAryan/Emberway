@@ -15,7 +15,8 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 | 7 | Bosses & biomes | Boss framework, three bosses, player guard, Gloom Hollows / Cinder Heights / Realm Gateway, three new enemies | ✅ |
 | 8 | Presentation | Title screen with save slots, pause, settings and key rebinding, world map, fast travel, music, dash/death VFX | ✅ |
 | 9 | Narrative | Dialogue with portraits, conversations in rooms and boss fights, evolution and peak cutscenes, the gate finale and credits | ✅ |
-| 10 | Release | NG+ (memento), polish, performance, build pipeline | ⬜ |
+| 10 | Release | New Game+ (the memento), performance pass, release build menu, playtest checklist | ✅ |
+| 5.6 | Polish | Enemy death animations, juice and fixes from playtesting | ⬜ |
 
 ## Phase 0 — Foundation
 
@@ -137,4 +138,17 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Boss conversations before the fight and after victory (hunters, Ashen Warden)
 - [x] Cutscenes: the dragon's two evolutions, the view from the peak, the finale (and its New Game+ variant)
 - [x] The realm gate (`=`), the parents' farewell, the memento, credits, return to the title
+
+## Phase 10 — Release
+
+- [x] New Game+: break the memento in the hut; skills, sparks and shards kept; enemies ×1.5 damage, ×1.3 posture, ×1.25 health ([New Game+](Systems/NewGamePlus.md))
+- [x] Remixed placements (`remix:` + `?` cells), NG+ ending line (`finale_ng`)
+- [x] Performance pass (no per-frame scene searches, editor-only damage logs)
+- [x] Emberway → Build Release (Windows / Dev), batch-mode entry point
+- [x] [Playtest checklist](Playtest.md)
+
+## 5.6 — Polish (next)
+
+- [ ] Enemy death animations
+- [ ] Fixes and tuning from the playtest checklist
 
