@@ -83,6 +83,7 @@ public abstract class Enemy : Entity, IParryReceiver
     private Color _baseColor;
     private float _stunTimer;
     private float _flashTimer;
+    private Vector2 _lastHitFrom;   // 5.6: the remains are knocked away from the killing blow
     private int _patrolDirection = 1;
 
     private PatrolState _patrol;
@@ -431,6 +432,7 @@ public abstract class Enemy : Entity, IParryReceiver
 
         if (!base.TakeDamage(info)) return false;
         _flashTimer = _hitFlashTime;
+        _lastHitFrom = info.SourcePosition;
         Provoke(info.Source);
         if (!IsDead && Random.value < 0.6f) Speak(VoiceLine.Hurt, 0.8f);
 
@@ -555,8 +557,13 @@ public abstract class Enemy : Entity, IParryReceiver
 
     public override void Die()
     {
+#if UNITY_EDITOR
         Debug.Log($"{gameObject.name} defeated.");
-        CombatFx.Play(CombatFx.Instance != null ? CombatFx.Instance.Poof : null, transform.position);
+#endif
+        // 5.6 Polish: the body burns to ash and crumbles (DeathFx); bosses smoulder and crack first.
+        Vector2 away = (Vector2)transform.position - _lastHitFrom;
+        if (_sprite != null && _sprite.enabled) DeathFx.Crumble(_sprite, away, this is Boss);
+        else CombatFx.Play(CombatFx.Instance != null ? CombatFx.Instance.Poof : null, transform.position);
         string deathClip = VoiceClip(VoiceLine.Death);
         if (deathClip != null) Sfx.Play(deathClip, transform.position, 1f, VoicePitch);
         Sfx.Play("poof", transform.position, 0.8f);

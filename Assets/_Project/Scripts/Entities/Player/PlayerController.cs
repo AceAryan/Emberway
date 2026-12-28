@@ -523,6 +523,8 @@ public class PlayerController : Entity, INettable
         if (!_wasGroundedForAudio)
         {
             if (_fallSpeed < -6f) Sfx.Play("land", transform.position, Mathf.InverseLerp(-6f, -20f, _fallSpeed) * 0.6f + 0.4f);
+            if (_fallSpeed < -7f && _groundCheck != null)
+                PlayerFx.LandDust(_groundCheck.position, Mathf.InverseLerp(-7f, -20f, _fallSpeed));   // 5.6 Polish
             _stepTravel = _stepDistance * 0.5f;
         }
         _wasGroundedForAudio = true;

@@ -24,6 +24,51 @@ public static class PlayerFx
         go.AddComponent<Fader>().Begin(0.22f);
     }
 
+    // 5.6 Polish: a puff of dust both ways when she lands from a real fall (strength 0..1).
+    public static void LandDust(Vector3 feet, float strength)
+    {
+        var go = new GameObject("FX Land Dust");
+        go.transform.position = feet + Vector3.up * 0.05f;
+        var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = ps.main;
+        main.duration = 0.3f;
+        main.loop = false;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.5f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 1.8f + 1.5f * strength);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.18f);
+        main.startColor = new Color(0.78f, 0.74f, 0.66f, 0.8f);
+        main.gravityModifier = 0.1f;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.stopAction = ParticleSystemStopAction.Destroy;
+        var emission = ps.emission;
+        emission.rateOverTime = 0f;
+        emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)Mathf.RoundToInt(8 + 10 * strength)) });
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Cone;     // two flat fans, left and right
+        shape.angle = 12f;
+        shape.radius = 0.05f;
+        shape.rotation = new Vector3(0f, 90f, 0f);
+        shape.randomDirectionAmount = 0f;
+        var vel = ps.velocityOverLifetime;
+        vel.enabled = false;
+        var col = ps.colorOverLifetime;
+        col.enabled = true;
+        var g = new Gradient();
+        g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                  new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
+        col.color = g;
+        var r = go.GetComponent<ParticleSystemRenderer>();
+        r.sortingOrder = 6;
+        r.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default") ?? Shader.Find("Sprites/Default"));
+        ps.Play();
+        // the mirrored fan
+        var other = Object.Instantiate(go, go.transform.position, Quaternion.identity);
+        var otherShape = other.GetComponent<ParticleSystem>().shape;
+        otherShape.rotation = new Vector3(0f, -90f, 0f);
+        other.GetComponent<ParticleSystem>().Play();
+    }
+
     public static void DeathBurst(Vector3 position) => Embers(position, 46, false);
 
     public static void Gather(Vector3 position) => Embers(position, 30, true);
