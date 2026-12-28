@@ -439,6 +439,124 @@ def save(r):
     return partials(1567.98, [1, 2.0, 3.0], [1, 0.3, 0.1], [0.6, 0.3, 0.2], 0.8) * env(0.8, 0.003, curve=3)
 
 
+# =====================================================================  PROGRESSION (Phase 6)
+
+@sound("fireball_cast", peak=-6, variants=2)
+def fireball_cast(r):
+    d = 0.45
+    whoosh = svf(noise(d, r), glide(600, 2400, d, curve=0.6), q=1.2) * env(d, 0.02, curve=3)
+    roar = 0.6 * lp(saturate(osc(glide(140, 90, d), d, "saw"), 2.5), 900) * env(d, 0.01, curve=4)
+    crackle = 0.25 * crackle_bed(r, d, density=40)
+    return reverb(mix(whoosh, roar, crackle), r, 0.25, 0.2)
+
+
+@sound("fireball_hit", peak=-5, variants=2)
+def fireball_hit(r):
+    d = 0.6
+    boom = lp(noise(d, r), 700) * env(d, 0.002, curve=6)
+    thump = osc(glide(120, 45, 0.25), 0.25) * env(0.25, 0.001, curve=5)
+    sizzle = 0.4 * hp(noise(d, r), 3000) * env(d, 0.01, curve=3)
+    return reverb(mix(boom, thump, sizzle), r, 0.3, 0.25)
+
+
+@sound("burn", peak=-6)
+def burn(r):
+    d = 1.6
+    rush = svf(noise(d, r), glide(300, 1500, d, curve=0.5), q=0.8) * adsr(d, 0.15, 0.4, 0.6, 0.8)
+    crack = 0.7 * crackle_bed(r, d, density=30)
+    return reverb(mix(rush, crack), r, 0.4, 0.25)
+
+
+@sound("spark_pickup", peak=-14, variants=3)
+def spark_pickup(r):
+    f = r.choice([1567.98, 1760.0, 1975.5, 2093.0])
+    return partials(f, [1, 2.0, 3.0], [1, 0.3, 0.1], [0.15, 0.08, 0.05], 0.25) * env(0.25, 0.002, curve=4)
+
+
+@sound("shard_pickup", peak=-9)
+def shard_pickup(r):
+    parts = [(partials(f, [1, 2.0, 2.76], [1, 0.4, 0.2], [0.7, 0.4, 0.3], 1.0) * env(1.0, 0.003, curve=3), 0.09 * i)
+             for i, f in enumerate([783.99, 987.77, 1174.66, 1567.98])]
+    return reverb(mix(*parts), r, 0.8, 0.35)
+
+
+@sound("ability_get", peak=-6)
+def ability_get(r):
+    d = 2.6
+    chord = sum(osc(f, d, "tri") for f in (261.63, 329.63, 392.0, 523.25)) * adsr(d, 0.3, 0.6, 0.5, 1.4)
+    shimmer = mix(*[
+                      (partials(f, [1, 2.0], [1, 0.3], [0.8, 0.3], 1.2) * env(1.2, 0.003, curve=3), 0.12 * i)
+                      for i, f in enumerate([1046.5, 1318.5, 1567.98, 2093.0])])
+    whoosh = 0.3 * svf(noise(1.0, r), glide(400, 3000, 1.0), q=1.0) * env(1.0, 0.4, curve=2)
+    return reverb(mix(lp(chord, 3000) * 0.5, (shimmer, 0.2), whoosh), r, 1.2, 0.4)
+
+
+@sound("skill_buy", peak=-8)
+def skill_buy(r):
+    a = partials(659.25, [1, 2.0, 3.0], [1, 0.4, 0.2], [0.5, 0.3, 0.2], 0.7) * env(0.7, 0.003, curve=3)
+    b = partials(987.77, [1, 2.0, 3.0], [1, 0.4, 0.2], [0.6, 0.3, 0.2], 0.9) * env(0.9, 0.003, curve=3)
+    whump = 0.6 * osc(glide(200, 90, 0.2), 0.2) * env(0.2, 0.002, curve=4)
+    return reverb(mix(whump, a, (b, 0.08)), r, 0.6, 0.3)
+
+
+@sound("menu_move", peak=-18)
+def menu_move(r):
+    return bp(noise(0.035, r), 1800, 5000) * env(0.035, 0.001, curve=5) + 0.5 * osc(1200, 0.035) * env(0.035, 0.001, curve=6)
+
+
+@sound("menu_select", peak=-14)
+def menu_select(r):
+    return mix(osc(880, 0.12, "tri") * env(0.12, 0.002, curve=4), (osc(1320, 0.14, "tri") * env(0.14, 0.002, curve=4), 0.05))
+
+
+@sound("menu_back", peak=-15)
+def menu_back(r):
+    return mix(osc(1320, 0.1, "tri") * env(0.1, 0.002, curve=4), (osc(880, 0.14, "tri") * env(0.14, 0.002, curve=4), 0.05))
+
+
+@sound("menu_open", peak=-14)
+def menu_open(r):
+    return reverb(svf(noise(0.5, r), glide(300, 1800, 0.5), q=1.5) * adsr(0.5, 0.15, 0.1, 0.5, 0.25), r, 0.5, 0.3)
+
+
+@sound("fizzle", peak=-12)
+def fizzle(r):
+    return hp(noise(0.3, r), 2000) * env(0.3, 0.005, curve=4) * (0.5 + 0.5 * osc(31, 0.3))
+
+
+@sound("wings", peak=-9, variants=2)
+def wings(r):
+    d = 0.32
+    flap = bp(noise(d, r), 300, 1600) * np.abs(osc(9.5, d)) * env(d, 0.01, curve=2.5)
+    puff = 0.5 * svf(noise(d, r), glide(1200, 3500, d), q=1.5) * env(d, 0.005, curve=4)
+    return mix(flap, puff)
+
+
+@sound("mend", peak=-9)
+def mend(r):
+    d = 1.0
+    rise = sum(osc(glide(f, f * 1.5, d), d, "sine") for f in (392.0, 493.88, 587.33)) * adsr(d, 0.3, 0.3, 0.4, 0.4)
+    return reverb(rise * 0.5, r, 0.8, 0.4)
+
+
+@sound("evolve", peak=-6)
+def evolve(r):
+    d = 2.2
+    swell = svf(noise(d, r), glide(200, 4000, d, curve=0.7), q=2.0) * adsr(d, 1.2, 0.3, 0.6, 0.6)
+    roar = 0.5 * lp(saturate(osc(glide(180, 260, d), d, "saw"), 2.0), 1500) * adsr(d, 0.8, 0.5, 0.5, 0.8)
+    bell = partials(523.25, [1, 2.0, 3.0], [1, 0.4, 0.2], [1.0, 0.6, 0.3], 1.4) * env(1.4, 0.003, curve=3)
+    return reverb(mix(swell, roar, (bell, 1.0)), r, 1.0, 0.4)
+
+
+@sound("jar_break", peak=-6)
+def jar_break(r):
+    d = 0.4
+    smash = bp(noise(d, r), 800, 6000) * env(d, 0.001, curve=7)
+    clinks = mix(*[(partials(r.uniform(1800, 3200), [1, 2.7], [1, 0.4], [0.08, 0.04], 0.12) * env(0.12, 0.001, curve=4), r.uniform(0.02, 0.2))
+                   for _ in range(5)])
+    return mix(smash, clinks * 0.5)
+
+
 # =====================================================================  AMBIENCE (stereo loops)
 
 def birds(r, d, count, pan_range=0.9):
