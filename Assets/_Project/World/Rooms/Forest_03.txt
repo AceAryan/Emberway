@@ -1,10 +1,11 @@
-# Hearth glade. The way on is blocked; a hole in the ground leads down to the Hollow.
+# Hearth glade. Bramble blocks the way east (a hidden glade, Phase 7); a hole in the ground leads down to the Hollow.
 name: Forest_03
 background: 1b2b28
 door A: Forest_02 B
+door B: Forest_08 A
 door C: Hollow A
 notice 1: ~A quiet glade.  Rest here.
-notice 2: ~The path is blocked.  Something rustles below...
+notice 2: ~Bramble blocks the path east.  Something rustles below...
 ---
 #...................................######
 #...................................######
@@ -15,10 +16,10 @@ notice 2: ~The path is blocked.  Something rustles below...
 #...................................######
 #...................................######
 #...................................######
-A...................................######
-A...................................######
-A...................................######
-A..|...b...*..1...!.....2.......|...######
+A....................................%%..B
+A....................................%%..B
+A....................................%%..B
+A..|...b...*..1...!.....2.......|....%%..B
 ###########################...############
 ###########################...############
 ###########################CCC############

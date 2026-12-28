@@ -1,9 +1,10 @@
-# Beyond the clearing: a second hearth and the end of the Phase 5 world.
+# Beyond the clearing: a second hearth. The road goes on east to the hunters' camp.
 name: Forest_04
 background: 1b2b28
 door A: Clearing B
+door B: Forest_05 A
 notice 1: ~Rest.  The little dragon curls up by the fire.
-notice 2: ~The road home goes on...  (to be continued in Phase 6)
+notice 2: ~The road goes on east, through the old hunting grounds.
 ---
 #....................................#
 #....................................#
@@ -12,10 +13,10 @@ notice 2: ~The road home goes on...  (to be continued in Phase 6)
 #................................#####
 #................................#####
 #................................#####
-A................................#####
-A................................#####
-A................................#####
-A...!....*..1....|....b.....2....#####
+A....................................B
+A....................................B
+A....................................B
+A...!....*..1....|....b.....2........B
 ######################################
 ######################################
 ######################################
