@@ -975,6 +975,59 @@ def amb_gateway(r):
     return loopable(x, 1.0)
 
 
+# =====================================================================  PHASE 9: DIALOGUE VOICES, THE GATE
+
+def blip(r, base, vowel_set, d=0.06, shape="saw"):
+    f = base * r.uniform(0.92, 1.1)
+    fs = vowel_set[int(r.integers(0, len(vowel_set)))]
+    x = formants(osc(glide(f, f * r.uniform(0.95, 1.08), d), d, shape), fs)
+    return x * adsr(d, 0.006, 0.02, 0.6, 0.03)
+
+
+VOWELS = [(800, 1200, 2500), (400, 2000, 2600), (350, 800, 2400), (600, 1000, 2400), (300, 2200, 3000)]
+
+
+@sound("talk_mira", peak=-10, variants=4)
+def talk_mira(r):
+    return blip(r, 240, VOWELS)
+
+
+@sound("talk_hunter", peak=-10, variants=4)
+def talk_hunter(r):
+    return saturate(blip(r, 115, VOWELS, 0.07), 1.5)
+
+
+@sound("talk_dragon", peak=-11, variants=4)
+def talk_dragon(r):
+    return V.chirp(r, r.uniform(1500, 2100), 0.06, up=r.random() < 0.5)
+
+
+@sound("talk_elder", peak=-10, variants=3)
+def talk_elder(r):
+    d = 0.12
+    x = blip(r, 80, [(500, 900, 2300), (400, 750, 2200)], d)
+    return reverb(mix(x, 0.3 * lp(noise(d, r), 400) * adsr(d, 0.01, 0.03, 0.6, 0.05)), r, 0.3, 0.2)
+
+
+@sound("talk_warden", peak=-9, variants=3)
+def talk_warden(r):
+    d = 0.1
+    grind = bp(noise(d, r), 150, 900) * adsr(d, 0.01, 0.03, 0.7, 0.04)
+    return reverb(mix(saturate(blip(r, 62, [(450, 800, 2200)], d, "square"), 2.0), grind * 0.6), r, 0.3, 0.2)
+
+
+@sound("gate_open", peak=-3)
+def gate_open(r):
+    d = 4.0
+    tt = timeline(d)
+    rumble = lp(noise(d, r), 120) * adsr(d, 1.2, 0.5, 0.8, 1.5)
+    chord = sum(osc(f * (1 + 0.003 * np.sin(2 * np.pi * 0.4 * tt + i)), d) * a
+                for i, (f, a) in enumerate(((174.6, 0.5), (220.0, 0.4), (261.6, 0.35), (349.2, 0.3), (523.3, 0.2), (698.5, 0.12))))
+    chord *= adsr(d, 1.8, 0.4, 0.9, 1.2)
+    sparkle = hp(noise(d, r), 6000) * (r.random(n_of(d)) > 0.992) * np.clip(tt / d, 0, 1)
+    return reverb(mix(rumble, chord * 0.7, sparkle * 0.5), r, 2.2, 0.45)
+
+
 # =====================================================================  PHASE 8: MUSIC (Tools/AudioGen/music.py)
 
 for _name, _fn in (("mus_title", M.title), ("mus_forest", M.forest), ("mus_gloom", M.gloom), ("mus_cinder", M.cinder),
