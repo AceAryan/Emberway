@@ -18,7 +18,8 @@ public class PauseMenu : MonoBehaviour
     private bool _confirmQuit;
 
     public static bool CanOpen =>
-        _instance == null && !HearthMenu.IsOpen && !MapScreen.IsOpen && !CutscenePlayer.IsPlaying
+        _instance == null && !HearthMenu.IsOpen && !MapScreen.IsOpen && !CutscenePlayer.IsPlaying && !DialogueBox.IsPlaying
+        && !Finale.Running
         && (WorldManager.Instance == null || !WorldManager.Instance.IsBusy);
 
     public static void Open()

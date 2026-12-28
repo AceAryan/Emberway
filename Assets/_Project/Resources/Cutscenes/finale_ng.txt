@@ -1,0 +1,14 @@
+# The ending in New Game+: the same farewell, a different last line.
+
+[gate] from 0 0.04 1.15 to 0 0 1.0
+The gate opened like dawn breaking from the inside.
+
+[parents] from 0.03 -0.03 1.2 to -0.02 0 1.05
+Two great shapes came down through the light. This time, they were smiling.
+
+[farewell] from 0.05 0.03 1.25 to 0 0 1.08
+The little dragon pressed its head against Mira's hand one last time.
+
+[home] from -0.03 0 1.1 to 0.02 0 1.0
+Back at the hut, two scales glow on the shelf now.
+Mira knows the way by heart. Somewhere above the clouds, a grown dragon still keeps watch over the wood.

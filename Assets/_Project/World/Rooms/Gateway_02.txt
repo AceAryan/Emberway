@@ -1,4 +1,4 @@
-# The gateway itself. The finale cutscene comes in Phase 9.
+# The gateway itself: walking up to the gate ('=') starts the finale.
 name: Gateway_02
 biome: gateway
 door A: Gateway_01 B
@@ -15,7 +15,7 @@ notice 2: ~The little dragon looks up at the gate... and back at you.
 #......................................A
 #......................................A
 #......................................A
-#.....|....2.........b.........1.......A
+#....=.....2.........b.........1.......A
 ########################################
 ########################################
 ########################################

@@ -110,8 +110,21 @@ public class BossArena : MonoBehaviour
         foreach (RoomDoor door in FindObjectsByType<RoomDoor>(FindObjectsSortMode.None))
             _seals.Add(ArenaSeal.Create(door));
         Sfx.UI("boss_intro");
-        BossHUD.Show(this);
         EventBus<BossEngagedEvent>.Publish(new BossEngagedEvent { BossId = _bossId });
+        StartCoroutine(Intro());
+    }
+
+    // Phase 9: a few words first (Resources/Dialogue/boss_<id>, once per save), then the title card.
+    private IEnumerator Intro()
+    {
+        string talk = "boss_" + _bossId;
+        if (DialogueBox.Exists(talk) && !Progress.HasFlag("talk_" + talk))
+        {
+            yield return new WaitForSecondsRealtime(0.6f);
+            Progress.SetFlag("talk_" + talk);
+            yield return DialogueBox.PlayAndWait(talk);
+        }
+        BossHUD.Show(this);
     }
 
     private void OnEnemyDefeated(EnemyDefeatedEvent e)
@@ -143,6 +156,7 @@ public class BossArena : MonoBehaviour
         {
             if (Def.Sparks > 0) SparkPickup.Burst(where, Def.Sparks);
             yield return new WaitForSecondsRealtime(1.5f);
+            if (DialogueBox.Exists("won_" + _bossId)) yield return DialogueBox.PlayAndWait("won_" + _bossId);
             Notice.Show(Def.VictoryLine, NoticeStyle.Story, 5f);
             yield return new WaitForSecondsRealtime(1f);
             if (Def.EvolvesDragonTo > 0) Progress.Evolve(Def.EvolvesDragonTo);

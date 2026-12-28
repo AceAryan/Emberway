@@ -5,6 +5,7 @@ door A: Hollow B
 door B: Forest_04 A
 notice 1: ~Voices ahead... hunters!  And something small and red, caught in a net.
 notice 2: ~Two hunters stand guard over the net. The little one won't be free while they draw breath.
+talk 3: clearing_hunters
 ---
 #..............................................#
 #..............................................#
@@ -16,7 +17,7 @@ notice 2: ~Two hunters stand guard over the net. The little one won't be free wh
 A..............................................B
 A..............................................B
 A..............................................B
-A..|..1...!.....##....t...2...&..b...g....|....B
+A..|..1...!.3...##....t...2...&..b...g....|....B
 ################################################
 ################################################
 ################################################

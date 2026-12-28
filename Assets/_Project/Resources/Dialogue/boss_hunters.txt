@@ -1,0 +1,6 @@
+# The hunters' camp: the forest boss.
+trapper: Thought you could just walk off with our prize?
+gunner: Brought the dog this time. And more powder.
+mira: You lost it fair. Go home.
+trapper: Not without that beast.
+dragon: *Rrrk!* (It puffs itself up as big as it can, right beside your boots.)

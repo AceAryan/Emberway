@@ -1,0 +1,15 @@
+# The ending (Finale), after the conversation at the gate.
+
+[gate] from 0 0.04 1.15 to 0 0 1.0
+The gate opened like dawn breaking from the inside.
+
+[parents] from 0.03 -0.03 1.2 to -0.02 0 1.05
+Two great shapes came down through the light, wings as wide as the sky.
+
+[farewell] from 0.05 0.03 1.25 to 0 0 1.08
+The little dragon pressed its head against Mira's hand one last time.
+Then it flew. Badly. Then a little better. Then it was gone, into the light, home.
+
+[home] from -0.03 0 1.1 to 0.02 0 1.0
+Back at the hut, a single scale glows on the shelf.
+Some nights it is warm, as if someone far above the clouds were thinking of her.

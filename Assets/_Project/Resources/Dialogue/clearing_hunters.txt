@@ -1,0 +1,7 @@
+# The Clearing, first time Mira walks in (after the "hunters" cutscene).
+trapper: Hold STILL, you little ember-rat!
+gunner: Oi. We've got company.
+mira: Let it go. It's only a baby.
+trapper: A baby worth a hundred gold at the market in Vessel. Walk away, girl.
+dragon: *mew...* (The little dragon looks straight at you.)
+mira: ...No.

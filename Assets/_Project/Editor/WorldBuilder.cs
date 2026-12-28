@@ -472,11 +472,14 @@ public static class WorldBuilder
                     case '+': BuildShard(props, layout, x, y, art); break;
                     case '$': BuildShrine(props, layout, x, y, art); break;
                     case 'o': BuildCache(props, layout, x, y, art); break;
+                    case '=': BuildRealmGate(props, x, y, art); break;
                     default:
                         if (char.IsDigit(c) && layout.Signs.TryGetValue(c, out string text))
                             BuildSign(props, text, x, y, art);
                         else if (char.IsDigit(c) && layout.Notices.TryGetValue(c, out string notice))
                             BuildNoticeZone(props, c, notice, x, y);
+                        else if (char.IsDigit(c) && layout.Talks.TryGetValue(c, out string talk))
+                            BuildTalkZone(props, c, talk, x, y);
                         break;
                 }
             }
@@ -611,6 +614,32 @@ public static class WorldBuilder
         NoticeStyle style = NoticeZone.ParseStyle(ref text);
         go.AddComponent<NoticeZone>().Configure(id.ToString(), text, style);
     }
+
+    // Phase 9: invisible 3x6 trigger that plays a conversation once per save.
+    private static void BuildTalkZone(GameObject parent, char id, string dialogue, int x, int y)
+    {
+        var go = Child(parent, $"Talk {id} ({dialogue})", new Vector3(x + 0.5f, y + 3f, 0f));
+        go.layer = 2;   // Ignore Raycast
+        var box = go.AddComponent<BoxCollider2D>();
+        box.isTrigger = true;
+        box.size = new Vector2(3f, 6f);
+        go.AddComponent<DialogueZone>().Configure(dialogue);
+    }
+
+    // Phase 9: the realm gate, standing on its cell; walking up to it starts the finale.
+    private static void BuildRealmGate(GameObject parent, int x, int y, Art art)
+    {
+        Sprite[] frames = CombatSetupTool.LoadFrames(GateSprite);
+        GameObject gate = Sprite(parent, "Realm Gate", frames.Length > 0 ? frames[0] : null, new Vector3(x + 0.5f, y + 2f, 0f), HutOrder, art);
+        gate.AddComponent<RealmGate>().Configure(frames);
+        var box = gate.AddComponent<BoxCollider2D>();
+        box.isTrigger = true;
+        box.size = new Vector2(3f, 4f);
+        gate.layer = 2;
+        PointLight(gate, "Gate Light", new Vector3(x + 0.5f, y + 1.6f, 0f), new Color(0.55f, 1f, 0.85f), 1.4f, 6f, 0.05f);
+    }
+
+    private const string GateSprite = "Assets/Art/Sprites/World/Gateway/gate_realm.png";
 
     private static RoomDoor BuildDoor(GameObject parent, RoomLayout layout, RoomLayout.Door d)
     {

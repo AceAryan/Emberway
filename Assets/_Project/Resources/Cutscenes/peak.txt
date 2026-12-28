@@ -1,0 +1,6 @@
+# Plays once, after the Ashen Warden falls.
+
+[peak] from -0.04 0.02 1.16 to 0.04 0 1.04
+From the top of the Cinder Heights, Mira saw it at last:
+a gate of white stone, far away, shimmering under the aurora.
+The end of the road. The little dragon had gone very quiet.

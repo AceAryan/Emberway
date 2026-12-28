@@ -18,6 +18,7 @@ using System.Globalization;
 //   shrine: light                   (Phase 6: the ability the room's '$' shrine teaches)
 //   biome: gloom                    (Phase 7: forest | gloom | cinder | gateway: tiles, backdrop, default ambience)
 //   boss: hunters                   (Phase 7: boss arena; 'x' cells = where its fighters stand)
+//   talk 3: gloom_enter             (Phase 9: digit 3 = an invisible zone that plays Resources/Dialogue/gloom_enter once per save)
 //   ---
 //   <grid, one character per 1x1 tile, top row first>
 //
@@ -28,6 +29,7 @@ using System.Globalization;
 //   h  hound                 t  trapper           g  gunner
 //   %  bramble (burnable)    +  heart shard       $  ember shrine         o  spark jar
 //   x  boss fighter          s  shellback beetle  v  cave bat             c  cinder spitter
+//   =  the realm gate (Phase 9 finale)
 //   A-Z door cells (must be declared with "door X:" and touch the room's edge)
 public class RoomLayout
 {
@@ -58,6 +60,7 @@ public class RoomLayout
     public readonly List<Door> Doors = new List<Door>();
     public readonly Dictionary<char, string> Signs = new Dictionary<char, string>();
     public readonly Dictionary<char, string> Notices = new Dictionary<char, string>();
+    public readonly Dictionary<char, string> Talks = new Dictionary<char, string>();   // digit -> dialogue id
     public readonly List<string> Errors = new List<string>();
 
     private char[,] _cells;
@@ -174,11 +177,16 @@ public class RoomLayout
             Signs[key[5]] = value.Replace("\\n", "\n");
         else if (key.StartsWith("notice ") && key.Length == 8 && char.IsDigit(key[7]) && key[7] != '0')
             Notices[key[7]] = value.Replace("\\n", "\n");
+        else if (key.StartsWith("talk ") && key.Length == 6 && char.IsDigit(key[5]) && key[5] != '0')
+        {
+            if (value.Length == 0 || value.IndexOf(' ') >= 0) Errors.Add($"line {lineNo}: talk must be 'talk N: <dialogue id>'");
+            else Talks[key[5]] = value;
+        }
         else
             Errors.Add($"line {lineNo}: unknown key '{key}'");
     }
 
-    private const string Known = ".#-^@*&u|!bhtg%+$oxsvc";
+    private const string Known = ".#-^@*&u|!bhtg%+$oxsvc=";
 
     public static readonly string[] Biomes = { "forest", "gloom", "cinder", "gateway" };
 
@@ -225,13 +233,15 @@ public class RoomLayout
     private void CheckDigits()
     {
         foreach (char d in Signs.Keys)
-            if (Notices.ContainsKey(d)) Errors.Add($"{d} is declared as both a sign and a notice");
+            if (Notices.ContainsKey(d) || Talks.ContainsKey(d)) Errors.Add($"{d} is declared twice (sign / notice / talk)");
+        foreach (char d in Notices.Keys)
+            if (Talks.ContainsKey(d)) Errors.Add($"{d} is declared twice (sign / notice / talk)");
         for (int y = 0; y < Height; y++)
             for (int x = 0; x < Width; x++)
             {
                 char ch = _cells[x, y];
-                if (char.IsDigit(ch) && !Signs.ContainsKey(ch) && !Notices.ContainsKey(ch))
-                    Errors.Add($"grid ({x},{y}): '{ch}' has no 'sign {ch}:' or 'notice {ch}:' line");
+                if (char.IsDigit(ch) && !Signs.ContainsKey(ch) && !Notices.ContainsKey(ch) && !Talks.ContainsKey(ch))
+                    Errors.Add($"grid ({x},{y}): '{ch}' has no 'sign {ch}:', 'notice {ch}:' or 'talk {ch}:' line");
             }
     }
 

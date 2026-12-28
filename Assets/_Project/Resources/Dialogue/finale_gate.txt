@@ -1,0 +1,9 @@
+# At the realm gate (Finale), before the ending cutscene.
+narrator: The gate fills with light. Something huge is moving on the other side.
+mother: Little one... we searched every sky for you.
+dragon: *CHIRP! CHIRP!*
+father: And you, child of the wood. You carried our little one through bramble, dark and fire.
+mira: It carried me too. More than once.
+mother: Take this. A scale from its first molt. While it glows, the bond holds, across any distance.
+mira: I'll keep it safe. I promise.
+dragon: *mrrp...* (It presses its head against your hand, very hard, for a very long time.)

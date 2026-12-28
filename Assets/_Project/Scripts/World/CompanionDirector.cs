@@ -56,6 +56,11 @@ public class CompanionDirector : MonoBehaviour
         Guards = 0;
         DragonHere = false;
         if (_dragon == null) return;
+        if (Progress.HasFlag(WorldFlags.DragonHome))           // after the finale it lives with its parents
+        {
+            _dragon.gameObject.SetActive(false);
+            return;
+        }
         if (Rescued)
         {
             _dragon.gameObject.SetActive(true);

@@ -90,4 +90,7 @@ public static class WorldFlags
 {
     public const string DragonRescued = "dragon_rescued";
     public static string BossDefeated(string bossId) => "boss_" + bossId;   // Phase 7
+    public const string GameComplete = "game_complete";   // Phase 9: the finale has played
+    public const string DragonHome = "dragon_home";       // the little dragon went home with its parents
+    public const string Memento = "memento";              // the glowing scale waits in the hut (Phase 10: NG+)
 }

@@ -1,0 +1,6 @@
+# Plays once, after Gloomwing falls (stage 3: Ember Wings).
+
+[evolve3] from 0 0.05 1.2 to 0 -0.02 1.04
+In the crystal dark, its wings opened at last.
+They caught the light and held it. The little dragon flew. Badly. Then a little better.
+With its warmth at her back, Mira found she could leap twice as high.

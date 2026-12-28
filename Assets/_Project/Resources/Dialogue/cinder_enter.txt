@@ -1,0 +1,3 @@
+mira: The air is burning. Look at the sky.
+dragon: *chirrup!* (It doesn't seem to mind the heat at all. It looks... happy.)
+mira: Of course. You're a fire dragon. This must feel like home.

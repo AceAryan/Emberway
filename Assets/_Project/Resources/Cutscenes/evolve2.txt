@@ -1,0 +1,6 @@
+# Plays once, after the hunters fall (the dragon reaches stage 2 and learns Fireball).
+
+[evolve2] from 0.04 0.02 1.18 to -0.02 0 1.04
+The hunters ran. The little dragon sneezed a spark... then another... then a flame.
+It's bigger now. Its legs are stronger. It hops more than it walks.
+And when Mira is in danger, it breathes fire.
