@@ -40,6 +40,14 @@ public static class WorldBuilder
 
     private class Art
     {
+        public string Biome = "forest";
+        public (string sprite, float factor, float followY)[] Layers;
+        public Color GlowLight = new Color(0.45f, 0.95f, 0.85f);   // glowing decor (mushrooms, crystals, vents)
+        public readonly Dictionary<string, Art> Biomes = new Dictionary<string, Art>();
+
+        // This art with a biome's own sprites swapped in (anything a biome lacks stays forest art).
+        public Art For(string biome) => Biomes.TryGetValue(biome ?? "", out Art b) ? b : this;
+
         public Tile[] Ground;
         public Sprite[] Plank, Thorns, Bush, Grass, Prompt;
         public Sprite Tree, FarTree, Hut, Sign;
@@ -49,7 +57,59 @@ public static class WorldBuilder
         public Sprite[] Rock, Fern, Roots, Mushroom, Leaf;
         public Sprite Firefly, Dust, Ember;
         public Sprite[] Bramble, Shard, Shrine, ShrineSpent, Cache;   // Phase 6
-        public readonly Dictionary<string, Sprite> Backdrop = new Dictionary<string, Sprite>();
+        public Dictionary<string, Sprite> Backdrop = new Dictionary<string, Sprite>();
+
+        public Art Clone() => (Art)MemberwiseClone();
+    }
+
+    // Phase 7 biomes. Art lives in Assets/Art/Sprites/World/<Folder>/<biome>_*.png (Tools/ArtGen/biomes.py);
+    // backdrops are env_bg_<biome>_<layer>.png.
+    private static readonly (string id, string folder, Color glow, (string, float, float)[] layers)[] BiomeDefs =
+    {
+        ("gloom", "Gloom", new Color(0.55f, 0.6f, 1f), new[] { ("gloom_back", 0.92f, 0.95f), ("gloom_crystals", 0.7f, 0.9f), ("gloom_columns", 0.45f, 0.85f) }),
+        ("cinder", "Cinder", new Color(1f, 0.5f, 0.2f), new[] { ("cinder_sky", 0.97f, 0.97f), ("cinder_peaks", 0.85f, 0.92f), ("cinder_cliffs", 0.6f, 0.88f) }),
+        ("gateway", "Gateway", new Color(0.75f, 0.85f, 1f), new[] { ("gateway_sky", 0.97f, 0.97f), ("gateway_ruins", 0.7f, 0.9f) }),
+    };
+
+    private static void LoadBiomes(Art forest)
+    {
+        foreach (var def in BiomeDefs)
+        {
+            string dir = $"Assets/Art/Sprites/World/{def.folder}/{def.id}_";
+            Art b = forest.Clone();
+            b.Biome = def.id;
+            b.GlowLight = def.glow;
+            b.Layers = def.layers;
+            b.Backdrop = new Dictionary<string, Sprite>(forest.Backdrop);
+            foreach (var layer in def.layers)
+            {
+                Sprite bg = First(EnvArt + "env_bg_" + layer.Item1 + ".png");
+                if (bg != null) b.Backdrop[layer.Item1] = bg;
+            }
+            Sprite[] ground = CombatSetupTool.LoadFrames(dir + "ground.png");
+            if (ground.Length == 32)
+            {
+                b.Ground = new Tile[32];
+                for (int i = 0; i < 32; i++) b.Ground[i] = TileFor($"{TilesFolder}/{def.id}_ground_{i:00}.asset", ground[i]);
+            }
+            else Debug.LogWarning($"[WorldBuilder] {def.id}: no ground tiles yet, using forest art.");
+            b.Plank = Frames(dir + "plank.png", forest.Plank);
+            b.Thorns = Frames(dir + "hazard.png", forest.Thorns);
+            b.Bush = Frames(dir + "bush.png", forest.Bush);
+            b.Grass = Frames(dir + "grass.png", forest.Grass);
+            b.Tree = First(dir + "tree.png") ?? forest.Tree;
+            b.FarTree = First(dir + "fartree.png") ?? forest.FarTree;
+            b.Rock = Frames(dir + "decor_rock.png", forest.Rock);
+            b.Roots = Frames(dir + "decor_hang.png", forest.Roots);
+            b.Mushroom = Frames(dir + "decor_glow.png", forest.Mushroom);
+            forest.Biomes[def.id] = b;
+        }
+    }
+
+    private static Sprite[] Frames(string path, Sprite[] fallback)
+    {
+        Sprite[] f = CombatSetupTool.LoadFrames(path);
+        return f.Length > 0 ? f : fallback;
     }
 
     // =====================================================================
@@ -62,6 +122,7 @@ public static class WorldBuilder
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         if (LoadArt() == null) return;   // creates/updates tiles and the hearth set, checks the art exists
         ProgressionSetupTool.EnsureAssets();
+        BossSetupTool.EnsureAssets();
         if (!BuildCore()) return;
         int rooms = BuildAllRooms();
         UpdateBuildSettings();
@@ -75,6 +136,7 @@ public static class WorldBuilder
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         if (LoadArt() == null) return;
         ProgressionSetupTool.EnsureAssets();
+        BossSetupTool.EnsureAssets();
         string open = SceneManager.GetActiveScene().path;
         int rooms = BuildAllRooms();
         UpdateBuildSettings();
@@ -142,6 +204,7 @@ public static class WorldBuilder
         for (int i = 0; i < shade.Length; i++)
             art.Shade[i] = TileFor($"{TilesFolder}/depth_shade_{i}.asset", shade[i], Tile.ColliderType.None);
         art.Hearth = BuildHearthSet();
+        LoadBiomes(art);
         AssetDatabase.SaveAssets();
         return art;
     }
@@ -282,6 +345,7 @@ public static class WorldBuilder
         // references yet, which turns earlier-loaded tiles and sprites into dead (null) references.
         Art art = LoadArt();
         if (art == null) return false;
+        art = art.For(layout.Biome);
         var root = new GameObject("Room");
         Room room = root.AddComponent<Room>();
         int groundLayer = LayerMask.NameToLayer("Ground");
@@ -359,6 +423,10 @@ public static class WorldBuilder
                     case 'h': PlaceEnemy(enemies, EnemySetupTool.HoundPrefab, "Hound", x, y); break;
                     case 't': PlaceEnemy(enemies, EnemySetupTool.TrapperPrefab, "Trapper", x, y); break;
                     case 'g': PlaceEnemy(enemies, EnemySetupTool.GunnerPrefab, "Gunner", x, y); break;
+                    case 's': PlaceEnemy(enemies, BossSetupTool.ShellbackPrefab, "Shellback", x, y); break;
+                    case 'v': PlaceEnemy(enemies, BossSetupTool.CaveBatPrefab, "CaveBat", x, y, hang: true); break;
+                    case 'c': PlaceEnemy(enemies, BossSetupTool.SpitterPrefab, "CinderSpitter", x, y); break;
+                    case 'x': break;   // boss fighters: BuildBossArena
                     case '%':
                         if (!brambleDone.Contains(new Vector2Int(x, y))) BuildBramble(props, layout, x, y, groundLayer, art, brambleDone);
                         break;
@@ -388,6 +456,7 @@ public static class WorldBuilder
             spawn = Child(root, "Spawn", p).transform;
         }
 
+        if (layout.Boss.Length > 0) BuildBossArena(root, enemies, layout);
         BuildDepthShade(grid, layout, art);
         BuildDecor(props, layout, art);
         BuildBackdrop(root, layout, art);
@@ -625,13 +694,50 @@ public static class WorldBuilder
         door.SetRequirement(d.Requires);
     }
 
-    private static void PlaceEnemy(GameObject parent, string prefab, string name, int x, int y)
+    // Stands the enemy on the floor of its cell (bats: hang from the ceiling of the cell above).
+    private static GameObject PlaceEnemy(GameObject parent, string prefab, string name, int x, int y, bool hang = false)
     {
         GameObject e = EnemySetupTool.InstantiatePrefab(prefab, parent.transform);
-        if (e == null) return;
+        if (e == null) return null;
         e.name = name;
-        float bottom = e.TryGetComponent(out BoxCollider2D box) ? box.offset.y - box.size.y * 0.5f : -0.5f;
-        e.transform.position = new Vector3(x + 0.5f, y - bottom + 0.02f, 0f);
+        BoxCollider2D box = e.GetComponent<BoxCollider2D>();
+        if (hang)
+        {
+            float top = box != null ? box.offset.y + box.size.y * 0.5f : 0.5f;
+            e.transform.position = new Vector3(x + 0.5f, y + 1f - top - 0.02f, 0f);
+        }
+        else
+        {
+            float bottom = box != null ? box.offset.y - box.size.y * 0.5f : -0.5f;
+            e.transform.position = new Vector3(x + 0.5f, y - bottom + 0.02f, 0f);
+        }
+        return e;
+    }
+
+    // Phase 7: the room's boss fighters stand on its 'x' cells (in order); a BossArena runs the fight.
+    private static void BuildBossArena(GameObject root, GameObject enemies, RoomLayout layout)
+    {
+        string[] prefabs;
+        float health = 1f, posture = 1f;
+        switch (layout.Boss)
+        {
+            case BossCatalog.Hunters:
+                prefabs = new[] { EnemySetupTool.TrapperPrefab, EnemySetupTool.GunnerPrefab, EnemySetupTool.HoundPrefab };
+                health = 3f; posture = 1.5f;
+                break;
+            case BossCatalog.Gloom: prefabs = new[] { BossSetupTool.GloomwingPrefab }; break;
+            case BossCatalog.Cinder: prefabs = new[] { BossSetupTool.WardenPrefab }; break;
+            default: Debug.LogError($"[WorldBuilder] {layout.Name}: no fighters for boss '{layout.Boss}'."); return;
+        }
+        var fighters = new List<Enemy>();
+        var cells = layout.BossCells();
+        for (int i = 0; i < cells.Count && i < prefabs.Length; i++)
+        {
+            GameObject e = PlaceEnemy(enemies, prefabs[i], "Boss " + Path.GetFileNameWithoutExtension(prefabs[i]), cells[i].x, cells[i].y);
+            if (e != null) fighters.Add(e.GetComponent<Enemy>());
+        }
+        var arena = Child(root, "BossArena", Vector3.zero).AddComponent<BossArena>();
+        arena.Configure(layout.Boss, new Rect(1f, 1f, layout.Width - 2f, layout.Height - 2f), fighters, health, posture);
     }
 
     // =====================================================================
@@ -683,7 +789,7 @@ public static class WorldBuilder
     private static void BuildDecor(GameObject parent, RoomLayout layout, Art art)
     {
         var decor = Child(parent, "Decor", Vector3.zero);
-        bool cave = layout.Ambience == "cave";
+        bool cave = layout.Ambience == "cave" || art.Biome != "forest";   // glowing decor, more hanging stuff, no ferns
         int mushroomLights = 0;
         for (int y = 0; y < layout.Height; y++)
             for (int x = 0; x < layout.Width; x++)
@@ -701,7 +807,7 @@ public static class WorldBuilder
                                        new Vector3(x + 0.3f + (Hash(x, y, 15) % 40) / 100f, y + 1.25f, 0f), MushroomOrder, art);
                         m.GetComponent<SpriteRenderer>().sharedMaterial = art.Unlit;   // they glow
                         if (mushroomLights++ < MaxMushroomLights)
-                            PointLight(m, "Glow", m.transform.position + Vector3.up * 0.2f, new Color(0.45f, 0.95f, 0.85f), 0.7f, 1.8f, 0.08f);
+                            PointLight(m, "Glow", m.transform.position + Vector3.up * 0.2f, art.GlowLight, 0.7f, 1.8f, 0.08f);
                     }
                     if (!cave && Hash(x, y, 17) % 100 < 6 && layout.At(x, y + 2) == '.')
                     {
@@ -723,7 +829,7 @@ public static class WorldBuilder
     private static void BuildBackdrop(GameObject root, RoomLayout layout, Art art)
     {
         var backdrop = Child(root, "Backdrop", Vector3.zero);
-        var layers = layout.Ambience == "cave" ? CaveLayers : ForestLayers;
+        var layers = art.Layers ?? (layout.Ambience == "cave" ? CaveLayers : ForestLayers);
         var centre = new Vector3(layout.Width * 0.5f, layout.Height * 0.5f, 0f);
         for (int i = 0; i < layers.Length; i++)
         {
@@ -739,9 +845,17 @@ public static class WorldBuilder
         var fx = Child(root, "Atmosphere", Vector3.zero);
         var size = new Vector2(layout.Width, layout.Height);
         var centre = new Vector3(layout.Width * 0.5f, layout.Height * 0.5f, 0f);
-        if (layout.Ambience == "cave")
+        if (art.Biome == "cinder")
+        {
+            AtmosphereFx.Embers(Child(fx, "Rising Embers", new Vector3(centre.x, 0.5f, 0f)).AddComponent<ParticleSystem>(), art.Ember, art.Unlit, size);
+            AtmosphereFx.Dust(Child(fx, "Ash", centre).AddComponent<ParticleSystem>(), size, art.Dust, art.Unlit);
+            return;
+        }
+        if (layout.Ambience == "cave" || art.Biome != "forest")
         {
             AtmosphereFx.Dust(Child(fx, "Dust", centre).AddComponent<ParticleSystem>(), size, art.Dust, art.Unlit);
+            if (art.Biome == "gloom" || art.Biome == "gateway")
+                AtmosphereFx.Fireflies(Child(fx, "Motes", centre).AddComponent<ParticleSystem>(), size, art.Firefly, art.Unlit);
             return;
         }
         // fireflies in the lower part of the room (where Mira walks), leaves from the top
@@ -757,6 +871,12 @@ public static class WorldBuilder
         bool cave = layout.Ambience == "cave";
         color = cave ? new Color(0.55f, 0.68f, 0.82f) : new Color(0.76f, 0.85f, 0.96f);
         intensity = cave ? 0.5f : 0.85f;
+        switch (layout.Biome)
+        {
+            case "gloom": color = new Color(0.5f, 0.55f, 0.85f); intensity = 0.42f; break;
+            case "cinder": color = new Color(1f, 0.72f, 0.55f); intensity = 0.75f; break;
+            case "gateway": color = new Color(0.8f, 0.82f, 1f); intensity = 0.8f; break;
+        }
         if (layout.Dark)   // Gloom Hollows: almost nothing without the dragon's Candle Light
         {
             color = new Color(0.35f, 0.4f, 0.6f);

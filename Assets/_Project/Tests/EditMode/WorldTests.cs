@@ -249,4 +249,69 @@ public class WorldTests
         Assert.IsTrue(RoomLayout.IsMet("flag:boss_hunters", d));
         Assert.IsFalse(RoomLayout.IsMet("light", null));
     }
+
+    private const string Arena = "name: Gloom_Boss\nbiome: gloom\nboss: gloom\ndoor A: Gloom_07 B\n---\n" +
+                                 "#........#\n" +
+                                 "A....x...#\n" +
+                                 "##########\n";
+
+    [Test]
+    public void Layout_ParsesBiomeAndBoss()
+    {
+        RoomLayout l = RoomLayout.Parse(Arena);
+        Assert.IsTrue(l.IsValid, string.Join("; ", l.Errors));
+        Assert.AreEqual("gloom", l.Biome);
+        Assert.AreEqual("cave", l.Ambience, "biome picks the default ambience");
+        Assert.AreEqual("gloom", l.Boss);
+        CollectionAssert.AreEqual(new[] { (5, 1) }, l.BossCells());
+        Assert.AreEqual("forest", RoomLayout.Parse(Arena.Replace("biome: gloom\n", "").Replace("boss: gloom\n", "boss: hunters\n")).Ambience);
+    }
+
+    [Test]
+    public void Layout_RejectsBadBiomeAndBoss()
+    {
+        Assert.IsFalse(RoomLayout.Parse(Arena.Replace("biome: gloom", "biome: moon")).IsValid);
+        Assert.IsFalse(RoomLayout.Parse(Arena.Replace("boss: gloom", "boss: dragon")).IsValid);
+        Assert.IsFalse(RoomLayout.Parse(Arena.Replace("boss: gloom\n", "")).IsValid, "x without a boss");
+        Assert.IsFalse(RoomLayout.Parse(Arena.Replace("A....x...#", "A........#")).IsValid, "boss without x");
+    }
+
+    // Every shipped room parses, and every door leads to a room that has the matching door back.
+    [Test]
+    public void AllRooms_AreValidAndLinked()
+    {
+        string dir = FindRoomsFolder();
+        if (dir == null) Assert.Ignore("rooms folder not found from " + System.IO.Directory.GetCurrentDirectory());
+        var layouts = new System.Collections.Generic.Dictionary<string, RoomLayout>();
+        var errors = new System.Collections.Generic.List<string>();
+        foreach (string file in System.IO.Directory.GetFiles(dir, "*.txt"))
+        {
+            RoomLayout l = RoomLayout.Parse(System.IO.File.ReadAllText(file));
+            string fileName = System.IO.Path.GetFileNameWithoutExtension(file);
+            if (!l.IsValid) errors.Add(fileName + ": " + string.Join("; ", l.Errors));
+            else if (l.Name != fileName) errors.Add(fileName + ": name is " + l.Name);
+            layouts[fileName] = l;
+        }
+        foreach (RoomLayout l in layouts.Values)
+            foreach (RoomLayout.Door d in l.Doors)
+            {
+                if (!layouts.TryGetValue(d.TargetRoom, out RoomLayout t)) { errors.Add($"{l.Name} {d.Letter} -> missing room {d.TargetRoom}"); continue; }
+                RoomLayout.Door back = t.FindDoor(d.TargetDoor);
+                if (back == null) errors.Add($"{l.Name} {d.Letter} -> {d.TargetRoom} has no door {d.TargetDoor}");
+                else if (back.TargetRoom != l.Name || back.TargetDoor != d.Letter) errors.Add($"{l.Name} {d.Letter} -> {d.TargetRoom} {d.TargetDoor} does not lead back");
+            }
+        Assert.IsEmpty(errors, string.Join("\n", errors));
+    }
+
+    private static string FindRoomsFolder()
+    {
+        string d = System.IO.Directory.GetCurrentDirectory();
+        for (int i = 0; i < 6 && d != null; i++)
+        {
+            string p = System.IO.Path.Combine(d, "Assets", "_Project", "World", "Rooms");
+            if (System.IO.Directory.Exists(p)) return p;
+            d = System.IO.Path.GetDirectoryName(d);
+        }
+        return null;
+    }
 }

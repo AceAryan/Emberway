@@ -16,6 +16,8 @@ using System.Globalization;
 //   dark: yes                       (Phase 6: nearly black room; needs the dragon's Candle Light)
 //   gate A: light                   (Phase 6: door A only opens with an ability (fireball/light/wings) or flag:<name>)
 //   shrine: light                   (Phase 6: the ability the room's '$' shrine teaches)
+//   biome: gloom                    (Phase 7: forest | gloom | cinder | gateway: tiles, backdrop, default ambience)
+//   boss: hunters                   (Phase 7: boss arena; 'x' cells = where its fighters stand)
 //   ---
 //   <grid, one character per 1x1 tile, top row first>
 //
@@ -25,6 +27,7 @@ using System.Globalization;
 //   |  tree                  !  far tree          b  bush                 1-9 sign / notice
 //   h  hound                 t  trapper           g  gunner
 //   %  bramble (burnable)    +  heart shard       $  ember shrine         o  spark jar
+//   x  boss fighter          s  shellback beetle  v  cave bat             c  cinder spitter
 //   A-Z door cells (must be declared with "door X:" and touch the room's edge)
 public class RoomLayout
 {
@@ -46,6 +49,9 @@ public class RoomLayout
     public string Light = "";            // ambient light colour (hex); empty = the ambience's default
     public float LightIntensity = -1f;
     public bool Dark;
+    public string Biome = "forest";
+    public string Boss = "";                                     // boss id (BossCatalog), "" = none
+    private bool _ambienceSet;
     public string Shrine = "";                                   // ability id taught by '$'
     public readonly Dictionary<char, string> Gates = new Dictionary<char, string>();   // door letter -> requirement
     public int Width, Height;
@@ -102,6 +108,8 @@ public class RoomLayout
         layout.CollectDoors(doorTargets);
         layout.CheckDigits();
         layout.CheckShrine();
+        layout.CheckBoss();
+        if (!layout._ambienceSet) layout.Ambience = DefaultAmbience(layout.Biome);
         return layout;
     }
 
@@ -119,7 +127,18 @@ public class RoomLayout
 
         if (key == "name") Name = value;
         else if (key == "background") Background = value.TrimStart('#');
-        else if (key == "ambience") Ambience = value;
+        else if (key == "ambience") { Ambience = value; _ambienceSet = true; }
+        else if (key == "biome")
+        {
+            string b = value.ToLowerInvariant();
+            if (Array.IndexOf(Biomes, b) >= 0) Biome = b;
+            else Errors.Add($"line {lineNo}: unknown biome '{value}' ({string.Join(", ", Biomes)})");
+        }
+        else if (key == "boss")
+        {
+            if (BossCatalog.Find(value.Trim().ToLowerInvariant()) != null) Boss = value.Trim().ToLowerInvariant();
+            else Errors.Add($"line {lineNo}: unknown boss '{value}'");
+        }
         else if (key == "dark") Dark = value.ToLowerInvariant() is "yes" or "true" or "1";
         else if (key == "shrine")
         {
@@ -159,7 +178,27 @@ public class RoomLayout
             Errors.Add($"line {lineNo}: unknown key '{key}'");
     }
 
-    private const string Known = ".#-^@*&u|!bhtg%+$o";
+    private const string Known = ".#-^@*&u|!bhtg%+$oxsvc";
+
+    public static readonly string[] Biomes = { "forest", "gloom", "cinder", "gateway" };
+
+    public static string DefaultAmbience(string biome) => biome switch
+    {
+        "gloom" => "cave",
+        "cinder" => "cinder",
+        "gateway" => "gateway",
+        _ => "forest",
+    };
+
+    // Cells marked 'x' (boss fighters), bottom row first, left to right.
+    public List<(int x, int y)> BossCells()
+    {
+        var cells = new List<(int, int)>();
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+                if (_cells[x, y] == 'x') cells.Add((x, y));
+        return cells;
+    }
 
     private void BuildGrid(List<string> rows)
     {
@@ -203,6 +242,13 @@ public class RoomLayout
             for (int x = 0; x < Width; x++)
                 if (_cells[x, y] == '$') has = true;
         if (has && Shrine.Length == 0) Errors.Add("'$' shrine in the grid needs a 'shrine: <ability>' line");
+    }
+
+    private void CheckBoss()
+    {
+        int fighters = _cells == null ? 0 : BossCells().Count;
+        if (fighters > 0 && Boss.Length == 0) Errors.Add("'x' boss cells need a 'boss: <id>' line");
+        if (Boss.Length > 0 && fighters == 0) Errors.Add($"boss '{Boss}' needs at least one 'x' cell");
     }
 
     // Requirement check shared by doors and tests: "" = open, ability id, or "flag:<name>".

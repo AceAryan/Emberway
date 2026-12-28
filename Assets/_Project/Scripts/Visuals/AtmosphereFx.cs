@@ -122,6 +122,31 @@ public static class AtmosphereFx
         FadeInOut(ps, 0.05f, 0.6f);
     }
 
+    // Cinder Heights (Phase 7): embers drifting up across the whole room from the bottom edge.
+    public static void Embers(ParticleSystem ps, Sprite sprite, Material material, Vector2 areaSize)
+    {
+        Base(ps, sprite, material, FireflyOrder, Mathf.Clamp(areaSize.x * 1.5f, 15f, 70f), 904);
+        var main = ps.main;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(4f, 7f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.6f, 1.4f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.2f);
+        var emission = ps.emission;
+        emission.rateOverTime = Mathf.Clamp(areaSize.x / 4f, 3f, 14f);
+        var shape = ps.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(areaSize.x, 0.5f, 1f);
+        shape.rotation = new Vector3(-90f, 0f, 0f);   // emit up (+Y)
+        var noise = ps.noise;
+        noise.enabled = true;
+        noise.strength = 0.6f;
+        noise.frequency = 0.5f;
+        var size = ps.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.2f));
+        FadeInOut(ps, 0.1f, 0.7f);
+    }
+
     // ---------------------------------------------------------------- shared
 
     private static void Base(ParticleSystem ps, Sprite sprite, Material material, int order, float maxParticles, uint seed)
