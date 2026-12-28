@@ -17,6 +17,7 @@ import biomes  # noqa: E402
 import bosses  # noqa: E402
 import creatures  # noqa: E402
 import cutscenes  # noqa: E402
+import story_art  # noqa: E402
 import dragon  # noqa: E402
 import dragon_grown  # noqa: E402
 import forest  # noqa: E402
@@ -66,6 +67,10 @@ TARGETS = [
     (os.path.join(SPRITES, "Enemies", "Bosses"), "warden", bosses.build_warden),
     (os.path.join(SPRITES, "Projectiles"), "proj", bosses.build_proj),
     (os.path.join(SPRITES, "World", "Pickups"), "pickup", bosses.build_seal),
+    # Phase 9: story
+    (os.path.join(ROOT, "Assets", "_Project", "Resources", "Portraits"), "portrait", story_art.build_portraits),
+    (os.path.join(ROOT, "Assets", "_Project", "Resources", "Cutscenes"), "cut", story_art.build_stills),
+    (os.path.join(SPRITES, "World", "Gateway"), "gate", story_art.build_gate),
 ]
 
 
