@@ -136,7 +136,6 @@ public class PlayerController : Entity, INettable
     private Vector2 _lastSafePosition;
     // ---- Phase 6 ----
     private PlayerStats _stats;
-    private float _basePerfectWindow;
     private float _nextFireballTime;
     private bool _doubleJumpUsed;
     private bool _secondWindUsed;
@@ -187,7 +186,6 @@ public class PlayerController : Entity, INettable
         _guard = new PostureMeter(_guardMax, _guardDecayDelay, _guardDecayRate, _guardBreakTime);
         _guard.Broken += PublishGuard;
         _guard.Recovered += PublishGuard;
-        _basePerfectWindow = _parry.PerfectWindow;
         _stats = PlayerStats.From(null);
         _root = new RootStatus(_netStruggleStep);
         _root.Released += OnNetReleased;
@@ -217,7 +215,7 @@ public class PlayerController : Entity, INettable
     private void ApplyStats()
     {
         _stats = Progress.Stats;
-        _parry.PerfectWindow = _basePerfectWindow + _stats.PerfectWindowBonus;
+        ApplyParryTuning();
         if (_ember.Max != _stats.MaxEmber)
         {
             _ember.SetMax(_stats.MaxEmber);
@@ -252,6 +250,7 @@ public class PlayerController : Entity, INettable
         UpdateDashTimers();
         UpdateHurtTimers();
         UpdateNet();
+        if (_parryLevel != Settings.Current.ParryDifficulty) ApplyParryTuning();   // changed in Settings
         _parry.Tick(Time.time);                                     // window over: whiffed
         if (_hasPendingHit && Time.time - _pendingHitAt >= _parry.LateGrace + 0.03f) ApplyPendingHit();   // no press: it lands
         UpdateGuard();
@@ -643,6 +642,24 @@ public class PlayerController : Entity, INettable
         DisableHitbox();
     }
 
+    // 5.6: Settings → Parry timing (Story / Normal / Hard / Extreme) + skill bonuses.
+    private int _parryLevel = -1;
+
+    private void ApplyParryTuning()
+    {
+        _parryLevel = Settings.Current.ParryDifficulty;
+        ParryDifficulty.Tune(_parry, _parryLevel, _stats.PerfectWindowBonus);
+    }
+
+    // 5.6 DIRECTIONAL PARRY: Mira deflects only what comes at her FRONT (hits from straight above count).
+    // Story timing forgives it.
+    private bool Faces(DamageInfo info)
+    {
+        if (!ParryDifficulty.Directional(_parryLevel)) return true;
+        float dx = info.SourcePosition.x - transform.position.x;
+        return Mathf.Abs(dx) < 0.35f || Mathf.Sign(dx) == Facing;
+    }
+
     // ---------------- Hurt ----------------
 
     private readonly DamageScaler _ngDamage = new DamageScaler();
@@ -650,12 +667,15 @@ public class PlayerController : Entity, INettable
     public override bool TakeDamage(DamageInfo info)
     {
         if (IsInvulnerable) { _hasPendingHit = false; return false; }   // dash, i-frames or respawning
-        if (info.Parryable && IsParrying)
+        bool front = info.Parryable && Faces(info);
+        if (front && IsParrying)
         {
             ResolveParry(info);
             return false;                               // deflected: the hit didn't land
         }
-        if (info.Parryable)
+        if (info.Parryable && !front && IsParrying)
+            ParryFeedback.Label(transform.position + Vector3.up * 1.3f, "BEHIND!", ParryFeedback.Danger);
+        if (front)
         {
             if (_hasPendingHit)
             {
@@ -756,6 +776,8 @@ public class PlayerController : Entity, INettable
         if (!CanAct || _isDashing || IsGuardBroken) return;
         if (_hasPendingHit)
         {
+            // facing the held hit (or turning to face it with the stick) is required, like any parry
+            if (Mathf.Abs(_moveInput.x) > 0.3f) transform.localScale = new Vector3(Mathf.Sign(_moveInput.x), 1f, 1f);
             // LATE GRACE: the hit arrived a moment ago and is still waiting: a perfect parry after all
             _hasPendingHit = false;
             _parryBufferedAt = float.NegativeInfinity;
@@ -767,6 +789,8 @@ public class PlayerController : Entity, INettable
         }
         if (!_parry.TryStart(Time.time)) return;
         _parryBufferedAt = float.NegativeInfinity;
+        // 5.6: holding a direction turns her to guard that side (directional parry).
+        if (Mathf.Abs(_moveInput.x) > 0.3f) transform.localScale = new Vector3(Mathf.Sign(_moveInput.x), 1f, 1f);
         CancelAttack();                                  // parry can cancel an attack (defence first)
         _animator.SetTrigger("Parry");
         Sfx.Play("parry_ready", transform.position, 0.55f, Random.Range(0.95f, 1.05f));   // the press registered

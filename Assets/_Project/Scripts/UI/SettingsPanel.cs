@@ -26,7 +26,7 @@ public class SettingsPanel
 
     public SettingsPanel(Transform canvas)
     {
-        _panel = UIKit.Rect(canvas, "Settings", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, 820f));
+        _panel = UIKit.Rect(canvas, "Settings", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, 900f));
         UIKit.Frame(_panel);
         UIKit.Label(UIKit.Rect(_panel, "Title", new Vector2(0.5f, 1f), new Vector2(0f, -55f), new Vector2(1000f, 70f)),
                     "Settings", 50, UIKit.Ember, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -34,7 +34,7 @@ public class SettingsPanel
                             "", 24, UIKit.Muted, TextAnchor.MiddleCenter, FontStyle.Italic);
 
         _main = UIKit.Rect(_panel, "Main", new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1000f, 700f), new Vector2(0.5f, 1f));
-        _list = new MenuList(_main, new Vector2(0.5f, 1f), new Vector2(0f, -120f), 900f, 66f, 36);
+        _list = new MenuList(_main, new Vector2(0.5f, 1f), new Vector2(0f, -120f), 900f, 62f, 34);
         GameSettings s = Settings.Current;
         _list.Add("Master volume", null, () => GameSettings.Percent(Settings.Current.Master), d => { s.Master = GameSettings.Step(s.Master, d); Settings.Apply(); });
         _list.Add("Music", null, () => GameSettings.Percent(Settings.Current.Music), d => { s.Music = GameSettings.Step(s.Music, d); Settings.Apply(); });
@@ -44,6 +44,8 @@ public class SettingsPanel
                   d => { s.Shake = GameSettings.StepShake(s.Shake, d); Settings.Apply(); CameraShake.Shake(0.25f, 0.25f); });
         _list.Add("Fullscreen", () => Toggle(s), () => Settings.Current.Fullscreen ? "On" : "Off", _ => Toggle(s));
         _list.Add("Parry guide", () => ToggleGuide(s), () => Settings.Current.ParryGuide ? "On" : "Off", _ => ToggleGuide(s));
+        _list.Add("Parry timing", null, () => ParryDifficulty.Names[Settings.Current.ParryDifficulty],
+                  d => { s.ParryDifficulty = ParryDifficulty.Clamp(s.ParryDifficulty + d); _hint.text = ParryDifficulty.Describe(s.ParryDifficulty); });
         _list.Add("Controls", OpenControls, enabled: () => Settings.Actions != null);
         _list.Add("Back", Close);
 

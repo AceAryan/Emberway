@@ -92,4 +92,43 @@ public class ParryTimerTests
         q.TryStart(10f);
         Assert.IsFalse(q.CanStartWithin(10f, 0.08f), "just pressed: re-arming for 0.15 s");
     }
+
+    // ---------------- 5.6 difficulty presets ----------------
+
+    [Test]
+    public void Difficulty_PresetsGetStricter()
+    {
+        var t = new ParryTimer();
+        float last = float.MaxValue;
+        for (int level = 0; level < ParryDifficulty.Names.Length; level++)
+        {
+            ParryDifficulty.Tune(t, level);
+            Assert.Less(t.PerfectWindow, last);
+            Assert.Greater(t.Window, t.PerfectWindow);
+            last = t.PerfectWindow;
+        }
+        Assert.AreEqual(0f, t.LateGrace, "Extreme has no late grace");
+    }
+
+    [Test]
+    public void Difficulty_SkillBonusAddsOn_AndStoryIsNotDirectional()
+    {
+        var t = new ParryTimer();
+        ParryDifficulty.Tune(t, 1, 0.05f);
+        Assert.AreEqual(0.25f, t.PerfectWindow, 1e-4f);
+        Assert.IsFalse(ParryDifficulty.Directional(0));
+        Assert.IsTrue(ParryDifficulty.Directional(3));
+        Assert.AreEqual(3, ParryDifficulty.Clamp(9));
+    }
+
+    [Test]
+    public void Difficulty_NormalMatchesTheTimerDefaults()
+    {
+        var t = new ParryTimer();
+        float perfect = t.PerfectWindow, window = t.Window, late = t.LateGrace;
+        ParryDifficulty.Tune(t, ParryDifficulty.Default);
+        Assert.AreEqual(perfect, t.PerfectWindow, 1e-4f);
+        Assert.AreEqual(window, t.Window, 1e-4f);
+        Assert.AreEqual(late, t.LateGrace, 1e-4f);
+    }
 }

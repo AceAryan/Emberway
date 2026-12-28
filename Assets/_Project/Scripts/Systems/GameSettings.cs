@@ -12,6 +12,7 @@ public class GameSettings
     public int Shake = 2;              // 0 off, 1 low, 2 full
     public bool Fullscreen = true;
     public bool ParryGuide = true;     // 5.6: timing ring + early/late labels
+    public int ParryDifficulty = 1;    // 5.6: Story, Normal, Hard, Extreme (Systems/ParryDifficulty.cs)
     public string Bindings = "";       // InputActionAsset.SaveBindingOverridesAsJson()
 
     public static readonly string[] ShakeNames = { "Off", "Low", "Full" };
@@ -26,6 +27,7 @@ public class GameSettings
     {
         Master = Clamp01(Master); Music = Clamp01(Music); Sfx = Clamp01(Sfx); Ambience = Clamp01(Ambience);
         Shake = Math.Max(0, Math.Min(ShakeNames.Length - 1, Shake));
+        ParryDifficulty = global::ParryDifficulty.Clamp(ParryDifficulty);
         Bindings ??= "";
         return this;
     }
