@@ -25,6 +25,18 @@ Variants are files `id_1 … id_n`; `Sfx.Play("id")` picks one at random, never 
 ### Directional mixing (`AudioSpatial`)
 Full volume within 9 units of the camera centre, smooth fade to silence at 28; pan from the horizontal offset (±0.8 max at 11 units); low-pass from 22 kHz down to 900 Hz with distance; vertical distance weighted ×1.4. Off-screen hunters are quieter and muffled but clearly on one side.
 
+## Music (Phase 8)
+`Tools/AudioGen/music.py` is a tiny sequencer (pads, plucks, bells, flute, brass, choir, drums) with seeded melodies over fixed chord loops; each loop's reverb tail is wrapped to its start so it loops seamlessly. Mono, 22 kHz, `Resources/Audio/Music`. `AudioManager.SetMusic(id)` crossfades (2 s); rooms set `mus_<biome>` (builder), `BossEngagedEvent` switches to `mus_boss`, `BossDefeatedEvent` fades to silence and resumes the region's theme after 5 s. Music sources ignore `AudioListener.pause`.
+
+| Id | Key / tempo | Feel |
+|---|---|---|
+| `mus_title` | D major, 72 | music box, pad, flute |
+| `mus_forest` | G major, 92 | plucked arpeggios, flute, shaker |
+| `mus_gloom` | A minor, 62 | dark pads, sub drone, sparse bells |
+| `mus_cinder` | D phrygian, 108 | brass ostinato, taiko |
+| `mus_gateway` | F lydian, 70 | choir, high bells |
+| `mus_boss` | C minor, 144 | drums, driving bass, brass stabs, lead |
+
 ## Sound map
 
 | Source | Sounds |

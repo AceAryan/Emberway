@@ -1,5 +1,22 @@
 # Changelog
 
+## Phase 8 — Presentation
+
+### Added
+- `Scenes/Title.unity` + `TitleScreen`; **Emberway → Setup → Phase 8 Presentation** (`PresentationSetupTool`).
+- Save slots: `GameSession.StartSlot`, `LastSlot`, `Store`; `SlotSummary`.
+- `PauseMenu`, `SettingsPanel` (volumes, shake, fullscreen, key rebinding), `MenuList`.
+- `GameSettings` (pure) and `Settings` (PlayerPrefs, apply, bindings).
+- `WorldAtlas` (pure room placement), `WorldMapData` (`Resources/WorldMap.asset`, baked by the room builder), `MapScreen` (view + travel).
+- Hearth fast travel in `WorldManager` (`HearthMenu.TravelHandler`).
+- Music: `Tools/AudioGen/music.py`, `Resources/Audio/Music/mus_*` (title, forest, gloom, cinder, gateway, boss); `AudioManager.SetMusic`, `SetVolumes`; `Room.Music`.
+- `PlayerFx`: dash afterimages, death embers, respawn gather.
+- `PresentationTests` (settings, slot summary, atlas); the all-rooms test now checks the map for overlaps.
+
+### Changed
+- `PlayerController`: `OnPause`, `OnMap`; registers its input actions with `Settings`; can't act while the pause menu or map is open.
+- **Delete Save** clears all three slots. Build list: Title, Core, rooms.
+
 ## Phase 7 — Bosses & biomes
 
 ### Added

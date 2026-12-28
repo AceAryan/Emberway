@@ -13,7 +13,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 | 5.5 | Polish pass (playtest feedback) | Hunter-gated rescue, parry timing, notices, hints, synthesized audio, lighting/parallax/particles, storybook cutscenes | ✅ |
 | 6 | Progression | Dragon evolution stages, abilities (fireball, candle light, ember wings), ability-gated areas, sparks currency, skill tree, heart shards | ✅ |
 | 7 | Bosses & biomes | Boss framework, three bosses, player guard, Gloom Hollows / Cinder Heights / Realm Gateway, three new enemies | ✅ |
-| 8 | Presentation | Menus, pause, world map, music, VFX and game feel (audio, lighting, parallax started in 5.5) | ⬜ |
+| 8 | Presentation | Title screen with save slots, pause, settings and key rebinding, world map, fast travel, music, dash/death VFX | ✅ |
 | 9 | Narrative | Dialogue system, more cutscenes (cutscene player started in 5.5) | ⬜ |
 | 10 | Release | NG+ (memento), polish, performance, build pipeline | ⬜ |
 
@@ -35,7 +35,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Variable jump height, fall gravity multiplier, max fall speed
 - [x] Dash (cooldown, one air dash per airtime) and `Dashing` player state
 - [x] Cinemachine follow camera via editor setup tool
-- [ ] Dash animation / VFX (deferred to Phase 8 presentation)
+- [x] Dash VFX: afterimages (Phase 8)
 
 ## Phase 2 — Combat core
 
@@ -81,9 +81,9 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Death → respawn at the last hearth (room reloaded); hazards and pits → damage and return to the last safe ground
 - [x] Forest biome art (tileset, props, hut, hearth) and seven rooms: Hut, Forest 01–04, Hollow, Clearing
 - [x] Story: the dragon is rescued from the hunters in the Clearing and follows Mira from then on
-- [ ] Main menu with save slots / new game (Phase 8)
+- [x] Main menu with save slots / new game (Phase 8)
 - [x] Parallax backgrounds, ambient effects (done in Phase 5.5)
-- [ ] World map (Phase 8)
+- [x] World map (Phase 8)
 
 ## Phase 5.5 — Polish pass (playtest feedback)
 
@@ -95,7 +95,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] URP 2D lighting per room (hearths, hut window, mushrooms, dragon glow), bloom and vignette
 - [x] Parallax backdrops, depth-shaded ground, scattered decor, ambient particles
 - [x] Storybook cutscenes: prologue, the hunters, the rescue ([ADR 0012](Decisions/0012-still-cutscenes.md))
-- [ ] Music (Phase 8)
+- [x] Music (Phase 8)
 
 ## Phase 6 — Progression
 
@@ -107,7 +107,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Heart shards (4 = +1 heart)
 - [x] Dragon growth stages: hop (climbs steps) and flutter (flies)
 - [x] Layout support: `%` bramble, `+` shard, `$` shrine, `o` jar, `dark:`, `gate X:`, `shrine:`
-- [x] Camera shake helper (used by fireball bursts; setting in Phase 8)
+- [x] Camera shake helper (used by fireball bursts; setting added in Phase 8)
 
 ## Phase 7 — Bosses & biomes
 
@@ -118,4 +118,15 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Biome tilesets, props, backdrops, lighting, particles and ambience for Gloom Hollows, Cinder Heights and the Realm Gateway
 - [x] 23 new rooms: Forest 05–08 + hunters' camp, Gloom 01–08 + nest, Cinder 01–06 + peak, Gateway 01–02
 - [ ] Finale at the gateway (Phase 9)
+
+## Phase 8 — Presentation
+
+- [x] Title scene: continue, three save slots (continue / start over / delete), settings, quit ([ADR 0015](Decisions/0015-title-scene-reloads-core.md))
+- [x] Pause menu: resume, map, settings, quit to title (saves), quit game
+- [x] Settings: volumes, screen shake, fullscreen, keyboard rebinding (saved, shared by slots)
+- [x] World map baked from the door graph (`WorldAtlas`), regions, hearths, bosses; overlap check in tests
+- [x] Hearth fast travel (2+ lit hearths)
+- [x] Synthesized music: title, four regions, boss theme; boss music on engage, silence on victory
+- [x] Dash afterimages; Mira breaks into embers on death and gathers on respawn
+- [ ] Enemy death animations (5.6 Polish)
 
