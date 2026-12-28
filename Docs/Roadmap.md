@@ -12,7 +12,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 | 5 | World | Tilemap rooms, room transitions, save points, save/load, death & respawn | ✅ |
 | 5.5 | Polish pass (playtest feedback) | Hunter-gated rescue, parry timing, notices, hints, synthesized audio, lighting/parallax/particles, storybook cutscenes | ✅ |
 | 6 | Progression | Dragon evolution stages, abilities (fireball, candle light, ember wings), ability-gated areas, sparks currency, skill tree, heart shards | ✅ |
-| 7 | Bosses | Boss framework (phases, attack patterns), first boss | ⬜ |
+| 7 | Bosses & biomes | Boss framework, three bosses, player guard, Gloom Hollows / Cinder Heights / Realm Gateway, three new enemies | ✅ |
 | 8 | Presentation | Menus, pause, world map, music, VFX and game feel (audio, lighting, parallax started in 5.5) | ⬜ |
 | 9 | Narrative | Dialogue system, more cutscenes (cutscene player started in 5.5) | ⬜ |
 | 10 | Release | NG+ (memento), polish, performance, build pipeline | ⬜ |
@@ -69,7 +69,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Baby dragon companion: follow, teleport catch-up, cheer, netted/carried, freed by Mira's attack
 - [x] Code-driven `SpriteAnimator` for AI characters; prefabs and setup tool; hunter camp test section
 - [ ] Enemy death animations (Phase 8); audio done in Phase 5.5
-- [ ] Player posture / guard break (carried over; revisit with bosses in Phase 7)
+- [x] Player posture / guard break (done in Phase 7)
 
 ## Phase 5 — World
 
@@ -108,3 +108,14 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Dragon growth stages: hop (climbs steps) and flutter (flies)
 - [x] Layout support: `%` bramble, `+` shard, `$` shrine, `o` jar, `dark:`, `gate X:`, `shrine:`
 - [x] Camera shake helper (used by fireball bursts; setting in Phase 8)
+
+## Phase 7 — Bosses & biomes
+
+- [x] Boss framework: dormant → roar → phases (`BossPhases`), sealed arenas, boss HUD with title card, victory rewards ([ADR 0014](Decisions/0014-bosses-are-enemies-in-arenas.md))
+- [x] The Hunters (forest), Gloomwing (Gloom Hollows), the Ashen Warden (Cinder Heights)
+- [x] Player guard meter and guard break
+- [x] Flying enemies; shellback (front-armoured, flipped by a perfect parry), cave bat, cinder spitter
+- [x] Biome tilesets, props, backdrops, lighting, particles and ambience for Gloom Hollows, Cinder Heights and the Realm Gateway
+- [x] 23 new rooms: Forest 05–08 + hunters' camp, Gloom 01–08 + nest, Cinder 01–06 + peak, Gateway 01–02
+- [ ] Finale at the gateway (Phase 9)
+

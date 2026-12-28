@@ -25,6 +25,7 @@ Emberway is a 2D action-platformer with metroidvania structure, built in Unity 6
 | [Notices & hints](Systems/Notices.md) | On-screen notices, notice zones, stuck-player hints |
 | [Cutscenes](Systems/Cutscenes.md) | Storybook cutscene scripts, player and triggers |
 | [Progression](Systems/Progression.md) | Abilities, sparks, skill tree, heart shards, dragon stages |
+| [Bosses](Systems/Bosses.md) | Boss framework, arenas, the three bosses, player guard |
 | **Decisions** | |
 | [0001 — Event bus for cross-system communication](Decisions/0001-event-bus.md) | |
 | [0002 — Inheritance for entities, composition for capabilities](Decisions/0002-entity-hierarchy.md) | |
@@ -39,3 +40,4 @@ Emberway is a 2D action-platformer with metroidvania structure, built in Unity 6
 | [0011 — Parry timing: fixed-lead telegraph, re-arm instead of lockout](Decisions/0011-parry-timing.md) | |
 | [0012 — Cutscenes as scripted illustrated stills](Decisions/0012-still-cutscenes.md) | |
 | [0013 — Progression data as code catalogs](Decisions/0013-data-in-code-catalogs.md) | |
+| [0014 — Bosses are enemies inside an arena](Decisions/0014-bosses-are-enemies-in-arenas.md) | |

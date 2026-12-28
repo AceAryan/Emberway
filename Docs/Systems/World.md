@@ -73,18 +73,28 @@ sign 1: Hold JUMP for the full height     (\n = new line)
 | `u` `\|` `!` `b` | hut, tree, far tree, bush | decor sprites standing on the cell |
 | `1`–`9` | notice or sign | `notice N:` → invisible 3×6 `NoticeZone` trigger, shows the text once per session (prefix `~` = Story style, `!` = Alert, else Tutorial). `sign N:` → post + `TextMesh` (`ProximityText`). Every digit must be declared as exactly one of them |
 | `h` `t` `g` | hound, trapper, gunner | prefab instances standing on the cell |
+| `s` `v` `c` | shellback, cave bat (hangs from the cell's ceiling), cinder spitter | Phase 7 prefabs |
+| `x` | boss fighter | needs `boss:`; fighters are placed on the `x` cells in order and a `BossArena` covers the room ([Bosses](Bosses.md)) |
 | `A`–`Z` | door cells | trigger strip on the room's edge (must be declared with `door X:`) |
 
 Door arrival points: side doors 2 tiles inside the room on the door's floor; top doors 1 tile below the opening (Mira falls in); bottom doors on the floor beside the hole. The builder logs errors for unknown tiles, undeclared doors, doors off the edge, unknown target rooms or doors. It logs a warning for one-way connections.
 
 Grass tufts, rocks, foreground ferns, hanging roots and (in caves) glowing mushrooms are scattered with a per-cell hash, so rebuilds look identical. The builder also adds depth shading, parallax backdrops, ambient particles and lights; see [Presentation](Presentation.md).
 
+Header keys added in Phase 7: `biome: forest|gloom|cinder|gateway` picks the tileset, props, backdrop layers, default light, particles and ambience (`ambience:` still overrides); `boss: hunters|gloom|cinder` makes the room an arena.
+
 ### Current world
 
 ```mermaid
 flowchart LR
     Hut -- A/A --- F1[Forest_01] -- B/A --- F2[Forest_02] -- B/A --- F3[Forest_03<br/>hearth]
-    F3 -- "C (hole) / A (top)" --- Hollow -- B/A --- Clearing[Clearing<br/>hunters + captive dragon] -- B/A --- F4[Forest_04<br/>hearth, end]
+    F3 -- "C (hole) / A (top)" --- Hollow -- B/A --- Clearing[Clearing<br/>hunters + captive dragon] -- B/A --- F4[Forest_04<br/>hearth]
+    F3 -- "B (bramble)" --- F8[Forest_08<br/>glade]
+    F4 --- F5[Forest_05] --- F6[Forest_06<br/>hearth] --- FB{{Forest_Boss<br/>Hunters}} --- F7[Forest_07<br/>bramble]
+    F7 -- "C (hole)" --- G1[Gloom_01] --- G2[Gloom_02] --- G3[Gloom_03<br/>Candle Light shrine]
+    G3 -- "light gate" --- G4[Gloom_04 dark] --- G5[Gloom_05 dark] --- G6[Gloom_06<br/>hearth] --- G7[Gloom_07 dark] --- GB{{Gloom_Boss<br/>Gloomwing}}
+    GB -- "wings gate" --- G8[Gloom_08 shaft] --- C1[Cinder_01<br/>hearth] --- C2[Cinder_02] --- C3[Cinder_03 climb] --- C4[Cinder_04] --- C5[Cinder_05<br/>hearth] --- C6[Cinder_06] --- CB{{Cinder_Boss<br/>Ashen Warden}}
+    CB --- W1[Gateway_01<br/>hearth] --- W2[Gateway_02<br/>the gate]
 ```
 
 ## Components

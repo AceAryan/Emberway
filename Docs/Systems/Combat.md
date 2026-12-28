@@ -112,3 +112,6 @@ Run **Emberway → Setup → Phase 2 Combat (Animations + HUD)**, then **Emberwa
 | Ground | Breaks (poof) |
 
 - **Net root:** `PlayerController.TryNet(duration)` after the net's damage lands. 1.2 s; every action press or stick direction change cuts 0.12 s (`RootStatus`). No moving, jumping, dashing, attacking or parrying while rooted. Cleared on respawn.
+
+## Player guard (Phase 7)
+Imperfect parries fill a guard meter (+34 of 100), perfect parries relieve it (−20), and it decays (35/s) after 1.2 s without blocking. When it fills, the hit that filled it lands (as unblockable damage) and parrying is disabled for 1.1 s. Tunables under *Guard (Phase 7)* on `PlayerController`; UI `GuardHUD`. See [Bosses](Bosses.md).

@@ -1,5 +1,22 @@
 # Changelog
 
+## Phase 7 — Bosses & biomes
+
+### Added
+- `Systems/Bosses.cs`: `BossPhases`, `BossDef`, `BossCatalog` (`BossTests`). Events `BossEngagedEvent`, `BossDefeatedEvent`, `PlayerGuardChangedEvent`.
+- `Boss` base class, `BossArena`, `ArenaSeal`, `BossHUD`, `FallingRock`; `RoomDoor.Sealed`; `Progress.SetFlag/HasFlag`; `WorldFlags.BossDefeated`.
+- Bosses `GloomwingBoss`, `AshenWardenBoss`; the hunters fight as a group boss via `Enemy.JoinArena`.
+- Enemies `ShellbackEnemy`, `CaveBatEnemy`, `CinderSpitterEnemy`. Flyer support in `Enemy` (`Flies`, `FlyTowards`, `AttackMotion`, `StunnedClip`).
+- Player guard (`PlayerController`, `GuardHUD`); `PostureMeter.SetMax/Relieve`.
+- `DamageInfo.Fire`; `Projectile.Unblockable/IgnoreGround/Tint`.
+- Layout keys `biome:` and `boss:`, tiles `x` `s` `v` `c`; per-biome art, backdrops, light and particles in `WorldBuilder`; `AtmosphereFx.Embers`.
+- **Emberway → Setup → Phase 7 Bosses & Biomes** (`BossSetupTool`): animation sets, five prefabs, `Resources/BossArt.asset`.
+- Art: `Tools/ArtGen/{biomes,creatures,bosses}.py` (three tilesets, backdrops, five creature sheets, boss projectiles, seal). Audio: creature voices, boss roar/intro/victory, seal, attack windups/hits, `amb_cinder`, `amb_gateway`.
+- 23 rooms; `WorldTests.AllRooms_AreValidAndLinked` checks every shipped layout.
+
+### Changed
+- Forest_03 opens east through bramble to Forest_08; Forest_04 continues to Forest_05.
+
 ## Phase 6 — Progression
 
 ### Added
