@@ -7,7 +7,7 @@ using System.Collections.Generic;
 [Serializable]
 public class SaveData
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public int Version = CurrentVersion;
 
@@ -18,6 +18,13 @@ public class SaveData
     public List<string> LitHearths = new List<string>();
     public List<string> VisitedRooms = new List<string>();
     public List<string> Flags = new List<string>();   // story/world state, e.g. "dragon_rescued" (WorldFlags)
+
+    // ---- Phase 6: progression ----
+    public int Sparks;                                         // currency, spent on skills at hearths
+    public int DragonStage = 1;                                // 1 walk, 2 hop, 3 flutter
+    public List<string> Abilities = new List<string>();        // AbilityIds: "fireball", "light", "wings"
+    public List<string> Skills = new List<string>();           // SkillCatalog ids bought
+    public List<string> Collected = new List<string>();        // one-time pickups / burned brambles ("<room>/<id>")
 
     public float PlayTime;          // seconds
     public int NewGamePlus;         // 0 = first playthrough (Story.md: NG+ after the ending)
@@ -40,6 +47,36 @@ public class SaveData
 
     public bool MarkVisited(string room) => AddUnique(VisitedRooms, room);
 
+    public bool HasAbility(Ability ability) => Abilities.Contains(AbilityIds.Of(ability));
+    public bool GrantAbility(Ability ability) => AddUnique(Abilities, AbilityIds.Of(ability));
+    public bool HasSkill(string id) => Skills.Contains(id);
+    public bool IsCollected(string id) => Collected.Contains(id);
+    public bool Collect(string id) => AddUnique(Collected, id);
+
+    // Heart shards are "Collected" entries starting with this prefix (4 shards = +1 heart).
+    public const string ShardPrefix = "shard:";
+    public int HeartShards
+    {
+        get
+        {
+            int n = 0;
+            foreach (string c in Collected) if (c.StartsWith(ShardPrefix)) n++;
+            return n;
+        }
+    }
+
+    public void AddSparks(int amount)
+    {
+        if (amount > 0) Sparks += amount;
+    }
+
+    public bool TrySpendSparks(int amount)
+    {
+        if (amount < 0 || Sparks < amount) return false;
+        Sparks -= amount;
+        return true;
+    }
+
     private static bool AddUnique(List<string> list, string value)
     {
         if (string.IsNullOrEmpty(value) || list.Contains(value)) return false;
@@ -52,4 +89,5 @@ public class SaveData
 public static class WorldFlags
 {
     public const string DragonRescued = "dragon_rescued";
+    public static string BossDefeated(string bossId) => "boss_" + bossId;   // Phase 7
 }
