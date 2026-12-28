@@ -85,12 +85,18 @@ public abstract class Enemy : Entity, IParryReceiver
     private float _flashTimer;
     private Vector2 _lastHitFrom;   // 5.6: the remains are knocked away from the killing blow
     private int _patrolDirection = 1;
+    private float _patrolPause;          // 5.6: stops and looks around at each end of its beat
+    private float _blockedChase;         // 5.6: how long a ledge/wall has blocked the way to the player
+    private float _evadeReadyAt;
+    private int _recentHits;
+    private float _lastHurtAt = -10f;
 
     private PatrolState _patrol;
     private AlertState _alert;
     private ReturnHomeState _returnHome;
     private StunnedState _stunned;
     private AttackState _attack;
+    private EvadeState _evade;
     private Awareness _awareness;
 
     public bool IsStunned => Brain.Current == _stunned;
@@ -146,6 +152,7 @@ public abstract class Enemy : Entity, IParryReceiver
         _returnHome = new ReturnHomeState(this);
         _stunned = new StunnedState(this);
         _attack = new AttackState(this);
+        _evade = new EvadeState(this);
     }
 
     // Start runs after every Awake, so subclasses have built their own states by now.
@@ -315,7 +322,83 @@ public abstract class Enemy : Entity, IParryReceiver
             transform.localScale = new Vector3(Mathf.Sign(direction), 1f, 1f);
     }
 
-    protected void FacePlayer() => Face(ToPlayer.x);
+    // 5.6: a deadzone, so standing right under/over Mira doesn't flip the sprite every frame.
+    protected void FacePlayer()
+    {
+        float dx = ToPlayer.x;
+        if (Mathf.Abs(dx) > 0.3f) Face(dx);
+    }
+
+    // ---------------- 5.6 AI pass: reachability, evading, counters ----------------
+
+    [Header("AI behaviour (5.6)")]
+    [Tooltip("Blocked by a ledge or wall on the way to the player for this long: give up and go home.")]
+    [SerializeField] private float _giveUpAfter = 1.6f;
+    [Tooltip("After giving up, ignores the player (by sight) for this long. Hitting it still provokes.")]
+    [SerializeField] private float _ignoreAfterGiveUp = 3f;
+
+    // Chance to hop back when Mira swings at it up close (0 = never). Archetypes override.
+    protected virtual float EvadeChance => 0f;
+    protected virtual float EvadeCooldown => 2.5f;
+    // Hit this many times in quick succession: shrug off the stagger and counter with this attack
+    // (punishes mashing; parry the counter). Null = always staggers.
+    protected virtual EnemyAttack CounterAttack => null;
+    protected virtual int CounterAfterHits => 3;
+
+    // Physics step: walk TOWARDS the player. If a ledge or wall blocks the way for a while (she's on a
+    // platform it can't reach), stop pacing in place: give up and walk home.
+    protected bool Approach(float direction, float speed, string clip = "walk")
+    {
+        bool moved = Walk(direction, speed, clip);
+        if (direction == 0f || moved || Arena != null) { _blockedChase = 0f; return moved; }
+        _blockedChase += Time.fixedDeltaTime;
+        if (_blockedChase > _giveUpAfter) GiveUpOnPlayer();
+        return false;
+    }
+
+    protected void GiveUpOnPlayer()
+    {
+        _blockedChase = 0f;
+        if (Arena != null) return;
+        _awareness.GiveUp(Time.time, _ignoreAfterGiveUp);
+        Brain.ChangeState(_returnHome);
+    }
+
+    // Is Mira swinging at us, close, facing us?
+    protected bool PlayerThreatens(float range)
+    {
+        if (!PlayerIsTargetable || !_playerController.IsAttacking) return false;
+        Vector2 d = ToPlayer;
+        return Mathf.Abs(d.x) <= range && Mathf.Abs(d.y) <= 1.5f && Mathf.Sign(_playerController.Facing) != Mathf.Sign(d.x);
+    }
+
+    protected bool IsOnGround()
+    {
+        if (Flies || _bodyCollider == null) return true;
+        Bounds b = _bodyCollider.bounds;
+        return Physics2D.Raycast(new Vector2(b.center.x, b.min.y + 0.05f), Vector2.down, 0.15f, _groundLayer);
+    }
+
+    // Floor `dx` units to the side (hops must not land in a pit).
+    protected bool HasFloorAt(float dx)
+    {
+        if (Flies || _bodyCollider == null) return true;
+        Bounds b = _bodyCollider.bounds;
+        Vector2 from = new Vector2(b.center.x + dx, b.center.y);
+        if (Physics2D.Linecast(b.center, from, _groundLayer)) return false;   // wall in the way
+        return Physics2D.Raycast(from, Vector2.down, b.extents.y + 0.8f, _groundLayer);
+    }
+
+    // Hop back from Mira's swing (with a cooldown and a chance). Returns true if it hopped.
+    protected bool TryEvade(float range = 2.2f)
+    {
+        if (EvadeChance <= 0f || Time.time < _evadeReadyAt || !PlayerThreatens(range)) return false;
+        _evadeReadyAt = Time.time + EvadeCooldown;
+        float away = -Mathf.Sign(ToPlayer.x);
+        if (Random.value > EvadeChance || !IsOnGround() || !HasFloorAt(away * 2.2f)) return false;
+        Brain.ChangeState(_evade);
+        return true;
+    }
 
     // Is there floor ahead and no wall? Keeps enemies from walking off platforms.
     protected bool CanWalk(float direction)
@@ -446,6 +529,23 @@ public abstract class Enemy : Entity, IParryReceiver
 
         if (IsDead) return true;
         _posture.Add(info.PostureDamage);       // may break -> OnPostureBroken
+
+        // 5.6: mashing gets punished. The Nth hit in quick succession is shrugged off and answered.
+        if (info.Source is PlayerController)
+        {
+            _recentHits = Time.time - _lastHurtAt < 1.4f ? _recentHits + 1 : 1;
+            _lastHurtAt = Time.time;
+            EnemyAttack counter = CounterAttack;
+            if (counter != null && !IsBroken && _recentHits >= CounterAfterHits && !IsAttacking)
+            {
+                _recentHits = 0;
+                counter.ReadyAt = 0f;
+                CombatFx.Play(CombatFx.Instance != null ? CombatFx.Instance.Alert : null,
+                              transform.position + Vector3.up * _telegraphHeight, false, transform);
+                StartAttack(counter);
+                return true;
+            }
+        }
 
         // Knockback: pushed away from the attacker, slightly upward, and briefly stunned.
         float stunScale = HitStunScale;
@@ -587,7 +687,58 @@ public abstract class Enemy : Entity, IParryReceiver
                 Owner.Brain.ChangeState(Owner._alert);
         }
 
-        public override void FixedTick(float dt) => Owner.Walk(Owner.PatrolDirection(), Owner._moveSpeed);
+        public override void FixedTick(float dt)
+        {
+            int before = Owner._patrolDirection;
+            float dir = Owner.PatrolDirection();
+            if (Owner._patrolDirection != before && !Owner.Flies)   // reached the end of its beat: look around first
+                Owner._patrolPause = Random.Range(0.5f, 1.3f);
+            if (Owner._patrolPause > 0f)
+            {
+                Owner._patrolPause -= dt;
+                Owner.Walk(0f, 0f);
+                return;
+            }
+            Owner.Walk(dir, Owner._moveSpeed);
+        }
+    }
+
+    // 5.6: hop back out of Mira's swing (still facing her), then decide again.
+    private class EvadeState : State<Enemy>
+    {
+        private float _timeLeft, _dir;
+
+        public EvadeState(Enemy owner) : base(owner) { }
+
+        public override void Enter()
+        {
+            _timeLeft = 0.38f;
+            _dir = -Mathf.Sign(Owner.ToPlayer.x);
+            Owner.Face(-_dir);
+            Owner._rb.linearVelocity = new Vector2(_dir * 6.5f, Owner.Flies ? 0f : 5f);
+            Owner.PlayAnim("idle", true);
+            Sfx.Play("jump", Owner.transform.position, 0.6f, 0.85f);
+        }
+
+        public override void Tick(float dt)
+        {
+            _timeLeft -= dt;
+            if (_timeLeft <= 0f) Owner.Brain.ChangeState(Owner.DecideState());
+        }
+
+        public override void FixedTick(float dt)
+        {
+            Vector2 v = Owner._rb.linearVelocity;
+            if (!Owner.CanWalkIgnoringLedge(_dir)) v.x = 0f;
+            Owner._rb.linearVelocity = v;
+        }
+    }
+
+    private bool CanWalkIgnoringLedge(float direction)
+    {
+        if (_bodyCollider == null) return true;
+        Bounds b = _bodyCollider.bounds;
+        return !Physics2D.Raycast(b.center, Vector2.right * Mathf.Sign(direction), b.extents.x + 0.1f, _groundLayer);
     }
 
     // "!" - stop, turn to the player, then engage. Makes enemies readable instead of instantly charging.

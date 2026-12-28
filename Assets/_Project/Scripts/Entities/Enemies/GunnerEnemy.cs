@@ -37,6 +37,10 @@ public class GunnerEnemy : Enemy
     };
 
     private EngageState _engage;
+    private Spacing _spacing;   // 5.6: hysteresis, no stutter at the edge of the band
+
+    protected override float EvadeChance => 0.5f;
+    protected override EnemyAttack CounterAttack => _blast;
 
     private Vector2 Muzzle => (Vector2)transform.position + new Vector2(_muzzleOffset.x * Facing, _muzzleOffset.y);
 
@@ -44,6 +48,7 @@ public class GunnerEnemy : Enemy
     {
         base.Awake();
         _engage = new EngageState(this);
+        _spacing = new Spacing(_preferredMin, _preferredMax, 0.6f);
     }
 
     // ---------------- voice ----------------
@@ -96,6 +101,7 @@ public class GunnerEnemy : Enemy
             if (g.PlayerLost) { g.Brain.ChangeState(g.Patrol); return; }
 
             float dx = g.ToPlayer.x, distance = Mathf.Abs(dx);
+            if (g.TryEvade()) return;
             if (g._blast.IsReady && g.InAttackRange(g._blast))
             {
                 g.StartAttack(g._blast);
@@ -107,13 +113,16 @@ public class GunnerEnemy : Enemy
                 return;
             }
 
-            if (distance < g._preferredMin) { _direction = -Mathf.Sign(dx); _speed = g._retreatSpeed; }
-            else if (distance > g._preferredMax) { _direction = Mathf.Sign(dx); _speed = g._engageSpeed; }
-            else _direction = 0f;
+            _direction = g._spacing.Direction(dx);
+            _speed = g._spacing.Mode < 0 ? g._retreatSpeed : g._engageSpeed;
             g.FacePlayer();
         }
 
-        public override void FixedTick(float dt) => Owner.Walk(_direction, _speed);
+        public override void FixedTick(float dt)
+        {
+            if (_direction != 0f && Owner._spacing.Mode > 0) Owner.Approach(_direction, _speed);
+            else Owner.Walk(_direction, _speed);   // backing into a wall is fine: he'll blast instead
+        }
     }
 
     protected override void OnDrawGizmosSelected()

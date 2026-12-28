@@ -8,6 +8,7 @@ public class Awareness
 {
     private readonly float _memoryTime;
     private float _lastSeenTime = float.NegativeInfinity;
+    private float _ignoreUntil = float.NegativeInfinity;   // gave up on an unreachable player: deaf for a while
 
     public bool IsAggro { get; private set; }
 
@@ -19,7 +20,7 @@ public class Awareness
     // Call every frame with whether the enemy can currently see the player.
     public void Update(float now, bool canSee)
     {
-        if (!canSee) return;
+        if (!canSee || now < _ignoreUntil) return;
         _lastSeenTime = now;
         IsAggro = true;
     }
@@ -36,6 +37,16 @@ public class Awareness
     {
         return IsAggro && playerInTerritory && now - _lastSeenTime <= _memoryTime;
     }
+
+    // Couldn't reach the player: stop hunting and don't notice them again for `seconds` (5.6 AI pass).
+    // Getting hit still provokes.
+    public void GiveUp(float now, float seconds)
+    {
+        Calm();
+        _ignoreUntil = now + seconds;
+    }
+
+    public float LastSeenTime => _lastSeenTime;
 
     // Gave up (back home): forget everything.
     public void Calm()

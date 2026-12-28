@@ -2,6 +2,9 @@ using UnityEngine;
 
 // The hunters' dog (was PatrolEnemy, same script GUID). Fast and simple:
 // Patrol -> Chase (runs at the player) -> Lunge (Body attack, parryable).
+// 5.6 AI pass: it circles just outside lunge range while the lunge recharges (instead of standing on Mira),
+// sometimes hesitates/feints before lunging (less predictable), hops back from swings, counters mashing,
+// and gives up when it can't reach her.
 public class HoundEnemy : Enemy
 {
     [Header("Hound")]
@@ -18,6 +21,10 @@ public class HoundEnemy : Enemy
     };
 
     private ChaseState _chase;
+    private readonly Spacing _circle = new Spacing(1.6f, 2.8f, 0.4f);
+
+    protected override float EvadeChance => 0.3f;
+    protected override EnemyAttack CounterAttack => _lunge;
 
     protected override void Awake()
     {
@@ -42,28 +49,64 @@ public class HoundEnemy : Enemy
 
     private class ChaseState : State<HoundEnemy>
     {
-        private float _direction;
+        private float _direction, _speed, _hesitate;
+        private bool _circling;
 
         public ChaseState(HoundEnemy owner) : base(owner) { }
 
-        public override void Tick(float dt)
+        public override void Enter()
         {
-            if (Owner.PlayerLost)
-            {
-                Owner.Brain.ChangeState(Owner.Patrol);
-                return;
-            }
-            if (Owner._lunge.IsReady && Owner.InAttackRange(Owner._lunge, Owner._attackHeightTolerance))
-            {
-                Owner.StartAttack(Owner._lunge);
-                return;
-            }
-            float dx = Owner.ToPlayer.x;
-            _direction = Mathf.Abs(dx) < Owner._chaseStopDistance ? 0f : Mathf.Sign(dx);
-            Owner.FacePlayer();
+            _hesitate = 0f;
+            Owner._circle.Reset();
         }
 
-        public override void FixedTick(float dt) => Owner.Walk(_direction, Owner._chaseSpeed, "run");
+        public override void Tick(float dt)
+        {
+            HoundEnemy h = Owner;
+            if (h.PlayerLost) { h.Brain.ChangeState(h.Patrol); return; }
+            if (h.TryEvade()) return;
+
+            float dx = h.ToPlayer.x;
+            if (h._lunge.IsReady && h.InAttackRange(h._lunge, h._attackHeightTolerance))
+            {
+                // Sometimes stop and growl for a beat first: the lunge isn't on a metronome.
+                if (_hesitate == 0f && Random.value < 0.35f)
+                {
+                    _hesitate = Random.Range(0.2f, 0.5f);
+                    h.Speak(VoiceLine.Idle, 0.6f);
+                }
+                if (_hesitate > 0f)
+                {
+                    _hesitate -= dt;
+                    _direction = 0f;
+                    h.FacePlayer();
+                    if (_hesitate > 0f) return;
+                }
+                _hesitate = 0f;
+                h.StartAttack(h._lunge);
+                return;
+            }
+
+            // Lunge recharging: prowl just outside its reach (no standing on her and spamming contact).
+            _circling = !h._lunge.IsReady;
+            if (_circling)
+            {
+                _direction = h._circle.Direction(dx);
+                _speed = h._chaseSpeed * 0.55f;
+            }
+            else
+            {
+                _direction = Mathf.Abs(dx) < h._chaseStopDistance ? 0f : Mathf.Sign(dx);
+                _speed = h._chaseSpeed;
+            }
+            h.FacePlayer();
+        }
+
+        public override void FixedTick(float dt)
+        {
+            if (_circling) Owner.Walk(_direction, _speed, "walk");
+            else Owner.Approach(_direction, _speed, "run");
+        }
     }
 
     protected override void OnDrawGizmosSelected()

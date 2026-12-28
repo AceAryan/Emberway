@@ -48,6 +48,10 @@ public class TrapperEnemy : Enemy
     [SerializeField] private Transform _carryPoint;
 
     private EngageState _engage;
+    private Spacing _spacing;   // 5.6: hysteresis, no stutter at the edge of the band
+
+    protected override float EvadeChance => 0.45f;
+    protected override EnemyAttack CounterAttack => _club;
     private GrabState _grab;
     private CarryState _carry;
     private Transform _netTarget;
@@ -61,6 +65,7 @@ public class TrapperEnemy : Enemy
     {
         base.Awake();
         _engage = new EngageState(this);
+        _spacing = new Spacing(_preferredMin, _preferredMax, 0.6f);
         _grab = new GrabState(this);
         _carry = new CarryState(this);
         if (_carryPoint == null)
@@ -152,6 +157,7 @@ public class TrapperEnemy : Enemy
             if (t.PlayerLost) { t.Brain.ChangeState(t.Patrol); return; }
 
             float dx = t.ToPlayer.x, distance = Mathf.Abs(dx);
+            if (t.TryEvade()) return;
             if (t._club.IsReady && t.InAttackRange(t._club, t._attackHeightTolerance))
             {
                 t.StartAttack(t._club);
@@ -164,13 +170,16 @@ public class TrapperEnemy : Enemy
                 return;
             }
 
-            // Spacing: back off when too close, step in when too far.
-            _direction = distance < t._preferredMin ? -Mathf.Sign(dx)
-                       : distance > t._preferredMax ? Mathf.Sign(dx) : 0f;
+            // Spacing: back off when too close, step in when too far (with hysteresis: no stutter).
+            _direction = t._spacing.Direction(dx);
             t.FacePlayer();
         }
 
-        public override void FixedTick(float dt) => Owner.Walk(_direction, Owner._engageSpeed);
+        public override void FixedTick(float dt)
+        {
+            if (_direction != 0f && Owner._spacing.Mode > 0) Owner.Approach(_direction, Owner._engageSpeed);
+            else Owner.Walk(_direction, Owner._engageSpeed);
+        }
     }
 
     private class GrabState : State<TrapperEnemy>

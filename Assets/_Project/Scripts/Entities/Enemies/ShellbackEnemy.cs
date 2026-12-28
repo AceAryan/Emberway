@@ -97,7 +97,7 @@ public class ShellbackEnemy : Enemy
             {
                 _turnTimer += dt;   // slow to turn: that's the opening
                 _direction = 0f;
-                if (_turnTimer >= s._turnDelay) { s.FacePlayer(); _turnTimer = 0f; }
+                if (_turnTimer >= s._turnDelay) { s.Face(dx); _turnTimer = 0f; }
                 return;
             }
             _turnTimer = 0f;
@@ -109,7 +109,7 @@ public class ShellbackEnemy : Enemy
             _direction = Mathf.Abs(dx) < 0.4f ? 0f : Mathf.Sign(dx);
         }
 
-        public override void FixedTick(float dt) => Owner.Walk(_direction, Owner._chaseSpeed);
+        public override void FixedTick(float dt) => Owner.Approach(_direction, Owner._chaseSpeed);
     }
 
     protected override void OnDrawGizmosSelected()
