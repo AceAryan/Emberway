@@ -2,8 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Invisible trigger placed by a room layout's "notice N: text" line. When Mira walks in, the text appears on
-// screen (Notice.Show) instead of on a signpost. Each zone fires once per play session, so walking back and
-// forth through the Hut doesn't repeat the movement tutorial.
+// screen (Notice.Show) instead of on a signpost. 5.6: each zone fires ONCE PER SAVE (flag "notice_<room>/<id>",
+// saved with the save), not once per session: travelling back to the Hut, reloading a room or restarting
+// the game never replays a tutorial you've already seen.
 [RequireComponent(typeof(BoxCollider2D))]
 public class NoticeZone : MonoBehaviour
 {
@@ -27,7 +28,15 @@ public class NoticeZone : MonoBehaviour
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (!other.CompareTag("Player")) return;
-        if (!Shown.Add(gameObject.scene.name + "/" + _id)) return;
+        string key = gameObject.scene.name + "/" + _id;
+        if (!Shown.Add(key)) return;
+        GameSession session = GameSession.Instance;
+        if (session != null)
+        {
+            string flag = "notice_" + key;
+            if (session.HasFlag(flag)) return;
+            session.SetFlag(flag);
+        }
         Notice.Show(_text, _style);
     }
 
