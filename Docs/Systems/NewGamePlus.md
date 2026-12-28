@@ -40,6 +40,7 @@ Rules live in pure `Systems/NewGamePlusRules.cs` (`NewGamePlusTests`):
 ```
 Unity.exe -batchmode -quit -projectPath . -executeMethod ReleaseBuildTool.BuildFromCommandLine
 ```
+Both builds, zips and GitHub releases: see [Release.md](../Release.md).
 
 ## Performance pass
 - `BossArena` cached the player and doors instead of searching the scene every frame.
