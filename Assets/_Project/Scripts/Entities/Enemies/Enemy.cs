@@ -100,6 +100,8 @@ public abstract class Enemy : Entity, IParryReceiver
     private Awareness _awareness;
 
     public bool IsStunned => Brain.Current == _stunned;
+    // Killed by a finisher on a broken posture (Executioner skill).
+    public bool WasExecuted { get; private set; }
     public bool IsBroken => _posture != null && _posture.IsBroken;
     public string CurrentStateName => Brain.Current?.ToString() ?? "-";
     // "Calm down": patrol if it never noticed anything, otherwise walk home first (and reset there).
@@ -521,6 +523,7 @@ public abstract class Enemy : Entity, IParryReceiver
 
         if (finisher)
         {
+            WasExecuted = true;
             HitStop.Freeze(_finisherHitStop);
             CombatFx.Play(CombatFx.Instance != null ? CombatFx.Instance.PostureBreak : null, transform.position);
             if (!IsDead) _posture.EndBreak();   // tougher enemies (bosses) survive and recover
@@ -669,7 +672,7 @@ public abstract class Enemy : Entity, IParryReceiver
         if (deathClip != null) Sfx.Play(deathClip, transform.position, 1f, VoicePitch);
         Sfx.Play("poof", transform.position, 0.8f);
         EventBus<EnemyDefeatedEvent>.Publish(new EnemyDefeatedEvent { Position = transform.position, Enemy = this });
-        SparkPickup.Burst(transform.position, SparkValue);
+        SparkPickup.Burst(transform.position, Mathf.RoundToInt(SparkValue * Progress.Stats.SparkMultiplier));   // Dragon's Gift
         Destroy(gameObject);
     }
 

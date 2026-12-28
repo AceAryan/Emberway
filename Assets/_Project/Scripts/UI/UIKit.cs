@@ -139,6 +139,10 @@ public static class UIKit
     // The highlighted menu row.
     public static Image SelectFrame(RectTransform rt) => SlicedImage(rt, Sliced("select", 5), Color.white, new Color(1f, 0.6f, 0.25f, 0.25f));
 
+    // 5.6 skill trees: a node frame (capstones get the double gold rim).
+    public static Image NodeFrame(RectTransform rt, bool capstone) =>
+        SlicedImage(rt, capstone ? Sliced("cap", 7) : Sliced("node", 5), Color.white, Panel);
+
     // A small ornamental rule (title, headings).
     public static Image Divider(RectTransform rt)
     {

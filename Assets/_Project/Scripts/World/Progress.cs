@@ -43,6 +43,17 @@ public static class Progress
         return result;
     }
 
+    // 5.6 respec (free, at a hearth): one tree or all of them back into sparks.
+    public static int RefundSkills(SkillBranch? branch = null)
+    {
+        int refunded = SkillTree.Refund(Data, branch);
+        if (refunded <= 0) return 0;
+        EventBus<SparksChangedEvent>.Publish(new SparksChangedEvent { Total = Data.Sparks, Delta = refunded });
+        Changed();
+        Save();
+        return refunded;
+    }
+
     // A new ability: saved at once (it's a story moment) and announced.
     public static bool Grant(Ability ability, bool announce = true)
     {

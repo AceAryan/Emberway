@@ -360,7 +360,7 @@ public class PlayerController : Entity, INettable
         _isDashing = true;
         Sfx.Play("dash", transform.position);
         _dashTimer = _dashDuration;
-        _dashCooldownTimer = _dashCooldown;
+        _dashCooldownTimer = _dashCooldown * _stats.DashCooldown;   // Light Feet
         if (!_isGrounded) _canAirDash = false;
     }
 
@@ -598,7 +598,7 @@ public class PlayerController : Entity, INettable
         Sfx.Play("swing", transform.position, 1f, 1f + 0.07f * index);
         yield return new WaitForSeconds(step.Active);
         DisableHitbox();
-        yield return new WaitForSeconds(step.Recovery);
+        yield return new WaitForSeconds(step.Recovery * _stats.SwingRecovery);   // Quick Draw
 
         _isAttacking = false;
         _attackRoutine = null;
@@ -621,7 +621,11 @@ public class PlayerController : Entity, INettable
     {
         bool finisher = System.Array.IndexOf(_combo, step) == _combo.Length - 1;
         int damage = step.Damage + (finisher ? _stats.FinisherBonus : 0);
-        if (_hitbox != null) _hitbox.Configure(damage, step.Knockback, step.PostureDamage * _stats.PostureMultiplier);
+        float posture = step.PostureDamage * _stats.PostureMultiplier;
+        if (_stats.EmberSurge && _ember.IsFull) damage += 1;                 // Ember Surge
+        if (_emberBladeReady) { damage += 2; posture *= 2f; }                // Ember Blade
+        _swingIsFinisher = finisher;
+        if (_hitbox != null) _hitbox.Configure(damage, step.Knockback, posture);
         _attackHitbox.SetActive(true);
         // Always "in front" in local space; the parent's localScale.x flip mirrors it when facing left.
         _attackHitbox.transform.localPosition = new Vector3(0.5f, 0, 0);
@@ -809,7 +813,7 @@ public class PlayerController : Entity, INettable
 
         if (!perfect)
         {
-            _guard.Add(_guardPerImperfect);
+            _guard.Add(_guardPerImperfect * _stats.GuardFill);   // Iron Stance
             if (_guard.IsBroken)
             {
                 GuardBreak(info, contact);
@@ -820,7 +824,13 @@ public class PlayerController : Entity, INettable
         if (perfect)
         {
             _guard.Relieve(_guardPerfectRelief);
-            receiver?.OnParried(true, _perfectParryPosture, transform.position);
+            receiver?.OnParried(true, _perfectParryPosture * _stats.ParryPosture, transform.position);   // Counterweight
+            if (_stats.EmberBlade && !_emberBladeReady)
+            {
+                _emberBladeReady = true;   // the next sword hit is empowered
+                ParryFeedback.Label(transform.position + Vector3.up * 1.6f, "EMBER BLADE", ParryFeedback.Gold);
+            }
+            if (_stats.SunParry) SunFlare(contact, info.Source);
             if (_stats.Riposte && info.Source != null && info.Source != this && !info.Source.IsDead)
                 info.Source.TakeDamage(new DamageInfo(1, transform.position, 3f) { Source = this });
             if (_ember.Add(1)) PublishEmber();
@@ -886,8 +896,38 @@ public class PlayerController : Entity, INettable
     }
 
     // Our attack landed: progress towards winning back a recoverable heart.
+    // 5.6 skill-tree state
+    private bool _emberBladeReady, _swingIsFinisher;
+
+    // Sun Parry: a perfect parry flares out, staggering every other foe nearby.
+    private void SunFlare(Vector2 at, Entity parried)
+    {
+        ParryFeedback.Shockwave(at, new Color(1f, 0.75f, 0.3f, 0.9f), 4.5f, 0.35f);
+        foreach (Collider2D c in Physics2D.OverlapCircleAll(at, 3.2f))
+        {
+            if (!c.CompareTag("Enemy") || !c.TryGetComponent(out Enemy e) || e == parried || e.IsDead) continue;
+            e.Posture.Add(25f);
+            e.OnParried(false, 0f, at);
+        }
+    }
+
     private void OnAttackLanded(Entity target)
     {
+        if (_emberBladeReady && target != null)
+        {
+            _emberBladeReady = false;
+            ParryFeedback.Shockwave(target.transform.position, ParryFeedback.Gold, 1.8f, 0.2f);
+        }
+        if (_stats.EmberEdge && _swingIsFinisher && target != null)
+        {
+            _swingIsFinisher = false;   // once per swing
+            if (_ember.Add(1)) PublishEmber();
+        }
+        if (_stats.Executioner && target is Enemy fallen && fallen.IsDead && fallen.WasExecuted && _health.CurrentHealth < _health.MaxHealth)
+        {
+            _health.Heal(1);
+            Sfx.Play("mend", transform.position, 0.8f, 1.2f);
+        }
         if (target != null)
         {
             Sfx.Play("hit", target.transform.position, 1f, 1f, 0.08f);
