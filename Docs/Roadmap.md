@@ -14,7 +14,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 | 6 | Progression | Dragon evolution stages, abilities (fireball, candle light, ember wings), ability-gated areas, sparks currency, skill tree, heart shards | ✅ |
 | 7 | Bosses & biomes | Boss framework, three bosses, player guard, Gloom Hollows / Cinder Heights / Realm Gateway, three new enemies | ✅ |
 | 8 | Presentation | Title screen with save slots, pause, settings and key rebinding, world map, fast travel, music, dash/death VFX | ✅ |
-| 9 | Narrative | Dialogue system, more cutscenes (cutscene player started in 5.5) | ⬜ |
+| 9 | Narrative | Dialogue with portraits, conversations in rooms and boss fights, evolution and peak cutscenes, the gate finale and credits | ✅ |
 | 10 | Release | NG+ (memento), polish, performance, build pipeline | ⬜ |
 
 ## Phase 0 — Foundation
@@ -117,7 +117,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Flying enemies; shellback (front-armoured, flipped by a perfect parry), cave bat, cinder spitter
 - [x] Biome tilesets, props, backdrops, lighting, particles and ambience for Gloom Hollows, Cinder Heights and the Realm Gateway
 - [x] 23 new rooms: Forest 05–08 + hunters' camp, Gloom 01–08 + nest, Cinder 01–06 + peak, Gateway 01–02
-- [ ] Finale at the gateway (Phase 9)
+- [x] Finale at the gateway (Phase 9)
 
 ## Phase 8 — Presentation
 
@@ -129,4 +129,12 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Synthesized music: title, four regions, boss theme; boss music on engage, silence on victory
 - [x] Dash afterimages; Mira breaks into embers on death and gathers on respawn
 - [ ] Enemy death animations (5.6 Polish)
+
+## Phase 9 — Narrative
+
+- [x] Dialogue scripts (`speaker: text`), portraits, typed text with voice blips ([Dialogue](Systems/Dialogue.md))
+- [x] Talk zones in layouts (`talk N:`), hunters in the Clearing, region arrivals
+- [x] Boss conversations before the fight and after victory (hunters, Ashen Warden)
+- [x] Cutscenes: the dragon's two evolutions, the view from the peak, the finale (and its New Game+ variant)
+- [x] The realm gate (`=`), the parents' farewell, the memento, credits, return to the title
 

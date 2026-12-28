@@ -1,5 +1,20 @@
 # Changelog
 
+## Phase 9 — Narrative
+
+### Added
+- `DialogueScript` + `Speakers` (pure, `DialogueTests`), `DialogueBox`, `DialogueZone`; `Resources/Dialogue/*.txt` (9 conversations).
+- Layout: `talk N: <id>` zones and the `=` realm gate; `RealmGate`, `Finale`, `Credits`.
+- `WorldFlags.GameComplete`, `DragonHome`, `Memento`.
+- Cutscenes `evolve2`, `evolve3`, `peak`, `finale`, `finale_ng`; `CutsceneDirector` plays them on evolution / the Warden's defeat.
+- `BossArena` plays `boss_<id>` before the title card and `won_<id>` after victory.
+- Art: `Tools/ArtGen/story_art.py` (7 portraits, the realm gate, 7 stills). Audio: `talk_mira/dragon/hunter/elder/warden`, `gate_open`.
+- Tests: every shipped dialogue and cutscene parses, every image and portrait exists, every room `talk` has a file.
+
+### Changed
+- `CompanionDirector` hides the dragon after the ending. Mira can't act and the pause menu won't open during dialogue.
+- Rooms: talk zones in Clearing, Gloom_01, Cinder_01, Gateway_01; the gate in Gateway_02.
+
 ## Phase 8 — Presentation
 
 ### Added
