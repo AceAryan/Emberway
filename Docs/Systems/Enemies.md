@@ -65,7 +65,7 @@ Hollow Knight-style: an enemy guards a **territory** (`_territoryExtents`, a hal
 Telegraph language: **gold glint / yellow pulse = parryable**, **red glint / red pulse = unblockable, dodge**.
 
 ### Base `Enemy` (unchanged behaviour from Phase 2/3)
-Pass-through with overlap contact damage ([ADR 0004](../Decisions/0004-contact-damage.md)); posture, break, finisher and `OnParried` ([Combat](Combat.md)); tint priority hit flash > broken > telegraph. Enemies implement `IParryReceiver`. `Die()` publishes `EnemyDefeatedEvent` and plays a poof.
+Pass-through with overlap contact damage ([ADR 0004](../Decisions/0004-contact-damage.md)); posture, break, finisher and `OnParried` ([Combat](Combat.md)); tint priority hit flash > broken > telegraph. Enemies implement `IParryReceiver`. `Die()` publishes `EnemyDefeatedEvent` and leaves `DeathFx` remains (knocked away, burned to ash, crumbling; bosses smoulder and collapse).
 
 ## Archetypes
 

@@ -129,7 +129,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 - [x] Hearth fast travel (2+ lit hearths)
 - [x] Synthesized music: title, four regions, boss theme; boss music on engage, silence on victory
 - [x] Dash afterimages; Mira breaks into embers on death and gathers on respawn
-- [ ] Enemy death animations (5.6 Polish)
+- [x] Enemy death animations (5.6 Polish)
 
 ## Phase 9 — Narrative
 
@@ -149,6 +149,7 @@ Status: ✅ done · 🔨 in progress · ⬜ planned
 
 ## 5.6 — Polish (next)
 
-- [ ] Enemy death animations
+- [x] Enemy deaths: knocked away, burn to ash, crumble into ash and embers (`DeathFx`); bosses smoulder, crack and collapse
+- [x] Landing dust after a real fall
 - [ ] Fixes and tuning from the playtest checklist
 

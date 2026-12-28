@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.6 — Polish
+
+### Added
+- `Visuals/DeathFx.cs`: on death an enemy's sprite becomes "remains" that hop away from the killing blow (flyers drop to the ground), char from white-hot to ash and collapse into falling ash and rising embers. Bosses (unscaled time, during the victory slow-motion) smoulder for 1.4 s, crack open with four ember bursts and shakes, then collapse.
+- `PlayerFx.LandDust`: two dust fans when Mira lands from a fall faster than 7 u/s.
+
+### Changed
+- `Enemy.Die` uses `DeathFx.Crumble` (the poof remains as a fallback for hidden sprites); death logs are editor-only.
+
 ## Phase 10 — Release
 
 ### Added
