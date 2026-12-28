@@ -17,6 +17,7 @@ from scipy.io import wavfile
 from dsp import (SR, rng, n_of, timeline, env, adsr, fade, noise, pink, osc, glide, partials, lp, hp, bp, svf,
                  resonator, formants, reverb, saturate, mix, normalize, loopable, pan)
 import voice as V
+import music as M
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "Assets", "_Project", "Resources", "Audio")
@@ -974,6 +975,13 @@ def amb_gateway(r):
     return loopable(x, 1.0)
 
 
+# =====================================================================  PHASE 8: MUSIC (Tools/AudioGen/music.py)
+
+for _name, _fn in (("mus_title", M.title), ("mus_forest", M.forest), ("mus_gloom", M.gloom), ("mus_cinder", M.cinder),
+                   ("mus_gateway", M.gateway), ("mus_boss", M.boss)):
+    sound(_name, peak=-6, folder="Music")(_fn)
+
+
 # =====================================================================  build
 
 META = """fileFormatVersion: 2
@@ -1055,10 +1063,10 @@ def main(filters):
         for v in range(variants):
             seed = int(hashlib.md5(f"{name}:{v}".encode()).hexdigest()[:8], 16)
             x = fn(rng(seed))
-            x = fade(x, 0.001, 0.01) if folder == "Sfx" else x
+            x = fade(x, 0.001, 0.01) if folder == "Sfx" else x   # music and ambience loops must not fade
             x = normalize(x, peak)
             fname = f"{name}_{v + 1}.wav" if variants > 1 else f"{name}.wav"
-            write(os.path.join(out_dir, fname), x, folder == "Ambience")
+            write(os.path.join(out_dir, fname), x, folder in ("Ambience", "Music"))
             count += 1
             print(f"  {folder}/{fname}  {len(x) / SR:.2f}s")
     print(f"{count} sounds")
