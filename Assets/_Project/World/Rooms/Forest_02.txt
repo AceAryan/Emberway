@@ -4,7 +4,7 @@ background: 1b2b28
 door A: Forest_01 B
 door B: Forest_03 A
 notice 1: Thorns hurt even while you dash.  Jump over them.
-notice 2: Enemies glow before they strike.  PARRY (right click) the moment the GOLD GLINT flashes
+notice 2: A GOLD GLINT means a parryable strike: PARRY (right click) as the gold ring closes on the enemy.\nA RED glint can't be parried: DASH away.
 remix: h t
 ---
 #..................................................#

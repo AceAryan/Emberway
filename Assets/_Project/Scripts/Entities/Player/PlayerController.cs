@@ -45,6 +45,9 @@ public class PlayerController : Entity, INettable
     [SerializeField] private float _perfectParryPosture = 40f;
     [SerializeField] private float _imperfectParryPosture = 10f;
     [SerializeField] private float _parryHitStop = 0.1f;
+    [Tooltip("5.6: freeze on a perfect parry (~10 frames: the big moment) and on an imperfect one.")]
+    [SerializeField] private float _perfectParryFreeze = 0.16f;
+    [SerializeField] private float _imperfectParryFreeze = 0.05f;
     [SerializeField] private float _imperfectPushback = 4f;
     [Tooltip("Landed hits needed to win back one recoverable heart.")]
     [SerializeField] private int _hitsToRecoverHeart = 2;
@@ -114,6 +117,11 @@ public class PlayerController : Entity, INettable
     private bool _isRespawning;
     private Vector3 _spawnPoint;
     private float _parryBufferedAt = float.NegativeInfinity;
+    // 5.6 late grace: a parryable hit that arrives with no window open waits ParryTimer.LateGrace for a press.
+    private DamageInfo _pendingHit;
+    private bool _hasPendingHit;
+    private float _pendingHitAt;
+    private float _lastParryableHitAt = float.NegativeInfinity;   // for the "LATE" label
     private RecoverableHealth _recoverable;
     private PostureMeter _guard;
     private float _guardShown = -1f;
@@ -245,6 +253,7 @@ public class PlayerController : Entity, INettable
         UpdateHurtTimers();
         UpdateNet();
         _parry.Tick(Time.time);                                     // window over: whiffed
+        if (_hasPendingHit && Time.time - _pendingHitAt >= _parry.LateGrace + 0.03f) ApplyPendingHit();   // no press: it lands
         UpdateGuard();
         if (Time.time - _parryBufferedAt <= _parryBuffer) StartParry();   // buffered press (after a dash...)
         if (!_isDashing && CanAct)
@@ -640,13 +649,51 @@ public class PlayerController : Entity, INettable
 
     public override bool TakeDamage(DamageInfo info)
     {
-        if (IsInvulnerable) return false;               // dash, i-frames or respawning
+        if (IsInvulnerable) { _hasPendingHit = false; return false; }   // dash, i-frames or respawning
         if (info.Parryable && IsParrying)
         {
             ResolveParry(info);
             return false;                               // deflected: the hit didn't land
         }
+        if (info.Parryable)
+        {
+            if (_hasPendingHit)
+            {
+                if (ReferenceEquals(info.Receiver, _pendingHit.Receiver))
+                {
+                    // the same attack again (melee/projectile re-check each step): wait out the grace
+                    if (Time.time - _pendingHitAt < _parry.LateGrace) return false;
+                    _hasPendingHit = false;
+                    _lastParryableHitAt = Time.time;
+                    return ApplyHit(_pendingHit);
+                }
+                ApplyPendingHit();                      // a different attack: the held one lands first
+                if (IsInvulnerable || IsDead) return false;
+            }
+            else if (CanLateParry)
+            {
+                _pendingHit = info;
+                _hasPendingHit = true;
+                _pendingHitAt = Time.time;
+                return false;
+            }
+            _lastParryableHitAt = Time.time;
+        }
+        return ApplyHit(info);
+    }
 
+    private bool CanLateParry => CanAct && !_isDashing && !IsGuardBroken && _parry.CanStartWithin(Time.time, _parry.LateGrace);
+
+    private void ApplyPendingHit()
+    {
+        _hasPendingHit = false;
+        if (IsInvulnerable || IsDead) return;           // dashed out of it in time
+        _lastParryableHitAt = Time.time;
+        ApplyHit(_pendingHit);
+    }
+
+    private bool ApplyHit(DamageInfo info)
+    {
         _recoverable.Clear();                           // a real hit makes recoverable hearts permanent
         info.Amount = _ngDamage.Scale(info.Amount, NewGamePlusRules.DamageMultiplier(Progress.NewGamePlus));   // NG+
         info.Amount = _stats.ReduceDamage(info.Amount);  // Thick Cloak
@@ -693,22 +740,42 @@ public class PlayerController : Entity, INettable
     {
         if (TryStruggle(value.isPressed)) return;
         if (!value.isPressed) return;
+        // pressed just after a hit already landed: tell the player they were late (guide on)
+        if (Time.time - _lastParryableHitAt < 0.35f && !_hasPendingHit)
+        {
+            _lastParryableHitAt = float.NegativeInfinity;
+            ParryFeedback.Label(transform.position + Vector3.up * 1.3f, "LATE", ParryFeedback.Danger);
+        }
         _parryBufferedAt = Time.time;
         StartParry();
     }
 
     private void StartParry()
     {
-        if (!CanAct || _isDashing || IsGuardBroken || !_parry.TryStart(Time.time)) return;
+        if (!CanAct || _isDashing || IsGuardBroken) return;
+        if (_hasPendingHit)
+        {
+            // LATE GRACE: the hit arrived a moment ago and is still waiting: a perfect parry after all
+            _hasPendingHit = false;
+            _parryBufferedAt = float.NegativeInfinity;
+            _parry.ResolveLate(Time.time);
+            CancelAttack();
+            _animator.SetTrigger("Parry");
+            ResolveParry(_pendingHit, ParryResult.Perfect);
+            return;
+        }
+        if (!_parry.TryStart(Time.time)) return;
         _parryBufferedAt = float.NegativeInfinity;
         CancelAttack();                                  // parry can cancel an attack (defence first)
         _animator.SetTrigger("Parry");
+        Sfx.Play("parry_ready", transform.position, 0.55f, Random.Range(0.95f, 1.05f));   // the press registered
     }
 
     // A parryable hit arrived while the parry window was open.
-    private void ResolveParry(DamageInfo info)
+    private void ResolveParry(DamageInfo info, ParryResult result = ParryResult.None)
     {
-        bool perfect = _parry.Resolve(Time.time) == ParryResult.Perfect;   // also re-arms almost at once
+        if (result == ParryResult.None) result = _parry.Resolve(Time.time);   // also re-arms almost at once
+        bool perfect = result == ParryResult.Perfect;
 
         Vector2 contact = Vector2.Lerp(transform.position, info.SourcePosition, 0.5f) + Vector2.up * 0.2f;
         // Who reacts: the attacking enemy (posture, stagger), or a projectile (bounces back / breaks).
@@ -732,9 +799,10 @@ public class PlayerController : Entity, INettable
             if (_stats.Riposte && info.Source != null && info.Source != this && !info.Source.IsDead)
                 info.Source.TakeDamage(new DamageInfo(1, transform.position, 3f) { Source = this });
             if (_ember.Add(1)) PublishEmber();
-            HitStop.Freeze(_parryHitStop);
+            HitStop.Freeze(_perfectParryFreeze);
             CombatFx.Play(fx != null ? fx.PerfectParry : null, contact);
             Sfx.Play("parry_perfect", contact, 1f, 1f, 0.03f);
+            ParryFeedback.Perfect(contact, _sprite);
         }
         else
         {
@@ -752,9 +820,14 @@ public class PlayerController : Entity, INettable
             _invulnerableTimer = Mathf.Max(_invulnerableTimer, 0.2f);   // the same attack can't hit twice
             CombatFx.Play(fx != null ? fx.ImperfectParry : null, contact);
             Sfx.Play("parry_imperfect", contact);
+            HitStop.Freeze(_imperfectParryFreeze);
+            ParryFeedback.Imperfect(contact);
+            ParryFeedback.Label(transform.position + Vector3.up * 1.3f, "EARLY", new Color(0.85f, 0.85f, 0.95f));
         }
 
+#if UNITY_EDITOR
         Debug.Log(perfect ? "PERFECT parry" : "Imperfect parry");
+#endif
         EventBus<ParryEvent>.Publish(new ParryEvent { Perfect = perfect, Position = contact });
     }
 
@@ -762,6 +835,7 @@ public class PlayerController : Entity, INettable
     private void GuardBreak(DamageInfo info, Vector2 contact)
     {
         _parry.Cancel();
+        _hasPendingHit = false;
         _parryBufferedAt = float.NegativeInfinity;
         CombatFx fx = CombatFx.Instance;
         CombatFx.Play(fx != null ? fx.PostureBreak : null, contact);
@@ -843,6 +917,7 @@ public class PlayerController : Entity, INettable
         _rb.linearVelocity = Vector2.zero;
         _recoverable.Clear();
         _parry.Cancel();
+        _hasPendingHit = false;
         _guard.EndBreak();
         _root.Clear();
         _health.ResetHealth();                  // raises HealthChanged -> HUD refills
@@ -869,6 +944,7 @@ public class PlayerController : Entity, INettable
         CancelAttack();
         _isDashing = false;
         _parry.Cancel();
+        _hasPendingHit = false;
         _jumpBufferTimer = 0f;
         _coyoteTimer = 0f;
         _groundedTime = 0f;
@@ -884,6 +960,7 @@ public class PlayerController : Entity, INettable
         CancelAttack();
         _isDashing = false;
         _parry.Cancel();
+        _hasPendingHit = false;
         _jumpBufferTimer = 0f;
     }
 
@@ -938,6 +1015,7 @@ public class PlayerController : Entity, INettable
         CancelAttack();
         _isDashing = false;
         _parry.Cancel();
+        _hasPendingHit = false;
         _jumpBufferTimer = 0f;
         if (_netOverlay != null) _netOverlay.enabled = true;
         return true;

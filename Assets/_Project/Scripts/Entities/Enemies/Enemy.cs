@@ -711,7 +711,7 @@ public abstract class Enemy : Entity, IParryReceiver
             if (!_glinted && left <= lead)
             {
                 _glinted = true;
-                ShowTelegraphGlint();
+                ShowTelegraphGlint(left);
             }
             float build = Attack.Windup > lead ? Mathf.Clamp01(1f - (left - lead) / (Attack.Windup - lead)) : 1f;
             Owner.TelegraphWeight = _glinted ? 0.75f + 0.25f * Mathf.Sin(Time.time * 40f) : Mathf.Lerp(0.1f, 0.4f, build);
@@ -760,13 +760,17 @@ public abstract class Enemy : Entity, IParryReceiver
             Owner.OnAttackPhase(Attack, phase);
         }
 
-        private void ShowTelegraphGlint()
+        private void ShowTelegraphGlint(float timeToHit)
         {
             CombatFx fx = CombatFx.Instance;
-            if (fx == null) return;
             Vector3 pos = Owner.transform.position + Vector3.up * Owner._telegraphHeight;
-            CombatFx.Play(Attack.Unblockable ? fx.TelegraphDanger : fx.TelegraphParry, pos, false, Owner.transform);
+            // Projectiles carry their own cue, timed to when they reach Mira (Projectile.TryGlint): here only a
+            // quiet glint, so the "parry NOW" sound always means the same thing.
+            bool shot = Attack.Kind == AttackHitKind.Projectile;
+            if (fx != null) CombatFx.Play(Attack.Unblockable ? fx.TelegraphDanger : fx.TelegraphParry, pos, false, Owner.transform);
+            if (shot) return;
             Sfx.Play(Attack.Unblockable ? "glint_danger" : "glint_parry", pos, 1f, 1f, 0f);   // the audible parry cue
+            ParryFeedback.Cue(Owner.transform, Vector3.up * (Owner._telegraphHeight * 0.5f), timeToHit, Attack.Unblockable);
         }
     }
 

@@ -43,6 +43,7 @@ public class SettingsPanel
         _list.Add("Screen shake", null, () => GameSettings.ShakeNames[Settings.Current.Shake],
                   d => { s.Shake = GameSettings.StepShake(s.Shake, d); Settings.Apply(); CameraShake.Shake(0.25f, 0.25f); });
         _list.Add("Fullscreen", () => Toggle(s), () => Settings.Current.Fullscreen ? "On" : "Off", _ => Toggle(s));
+        _list.Add("Parry guide", () => ToggleGuide(s), () => Settings.Current.ParryGuide ? "On" : "Off", _ => ToggleGuide(s));
         _list.Add("Controls", OpenControls, enabled: () => Settings.Actions != null);
         _list.Add("Back", Close);
 
@@ -57,6 +58,13 @@ public class SettingsPanel
         _keys.Add("Back", CloseControls);
         _controls.gameObject.SetActive(false);
         _panel.gameObject.SetActive(false);
+    }
+
+    // 5.6: the timing ring around attacks and the EARLY / LATE labels.
+    private void ToggleGuide(GameSettings s)
+    {
+        s.ParryGuide = !s.ParryGuide;
+        _list.Refresh();
     }
 
     private static void Toggle(GameSettings s)

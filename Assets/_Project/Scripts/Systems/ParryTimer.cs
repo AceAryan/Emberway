@@ -6,8 +6,12 @@ public enum ParryResult { None, Perfect, Imperfect }
 //
 //   press ──► window open for `Window` s
 //             hit within `PerfectWindow` of the press  -> Perfect
-//             hit later but still inside the window    -> Imperfect
+//             hit later but still inside the window    -> Imperfect ("early" press)
 //             window runs out with no hit              -> whiff
+//   hit ────► LATE GRACE (5.6): a parryable hit with no window open is held `LateGrace` s; a press in that
+//             time still counts as Perfect (ResolveLate). It forgives input latency and the human habit of
+//             reacting to the impact rather than before it. (Reference points: Nine Sols ~0.13 s perfect /
+//             0.5 s imprecise, Sekiro ~0.2 s.)
 //
 // Re-pressing is allowed `Rearm` s after a press (so an early press doesn't lock you out of the real
 // timing), but every whiff in the last `SpamMemory` s shrinks the perfect window by `SpamPenalty`.
@@ -15,8 +19,9 @@ public enum ParryResult { None, Perfect, Imperfect }
 [Serializable]
 public class ParryTimer
 {
-    public float PerfectWindow = 0.16f;
-    public float Window = 0.3f;
+    public float PerfectWindow = 0.2f;
+    public float Window = 0.4f;
+    public float LateGrace = 0.08f;
     public float Rearm = 0.15f;
     public float SpamPenalty = 0.04f;
     public float MinPerfectWindow = 0.06f;
@@ -66,6 +71,18 @@ public class ParryTimer
         _ready = now + SuccessRearm;                     // ready for the next swing of a combo almost at once
         return now - _start <= _perfectNow ? ParryResult.Perfect : ParryResult.Imperfect;
     }
+
+    // A late press inside the grace after a hit: Perfect, and re-armed for the next swing.
+    public ParryResult ResolveLate(float now)
+    {
+        _active = false;
+        _recentWhiffs = 0;
+        _ready = now + SuccessRearm;
+        return ParryResult.Perfect;
+    }
+
+    // Could a press within `within` seconds start a parry? (Used to decide whether a hit gets the late grace.)
+    public bool CanStartWithin(float now, float within) => now + within >= _ready;
 
     public void Cancel() => _active = false;            // hurt, dash, death...
 

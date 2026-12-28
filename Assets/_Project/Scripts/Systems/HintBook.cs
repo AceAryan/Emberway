@@ -29,7 +29,7 @@ public static class HintBook
         new Objective
         {
             Done = (d, c) => d.HasFlag(WorldFlags.DragonRescued) || !c.DragonHere || c.Guards == 0,
-            Hint = "The hunters won't let the dragon go. Defeat both of them: PARRY when their gold glint flashes to break their guard, and DASH through the gunner's red blast.",
+            Hint = "The hunters won't let the dragon go. Defeat both of them: PARRY as the gold ring closes to break their guard, and DASH through the gunner's red blast.",
         },
         new Objective
         {

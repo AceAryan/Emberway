@@ -1,6 +1,6 @@
 using NUnit.Framework;
 
-// Parry timing rules (Systems/ParryTimer). Defaults: perfect 0.16, window 0.3, rearm 0.15.
+// Parry timing rules (Systems/ParryTimer). Defaults: perfect 0.2, window 0.4, rearm 0.15, late grace 0.08.
 public class ParryTimerTests
 {
     private static ParryTimer NewTimer() => new ParryTimer();
@@ -26,7 +26,7 @@ public class ParryTimerTests
     {
         var p = NewTimer();
         p.TryStart(10f);
-        Assert.AreEqual(ParryResult.None, p.Resolve(10.4f));
+        Assert.AreEqual(ParryResult.None, p.Resolve(10.45f));
         Assert.IsFalse(p.IsActive);
     }
 
@@ -69,5 +69,27 @@ public class ParryTimerTests
         p.TryStart(10f);
         p.Resolve(10.05f);
         Assert.IsTrue(p.TryStart(10.12f), "combo: next swing can be parried right away");
+    }
+
+    [Test]
+    public void LatePress_IsPerfect_AndRearms()
+    {
+        var p = NewTimer();
+        Assert.IsTrue(p.CanStartWithin(10f, p.LateGrace));
+        Assert.AreEqual(ParryResult.Perfect, p.ResolveLate(10f));
+        Assert.IsFalse(p.IsActive);
+        Assert.IsTrue(p.TryStart(10.06f), "re-armed for the next swing");
+    }
+
+    [Test]
+    public void LateGrace_NotOfferedWhileReArming()
+    {
+        var p = NewTimer();
+        p.TryStart(10f);
+        p.Tick(10.5f);                                   // whiffed; ready again at 10.15
+        Assert.IsTrue(p.CanStartWithin(10.1f, p.LateGrace));
+        var q = NewTimer();
+        q.TryStart(10f);
+        Assert.IsFalse(q.CanStartWithin(10f, 0.08f), "just pressed: re-arming for 0.15 s");
     }
 }

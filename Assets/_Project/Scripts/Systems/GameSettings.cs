@@ -11,6 +11,7 @@ public class GameSettings
     public float Ambience = 0.5f;
     public int Shake = 2;              // 0 off, 1 low, 2 full
     public bool Fullscreen = true;
+    public bool ParryGuide = true;     // 5.6: timing ring + early/late labels
     public string Bindings = "";       // InputActionAsset.SaveBindingOverridesAsJson()
 
     public static readonly string[] ShakeNames = { "Off", "Low", "Full" };

@@ -87,11 +87,40 @@ public class Projectile : MonoBehaviour, IParryReceiver
             return;
         }
 
+        TryGlint();
         int count = Physics2D.OverlapCircle(transform.position, _radius, AnyCollider, Hits);
         for (int i = 0; i < count; i++)
         {
             if (HandleHit(Hits[i])) return;   // true = this projectile is done
         }
+    }
+
+    // 5.6 Polish: the parry cue for shots is timed to the shot itself: when it is GlintLead seconds from
+    // reaching Mira it flashes, plays the glint sound and starts the timing ring (Settings: Parry guide).
+    public const float GlintLead = 0.32f;
+    private bool _glinted;
+    private static Transform _playerT;
+
+    private void TryGlint()
+    {
+        if (_glinted || Reflected) return;
+        if (_playerT == null)
+        {
+            GameObject p = GameObject.FindGameObjectWithTag("Player");
+            if (p == null) return;
+            _playerT = p.transform;
+        }
+        Vector2 to = (Vector2)_playerT.position - (Vector2)transform.position;
+        float dist = to.magnitude;
+        float closing = dist > 0.01f ? Vector2.Dot(Velocity, to / dist) : 0f;
+        if (closing <= 0.5f) return;                               // not coming at her
+        float timeToHit = Mathf.Max(0f, dist - _radius - 0.35f) / closing;
+        if (timeToHit > GlintLead) return;
+        _glinted = true;
+        CombatFx fx = CombatFx.Instance;
+        if (fx != null) CombatFx.Play(Unblockable ? fx.TelegraphDanger : fx.TelegraphParry, transform.position, false, transform);
+        Sfx.Play(Unblockable ? "glint_danger" : "glint_parry", transform.position, 1f, 1f, 0f);
+        ParryFeedback.Cue(transform, Vector3.zero, timeToHit, Unblockable);
     }
 
     // Returns true when the projectile is finished (hit something solid / was parried).
