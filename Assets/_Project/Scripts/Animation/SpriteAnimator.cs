@@ -22,6 +22,16 @@ public class SpriteAnimator : MonoBehaviour
         if (_clip == null) Play(_defaultClip);
     }
 
+    // Swap to another set (the dragon growing up). Keeps playing the same clip name if the new set has it.
+    public void SetSet(SpriteAnimationSet set)
+    {
+        if (set == null || set == _set) return;
+        string current = CurrentClip;
+        _set = set;
+        _clip = null;
+        Play(current ?? _defaultClip, true);
+    }
+
     public bool Has(string clipName) => _set != null && _set.Find(clipName) != null;
 
     // Same clip again = keep playing (no restart) unless restart is true. Unknown names are ignored.

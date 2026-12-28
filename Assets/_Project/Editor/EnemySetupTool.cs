@@ -103,7 +103,7 @@ public static class EnemySetupTool
 
     // ---------------- animation sets ----------------
 
-    private static SpriteAnimationSet BuildSet(string name, (string clip, string sheet, int start, int count, float fps, bool loop)[] table)
+    public static SpriteAnimationSet BuildSet(string name, (string clip, string sheet, int start, int count, float fps, bool loop)[] table)
     {
         string path = $"{AnimFolder}/{name}.asset";
         var set = AssetDatabase.LoadAssetAtPath<SpriteAnimationSet>(path);

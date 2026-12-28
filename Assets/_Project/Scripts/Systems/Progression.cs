@@ -80,7 +80,7 @@ public static class SkillCatalog
         new SkillDef { Id = "kindling", Name = "Kindling", Branch = SkillBranch.Ember, Cost = 40,
                        Description = "Hold 2 more embers." },
         new SkillDef { Id = "ember_mend", Name = "Ember Mend", Branch = SkillBranch.Ember, Cost = 60, Requires = "kindling",
-                       Description = "Press Q (or D-pad up) to spend 3 embers and heal 1 heart." },
+                       Description = "Press Q (or B) to spend 3 embers and heal 1 heart." },
         new SkillDef { Id = "warm_heart", Name = "Warm Heart", Branch = SkillBranch.Ember, Cost = 100, Requires = "ember_mend",
                        Description = "Ember Mend costs only 2 embers." },
 

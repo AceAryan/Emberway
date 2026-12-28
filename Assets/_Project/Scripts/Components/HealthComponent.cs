@@ -45,6 +45,17 @@ public class HealthComponent : MonoBehaviour
         return true;
     }
 
+    // Phase 6: heart upgrades. Growing the max also adds the new hearts; shrinking clamps.
+    public void SetMaxHealth(int max, bool refill = false)
+    {
+        max = Mathf.Max(1, max);
+        int gained = max - _maxHealth;
+        _maxHealth = max;
+        if (refill) _currentHealth = max;
+        else if (!IsDead) _currentHealth = Mathf.Clamp(_currentHealth + Mathf.Max(0, gained), 1, max);
+        HealthChanged?.Invoke(_currentHealth, _maxHealth);
+    }
+
     public void Heal(int amount)
     {
         if (IsDead || amount <= 0) return;

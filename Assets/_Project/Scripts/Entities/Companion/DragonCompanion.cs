@@ -39,6 +39,16 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
     [SerializeField] private float _gravity = 35f;
     [SerializeField] private float _maxFallSpeed = 15f;
 
+    [Header("Growing up (Phase 6)")]
+    [Tooltip("Stage 2 hops: can climb steps up to this high (units).")]
+    [SerializeField] private float _hopStepHeight = 1.1f;
+    [Tooltip("Stage 3 flies: hovers this far above Mira's feet.")]
+    [SerializeField] private float _flyHeight = 1.3f;
+    [SerializeField] private float _flySpeed = 7f;
+    [Tooltip("Glow radius normally / with Candle Light in a dark room.")]
+    [SerializeField] private float _glowRadius = 2.6f;
+    [SerializeField] private float _candleRadius = 7.5f;
+
     [Header("Reactions")]
     [SerializeField] private float _cheerCooldown = 0.5f;
     [SerializeField] private float _netOverlayFps = 4f;
@@ -61,6 +71,9 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
     private bool _grounded;
     private float _nextCheerTime;
     private float _nextLockedNoticeTime;
+    private int _stage = 1;
+    private SpriteAnimationSet _babySet;
+    private UnityEngine.Rendering.Universal.Light2D _glow;
 
     public Enemy Carrier { get; private set; }
     public bool IsNetted => _brain.Current == _netted;            // on the ground in a net
@@ -70,6 +83,8 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
     // Story lock (CompanionDirector): while hunters guard the net, Mira's hits can't cut it.
     public bool NetLocked { get; set; }
     public string CurrentStateName => _brain.Current?.ToString() ?? "-";
+    public int Stage => _stage;
+    private bool Flying => _stage >= 3 && !IsCaptured;
 
     private Vector2 Position => _rb != null ? _rb.position : (Vector2)transform.position;
 
@@ -81,6 +96,7 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
         _baseSortingOrder = _sprite.sortingOrder;
         if (_groundLayer.value == 0) _groundLayer = LayerMask.GetMask("Ground");
         AddEmberGlow();
+        _babySet = _anim.Set;
 
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (player != null)
@@ -102,6 +118,9 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
         EventBus<ParryEvent>.Subscribe(OnParry);
         EventBus<EnemyDefeatedEvent>.Subscribe(OnEnemyDefeated);
         EventBus<PlayerRespawnedEvent>.Subscribe(OnPlayerRespawned);
+        EventBus<DragonEvolvedEvent>.Subscribe(OnEvolved);
+        EventBus<RoomEnteredEvent>.Subscribe(OnRoomEntered);
+        EventBus<AbilityGrantedEvent>.Subscribe(OnAbilityGranted);
     }
 
     private void OnDisable()
@@ -110,11 +129,54 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
         EventBus<ParryEvent>.Unsubscribe(OnParry);
         EventBus<EnemyDefeatedEvent>.Unsubscribe(OnEnemyDefeated);
         EventBus<PlayerRespawnedEvent>.Unsubscribe(OnPlayerRespawned);
+        EventBus<DragonEvolvedEvent>.Unsubscribe(OnEvolved);
+        EventBus<RoomEnteredEvent>.Unsubscribe(OnRoomEntered);
+        EventBus<AbilityGrantedEvent>.Unsubscribe(OnAbilityGranted);
     }
 
     private void Start()
     {
         if (_brain.Current == null) _brain.ChangeState(_follow);   // MakeCaptive may have set a state already
+        SetStage(Progress.Data.DragonStage, false);
+        UpdateGlow();
+    }
+
+    // ---------------- growing up (Phase 6) ----------------
+
+    private void OnEvolved(DragonEvolvedEvent e) => SetStage(e.Stage, true);
+    private void OnRoomEntered(RoomEnteredEvent e) => UpdateGlow();
+    private void OnAbilityGranted(AbilityGrantedEvent e) => UpdateGlow();
+
+    public void SetStage(int stage, bool announce)
+    {
+        stage = Mathf.Clamp(stage, 1, 3);
+        if (stage == _stage && !announce) return;
+        _stage = stage;
+        ProgressionArt art = ProgressionArt.Instance;
+        SpriteAnimationSet set = stage == 3 && art != null && art.DragonFlutter != null ? art.DragonFlutter
+                               : stage >= 2 && art != null && art.DragonHop != null ? art.DragonHop : _babySet;
+        if (set != null) _anim.SetSet(set);
+        if (!announce) return;
+        CombatFx fx = CombatFx.Instance;
+        CombatFx.Play(fx != null ? fx.Poof : null, transform.position);
+        CombatFx.Play(fx != null ? fx.Sparkle : null, transform.position + Vector3.up * 0.6f, false, transform);
+        Sfx.Follow("evolve", transform);
+        if (_brain.Current == _follow) _brain.ChangeState(_cheer);
+    }
+
+    // Brighter in dark rooms once it has Candle Light.
+    private void UpdateGlow()
+    {
+        if (_glow == null) return;
+        bool candle = Room.Current != null && Room.Current.IsDark && Progress.Data.HasAbility(Ability.CandleLight);
+        _glow.pointLightOuterRadius = candle ? _candleRadius : _glowRadius;
+        _glow.intensity = candle ? 1.15f : 0.75f;
+    }
+
+    // Shrines, story beats: a happy hop no matter the cooldown.
+    public void Celebrate()
+    {
+        if (_brain.Current == _follow || _brain.Current == _cheer) _brain.ChangeState(_cheer);
     }
 
     private void Update()
@@ -178,7 +240,8 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
     // A fire dragon gives off a little warm light (most visible in caves). Created in code: no prefab change.
     private void AddEmberGlow()
     {
-        if (GetComponentInChildren<UnityEngine.Rendering.Universal.Light2D>() != null) return;
+        _glow = GetComponentInChildren<UnityEngine.Rendering.Universal.Light2D>();
+        if (_glow != null) return;
         var go = new GameObject("Ember Glow");
         go.transform.SetParent(transform, false);
         go.transform.localPosition = new Vector3(0f, 0.25f, 0f);
@@ -190,6 +253,7 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
         light.pointLightOuterRadius = 2.6f;
         light.falloffIntensity = 0.7f;
         go.AddComponent<LightFlicker>().Configure(0.12f, 2.2f);
+        _glow = light;
     }
 
     // ---------------- net, capture, rescue ----------------
@@ -265,10 +329,12 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
         if (vx != 0f && _grounded && !Blocked(pos, Mathf.Sign(vx)))
             pos.x += vx * dt;
 
-        // Ground: cast down from a little above the feet. Small steps up are climbed automatically.
+        // Ground: cast down from a little above the feet. Small steps up are climbed automatically
+        // (a hopping stage-2 dragon climbs whole tiles).
+        float step = _stage >= 2 ? _hopStepHeight : 0.25f;
         float fall = Mathf.Max(0f, -_verticalSpeed * dt);
-        RaycastHit2D hit = Physics2D.Raycast(new Vector2(pos.x, pos.y - _footOffset + 0.25f), Vector2.down,
-                                             0.25f + fall + 0.02f, _groundLayer);
+        RaycastHit2D hit = Physics2D.Raycast(new Vector2(pos.x, pos.y - _footOffset + step), Vector2.down,
+                                             step + fall + 0.02f, _groundLayer);
         if (hit && _verticalSpeed <= 0f)
         {
             pos.y = hit.point.y + _footOffset;
@@ -289,9 +355,26 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
     // Wall in front, or a drop of more than ~1 unit (a baby dragon doesn't jump down cliffs).
     private bool Blocked(Vector2 pos, float dir)
     {
+        if (_stage >= 2)   // hops: walls higher than a step block it, drops don't
+        {
+            Vector2 high = pos + Vector2.up * (_hopStepHeight - _footOffset + 0.05f);
+            return Physics2D.Raycast(high, Vector2.right * dir, _halfWidth + 0.1f, _groundLayer);
+        }
         if (Physics2D.Raycast(pos, Vector2.right * dir, _halfWidth + 0.1f, _groundLayer)) return true;
         Vector2 ahead = new Vector2(pos.x + dir * (_halfWidth + 0.1f), pos.y - _footOffset + 0.1f);
         return !Physics2D.Raycast(ahead, Vector2.down, 1.1f, _groundLayer);
+    }
+
+    // Stage 3: flies to a spot above and beside Mira, ignoring the ground. Returns distance moved.
+    private float Fly(float dt)
+    {
+        Vector2 pos = Position;
+        Vector2 target = new Vector2(FollowTargetX, _player.position.y + _flyHeight + Mathf.Sin(Time.time * 3f) * 0.12f);
+        Vector2 next = Vector2.MoveTowards(pos, target, _flySpeed * Mathf.Max(1f, Vector2.Distance(pos, target) * 0.6f) * dt);
+        _grounded = false;
+        _verticalSpeed = 0f;
+        MoveTo(next);
+        return next.x - pos.x;
     }
 
     private void MoveTo(Vector2 pos)
@@ -409,6 +492,14 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
             bool farAbove = d._player.position.y - d.transform.position.y > 1.5f;
             _stuckTime = (wantsToMove && notMoving) || farAbove ? _stuckTime + dt : 0f;
 
+            if (d.Flying)
+            {
+                if (distance > d._teleportDistance * 1.5f) d.TeleportToPlayer();
+                d.Face(Mathf.Abs(dx) > 0.3f ? dx : d._player.position.x - d.transform.position.x);
+                d._anim.Play(Mathf.Abs(dx) > d._arriveTolerance + 0.5f ? "walk" : "idle");
+                return;
+            }
+
             bool playerOnGround = d._playerController == null || d._playerController.IsGrounded;
             if (playerOnGround && (distance > d._teleportDistance || _stuckTime > d._stuckTeleportTime))
             {
@@ -422,7 +513,7 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
             d._anim.Play(speed == 0f || !d._grounded ? "idle" : speed >= d._runSpeed ? "run" : "walk");
         }
 
-        public override void FixedTick(float dt) => _lastMoved = Owner.Step(_vx, dt);
+        public override void FixedTick(float dt) => _lastMoved = Owner.Flying ? Owner.Fly(dt) : Owner.Step(_vx, dt);
     }
 
     private class CheerState : State<DragonCompanion>
@@ -443,7 +534,11 @@ public class DragonCompanion : MonoBehaviour, INettable, IStrikeable
             if (Owner._anim.IsFinished) Owner._brain.ChangeState(Owner._follow);
         }
 
-        public override void FixedTick(float dt) => Owner.Step(0f, dt);
+        public override void FixedTick(float dt)
+        {
+            if (Owner.Flying) Owner.Fly(dt);
+            else Owner.Step(0f, dt);
+        }
     }
 
     private class NettedState : State<DragonCompanion>

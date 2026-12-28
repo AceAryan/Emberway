@@ -19,3 +19,9 @@ public interface IStrikeable
 {
     void Strike(Entity attacker);
 }
+
+// Phase 6: something fire can burn (bramble gates). Fireballs call Burn on what they touch.
+public interface IBurnable
+{
+    void Burn(Vector2 from);
+}

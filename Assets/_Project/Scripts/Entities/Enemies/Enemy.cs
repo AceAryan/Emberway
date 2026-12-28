@@ -55,6 +55,10 @@ public abstract class Enemy : Entity, IParryReceiver
     [SerializeField] private float _breakHitStop = 0.15f;
     [SerializeField] private float _finisherHitStop = 0.12f;
 
+    [Header("Rewards (Phase 6)")]
+    [Tooltip("Sparks (currency) dropped on death.")]
+    [SerializeField] private int _sparkValue = 4;
+
     [Header("Telegraph (Phase 4)")]
     [SerializeField] private Color _parryTelegraph = new Color32(0xff, 0xf4, 0xc2, 0xff);   // palette SPARK
     [SerializeField] private Color _dangerTelegraph = new Color32(0xff, 0x4a, 0x3d, 0xff);  // palette DANGER
@@ -174,6 +178,7 @@ public abstract class Enemy : Entity, IParryReceiver
     // Which clip (Resources/Audio/Sfx id) this enemy uses for a line; null = silent. Override per archetype.
     protected virtual string VoiceClip(VoiceLine line) => null;
     protected virtual float VoicePitch => 1f;
+    protected virtual int SparkValue => _sparkValue;
     protected virtual Vector2 IdleVoiceInterval => new Vector2(6f, 12f);
 
     private float _nextIdleVoice = -1f;
@@ -468,6 +473,7 @@ public abstract class Enemy : Entity, IParryReceiver
         if (deathClip != null) Sfx.Play(deathClip, transform.position, 1f, VoicePitch);
         Sfx.Play("poof", transform.position, 0.8f);
         EventBus<EnemyDefeatedEvent>.Publish(new EnemyDefeatedEvent { Position = transform.position, Enemy = this });
+        SparkPickup.Burst(transform.position, SparkValue);
         Destroy(gameObject);
     }
 

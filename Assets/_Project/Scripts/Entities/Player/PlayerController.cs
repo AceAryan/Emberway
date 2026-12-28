@@ -50,6 +50,14 @@ public class PlayerController : Entity, INettable
     [SerializeField] private int _hitsToRecoverHeart = 2;
     [SerializeField] private int _maxEmber = 5;
 
+    [Header("Abilities (Phase 6)")]
+    [SerializeField] private float _fireballCooldown = 0.35f;
+    [SerializeField] private int _fireballCost = 1;
+    [Tooltip("Upward speed of the Ember Wings second jump.")]
+    [SerializeField] private float _doubleJumpForce = 14f;
+    [Tooltip("Landed sword hits needed to gain one ember (perfect parries give one each).")]
+    [SerializeField] private int _hitsPerEmber = 3;
+
     [Header("Net (Phase 4)")]
     [Tooltip("Each button press while caught in a net cuts this much off the time (mash to escape).")]
     [SerializeField] private float _netStruggleStep = 0.12f;
@@ -105,6 +113,15 @@ public class PlayerController : Entity, INettable
     private float _interactPressedTime = float.NegativeInfinity;
     private float _groundedTime;              // how long we've been standing still on ground (safe-spot tracking)
     private Vector2 _lastSafePosition;
+    // ---- Phase 6 ----
+    private PlayerStats _stats;
+    private float _basePerfectWindow;
+    private float _nextFireballTime;
+    private bool _doubleJumpUsed;
+    private bool _secondWindUsed;
+    private int _hitsTowardEmber;
+    private float _nextNoEmberNotice;
+    public PlayerStats Stats => _stats;
     public bool IsGrounded => _isGrounded;
     public bool IsMoving => !_controlLocked && Mathf.Abs(_moveInput.x) > 0.1f;
     public bool IsFalling => _rb.linearVelocity.y < -0.1f;
@@ -143,6 +160,8 @@ public class PlayerController : Entity, INettable
         if (_hitbox != null) _hitbox.Hit += OnAttackLanded;
         _recoverable = new RecoverableHealth(_hitsToRecoverHeart);
         _ember = new EmberMeter(_maxEmber);
+        _basePerfectWindow = _parry.PerfectWindow;
+        _stats = PlayerStats.From(null);
         _root = new RootStatus(_netStruggleStep);
         _root.Released += OnNetReleased;
         _netOverlay = CreateNetOverlay();
@@ -154,8 +173,29 @@ public class PlayerController : Entity, INettable
     // Start runs after every Awake/OnEnable, so UI listeners are subscribed: send the initial health.
     private void Start()
     {
+        SparksHUD.Ensure();
+        ApplyStats();
         PublishHealthNow();
         PublishEmber();
+    }
+
+    private void OnEnable() => EventBus<ProgressionChangedEvent>.Subscribe(OnProgressionChanged);
+    private void OnDisable() => EventBus<ProgressionChangedEvent>.Unsubscribe(OnProgressionChanged);
+
+    private void OnProgressionChanged(ProgressionChangedEvent e) => ApplyStats();
+
+    // Skills, abilities and heart shards -> numbers (Systems/Progression.cs).
+    private void ApplyStats()
+    {
+        _stats = Progress.Stats;
+        _parry.PerfectWindow = _basePerfectWindow + _stats.PerfectWindowBonus;
+        if (_ember.Max != _stats.MaxEmber)
+        {
+            _ember.SetMax(_stats.MaxEmber);
+            PublishEmber();
+        }
+        if (_health != null && _health.MaxHealth != _stats.MaxHealth)
+            _health.SetMaxHealth(_stats.MaxHealth);   // raises HealthChanged -> HUD
     }
 
     private void PublishHealth(int current, int max)
@@ -196,7 +236,10 @@ public class PlayerController : Entity, INettable
         // "&& !IsJumping": right after takeoff the ground check can still touch the ground for a
         // frame or two; refilling then would allow a second jump mid-air.
         if (_isGrounded && !IsJumping)
+        {
             _coyoteTimer = _coyoteTime;
+            _doubleJumpUsed = false;
+        }
         else
             _coyoteTimer -= Time.deltaTime;
 
@@ -336,6 +379,7 @@ public class PlayerController : Entity, INettable
         if (TryStruggle(value.isPressed)) return;
         if (value.isPressed)
         {
+            if (TryDoubleJump()) return;
             _jumpBufferTimer = _jumpBufferTime;   // remember the press; Update decides if/when to jump
         }
         else if (IsJumping)
@@ -344,6 +388,67 @@ public class PlayerController : Entity, INettable
             // Requires the Jump action's "Press And Release" interaction, otherwise releases never arrive.
             _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, _rb.linearVelocity.y * _jumpCutMultiplier);
         }
+    }
+
+    // Ember Wings (Phase 6): one extra jump in the air, once the ledge-grace (coyote) time is over.
+    private bool TryDoubleJump()
+    {
+        if (!_stats.HasDoubleJump || _doubleJumpUsed || _isGrounded || _coyoteTimer > 0f) return false;
+        if (!CanAct || _isDashing || _isAttacking) return false;
+        _doubleJumpUsed = true;
+        _jumpBufferTimer = 0f;
+        _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, _jumpHeld ? _doubleJumpForce : _doubleJumpForce * _jumpCutMultiplier);
+        if (_stats.Updraft) _canAirDash = true;
+        ProgressionArt art = ProgressionArt.Instance;
+        OneShotEffect.Spawn(art != null ? art.Wings : null, transform.position + Vector3.down * 0.45f, 16f, 40);
+        Sfx.Play("wings", transform.position, 1f, 1f, 0.06f);
+        return true;
+    }
+
+    // ---------------- Fireball / Mend (Phase 6) ----------------
+
+    public void OnFireball(InputValue value)
+    {
+        if (TryStruggle(value.isPressed)) return;
+        if (!value.isPressed || !CanAct || _isDashing || !_stats.HasFireball || Time.time < _nextFireballTime) return;
+        if (!_ember.TrySpend(_fireballCost))
+        {
+            NoEmber();
+            return;
+        }
+        PublishEmber();
+        CancelAttack();
+        _nextFireballTime = Time.time + _fireballCooldown;
+        _animator.SetTrigger("Attack");
+        Vector2 at = (Vector2)transform.position + new Vector2(Facing * 0.6f, 0.15f);
+        Fireball.Spawn(this, at, Facing, _stats.FireballDamage, _stats.FireballBurst);
+    }
+
+    // Ember Mend skill: spend embers to heal a heart.
+    public void OnHeal(InputValue value)
+    {
+        if (TryStruggle(value.isPressed)) return;
+        if (!value.isPressed || !CanAct || !_stats.CanMend) return;
+        if (_health.CurrentHealth >= _health.MaxHealth) return;
+        if (!_ember.TrySpend(_stats.MendCost))
+        {
+            NoEmber();
+            return;
+        }
+        PublishEmber();
+        _recoverable.Clear();
+        _health.Heal(1);
+        CombatFx fx = CombatFx.Instance;
+        CombatFx.Play(fx != null ? fx.Sparkle : null, transform.position + Vector3.up * 0.6f, false, transform);
+        Sfx.Play("mend", transform.position);
+    }
+
+    private void NoEmber()
+    {
+        Sfx.Play("fizzle", transform.position);
+        if (Time.time < _nextNoEmberNotice) return;
+        _nextNoEmberNotice = Time.time + 4f;
+        Notice.Show("Not enough embers. Land hits and perfect parries to gather them.", NoticeStyle.Alert, 2.5f);
     }
 
     private void Move()
@@ -463,7 +568,9 @@ public class PlayerController : Entity, INettable
 
     private void EnableHitbox(AttackStep step)
     {
-        if (_hitbox != null) _hitbox.Configure(step.Damage, step.Knockback, step.PostureDamage);
+        bool finisher = System.Array.IndexOf(_combo, step) == _combo.Length - 1;
+        int damage = step.Damage + (finisher ? _stats.FinisherBonus : 0);
+        if (_hitbox != null) _hitbox.Configure(damage, step.Knockback, step.PostureDamage * _stats.PostureMultiplier);
         _attackHitbox.SetActive(true);
         // Always "in front" in local space; the parent's localScale.x flip mirrors it when facing left.
         _attackHitbox.transform.localPosition = new Vector3(0.5f, 0, 0);
@@ -496,7 +603,15 @@ public class PlayerController : Entity, INettable
         }
 
         _recoverable.Clear();                           // a real hit makes recoverable hearts permanent
-        if (!base.TakeDamage(info)) return false;
+        info.Amount = _stats.ReduceDamage(info.Amount);  // Thick Cloak
+        if (_stats.SecondWind && !_secondWindUsed && info.Amount >= _health.CurrentHealth)
+        {
+            _secondWindUsed = true;                      // once per rest: survive on 1 heart
+            info.Amount = _health.CurrentHealth - 1;
+            Notice.Show("Second Wind!", NoticeStyle.Alert, 1.5f);
+            Sfx.Play("mend", transform.position, 1f, 0.8f);
+        }
+        if (info.Amount > 0 && !base.TakeDamage(info)) return false;
         if (IsDead) return true;                         // Die() takes over
 
         Sfx.Play("hurt", transform.position);
@@ -557,6 +672,8 @@ public class PlayerController : Entity, INettable
         if (perfect)
         {
             receiver?.OnParried(true, _perfectParryPosture, transform.position);
+            if (_stats.Riposte && info.Source != null && info.Source != this && !info.Source.IsDead)
+                info.Source.TakeDamage(new DamageInfo(1, transform.position, 3f) { Source = this });
             if (_ember.Add(1)) PublishEmber();
             HitStop.Freeze(_parryHitStop);
             CombatFx.Play(fx != null ? fx.PerfectParry : null, contact);
@@ -590,6 +707,11 @@ public class PlayerController : Entity, INettable
         if (target != null) Sfx.Play("hit", target.transform.position, 1f, 1f, 0.08f);
         if (_recoverable.RegisterHit())
             _health.Heal(1);                             // raises HealthChanged -> HUD (recoverable already decremented)
+        if (target != null && ++_hitsTowardEmber >= _hitsPerEmber)
+        {
+            _hitsTowardEmber = 0;
+            if (_ember.Add(1)) PublishEmber();
+        }
     }
 
     // ---------------- Death & respawn ----------------
@@ -637,6 +759,7 @@ public class PlayerController : Entity, INettable
         _parry.Cancel();
         _root.Clear();
         _health.ResetHealth();                  // raises HealthChanged -> HUD refills
+        _secondWindUsed = false;
         _invulnerableTimer = _respawnInvulnerability;
         _isRespawning = false;
         _controlLocked = false;
@@ -686,6 +809,7 @@ public class PlayerController : Entity, INettable
     // Resting at a hearth: full health, recoverable hearts settled, net gone.
     public void RestoreFull()
     {
+        _secondWindUsed = false;
         _recoverable.Clear();
         _root.Clear();
         _health.ResetHealth();

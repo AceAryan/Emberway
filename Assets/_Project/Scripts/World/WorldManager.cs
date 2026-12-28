@@ -39,6 +39,7 @@ public class WorldManager : MonoBehaviour
     private ScreenFader _fader;
     private Scene _roomScene;
     private bool _busy;
+    private bool _travelling;   // Phase 8: fast travel took over from the hearth menu
 
     public bool IsBusy => _busy;
     private GameSession Session => GameSession.Instance;
@@ -210,8 +211,10 @@ public class WorldManager : MonoBehaviour
         EventBus<HearthRestedEvent>.Publish(new HearthRestedEvent { HearthId = hearthId, RoomId = roomId });
 
         yield return _fader.FadeTo(0f, 0.5f);
-        _player.SetControlLocked(false);
-        _busy = false;
+        HearthMenu.Open(hearthId);                       // skills (Phase 6), travel (Phase 8)
+        while (HearthMenu.IsOpen) yield return null;
+        if (_busy && !_travelling) _player.SetControlLocked(false);
+        if (!_travelling) _busy = false;
     }
 
     private void OnPlayerDied(PlayerDiedEvent e)

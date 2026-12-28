@@ -75,6 +75,7 @@ public class TrapperEnemy : Enemy
 
     protected override string VoiceClip(VoiceLine line) => HunterVoice.Clip(line);
     protected override float VoicePitch => 1.08f;
+    protected override int SparkValue => 8;
 
     protected override IState DecideState()
     {

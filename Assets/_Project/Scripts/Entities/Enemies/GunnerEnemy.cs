@@ -50,6 +50,7 @@ public class GunnerEnemy : Enemy
 
     protected override string VoiceClip(VoiceLine line) => HunterVoice.Clip(line);
     protected override float VoicePitch => 0.88f;
+    protected override int SparkValue => 8;
 
     protected override IState DecideState() => PlayerDetected ? _engage : Patrol;
 

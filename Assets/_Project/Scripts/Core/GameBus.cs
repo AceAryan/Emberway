@@ -14,3 +14,9 @@ public struct EnemyDefeatedEvent { public Vector2 Position; public Enemy Enemy; 
 public struct DragonCapturedEvent { public bool Captured; public Vector2 Position; }   // Captured = false: freed
 public struct NoticeEvent { public string Text; public NoticeStyle Style; public float Duration; }       // on-screen message (UI/NoticeHUD)
 public struct HuntersDefeatedEvent { public string RoomId; }                                            // last hunter guarding the dragon fell
+
+// ---- Phase 6: progression ----
+public struct ProgressionChangedEvent { }                                         // skills, abilities, shards or stage changed: re-read PlayerStats
+public struct SparksChangedEvent { public int Total; public int Delta; }
+public struct AbilityGrantedEvent { public Ability Ability; }
+public struct DragonEvolvedEvent { public int Stage; }
