@@ -100,11 +100,25 @@ def death(r):
 @sound("parry_perfect", peak=-2)
 def parry_perfect(r):
     # A bright metallic "shing" that rings: the reward sound. Inharmonic partials + a sharp click.
-    ring = partials(1250, [1, 2.76, 5.40, 8.93, 1.5], [1, 0.6, 0.35, 0.2, 0.3], [0.9, 0.5, 0.3, 0.15, 0.6], 1.2, r=r)
-    shimmer = 0.15 * partials(3300, [1, 1.007], [1, 1], [0.5, 0.5], 1.0)
-    click = 0.9 * hp(noise(0.01, r), 3000) * env(0.01, 0.0002, curve=4)
-    body = 0.5 * osc(glide(220, 110, 0.15), 0.15) * env(0.15, 0.001, curve=4)
-    return reverb(mix(click, ring * env(1.2, 0.0005, curve=2.5), shimmer, body), r, 0.5, 0.25, damp=7000)
+    # 5.6: heavier. A blade-on-blade clash (sharp click + bright inharmonic ring), a sub "thoom" you feel,
+    # a shimmer tail that keeps ringing through the hit-stop, and a fast rising sparkle: "you got it".
+    ring = partials(1250, [1, 2.76, 5.40, 8.93, 1.5], [1, 0.6, 0.35, 0.2, 0.3], [0.9, 0.5, 0.3, 0.15, 0.6], 1.4, r=r)
+    shimmer = 0.18 * partials(3300, [1, 1.007, 1.5], [1, 1, 0.4], [0.7, 0.7, 0.4], 1.4)
+    click = 1.0 * hp(noise(0.012, r), 2500) * env(0.012, 0.0002, curve=4)
+    body = 0.55 * osc(glide(240, 110, 0.12), 0.12) * env(0.12, 0.001, curve=4)
+    sub = 0.75 * osc(glide(90, 42, 0.32), 0.32) * env(0.32, 0.002, curve=3)
+    sparkle = 0.12 * osc(glide(2400, 4200, 0.18), 0.18, "tri") * env(0.18, 0.01, curve=2)
+    return reverb(mix(click, ring * env(1.4, 0.0005, curve=2.5), shimmer, body, sub, (sparkle, 0.04)),
+                  r, 0.6, 0.28, damp=7000)
+
+
+@sound("parry_ready", peak=-14, variants=3)
+def parry_ready(r):
+    # 5.6: the press registered. A short, soft air swish with a faint metal tick (the blade turning).
+    d = 0.11
+    swish = bp(noise(d, r), 1800, 6500) * env(d, 0.02, curve=2.5)
+    tick = 0.25 * partials(3100, [1, 2.4], [1, 0.4], [0.05, 0.03], 0.06, r=r)
+    return mix(swish, (tick, 0.015))
 
 
 @sound("parry_imperfect", peak=-4)
