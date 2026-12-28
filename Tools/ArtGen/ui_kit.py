@@ -5,8 +5,12 @@
   uikit_bar     12x8,  border 3   frames for HUD bars (guard, boss, posture)
   uikit_cursor  8x9               the menu cursor (an ember diamond with a tail)
   uikit_divider 32x5              a thin ornamental rule for headings
+  uikit_node    16x16, border 5   a skill-tree node (dark slate, thin gold rim)
+  uikit_cap     20x20, border 7   a capstone node (double gold rim, ember studs)
+  uikit_blade / uikit_guard / uikit_kindred  14x14  skill-tree emblems (sword, shield, flame)
 """
-from palette import BASALT_DARK, EMBER, GOLD, GOLD_SHADE, INNER, LAVA_DARK, OUTLINE, SPARK, THORN
+from palette import (BASALT, BASALT_DARK, BASALT_LIGHT, DRAGON, DRAGON_SHADE, EMBER, GOLD, GOLD_SHADE, INNER,
+                     LAVA, LAVA_DARK, LAVA_LIGHT, METAL, METAL_SHADE, OUTLINE, SPARK, THORN)
 from pixel import Canvas
 
 
@@ -96,5 +100,97 @@ def divider():
     return c
 
 
+def node():
+    n = 16
+    c = Canvas(n, n)
+    c.rect(1, 1, n - 2, n - 2, BASALT_DARK)
+    for i in range(2, n - 2):
+        c.set(i, 0, OUTLINE); c.set(i, n - 1, OUTLINE); c.set(0, i, OUTLINE); c.set(n - 1, i, OUTLINE)
+    c.set(1, 1, OUTLINE); c.set(n - 2, 1, OUTLINE); c.set(1, n - 2, OUTLINE); c.set(n - 2, n - 2, OUTLINE)
+    for i in range(2, n - 2):
+        c.set(i, 1, GOLD_SHADE); c.set(1, i, GOLD_SHADE)
+        c.set(i, n - 2, INNER); c.set(n - 2, i, INNER)
+    for i in range(3, n - 3):
+        c.set(i, 2, BASALT)
+    return c
+
+
+def cap():
+    n = 20
+    c = Canvas(n, n)
+    c.rect(1, 1, n - 2, n - 2, BASALT_DARK)
+    for i in range(2, n - 2):
+        c.set(i, 0, OUTLINE); c.set(i, n - 1, OUTLINE); c.set(0, i, OUTLINE); c.set(n - 1, i, OUTLINE)
+    for i in range(2, n - 2):
+        c.set(i, 1, GOLD); c.set(1, i, GOLD); c.set(i, n - 2, GOLD_SHADE); c.set(n - 2, i, GOLD_SHADE)
+    for i in range(4, n - 4):
+        c.set(i, 3, GOLD_SHADE); c.set(3, i, GOLD_SHADE); c.set(i, n - 4, LAVA_DARK); c.set(n - 4, i, LAVA_DARK)
+    for (x, y) in ((0, 0), (n - 3, 0), (0, n - 3), (n - 3, n - 3)):
+        stud(c, x, y)
+    return c
+
+
+def emblem(rows, colors):
+    c = Canvas(14, 14)
+    c.stamp(rows, 0, 0, colors)
+    return c
+
+
+BLADE = [
+    "..........SS..",
+    ".........SGS..",
+    "........SGS...",
+    ".......SGS....",
+    "......SGS.....",
+    ".....SGS......",
+    "....SGS.......",
+    ".M.SGS........",
+    "..MGS.........",
+    "..BM..........",
+    ".BWBM.........",
+    "BWB..M........",
+    "WB............",
+    "..............",
+]
+GUARD = [
+    "..............",
+    ".GGGGGGGGGGG..",
+    ".GEEEEEEEEEG..",
+    ".GEEEEGEEEEG..",
+    ".GEEEGSGEEEG..",
+    ".GEEEEGEEEEG..",
+    ".GEEEEEEEEEG..",
+    "..GEEEEEEEG...",
+    "..GEEEEEEEG...",
+    "...GEEEEEG....",
+    "....GEEEG.....",
+    ".....GEG......",
+    "......G.......",
+    "..............",
+]
+KINDRED = [
+    "......L.......",
+    ".....LL.......",
+    ".....LEL......",
+    "....LEEL..L...",
+    "...LEEEEL.LL..",
+    "...LEEYEELEL..",
+    "..LEEYYEEEEL..",
+    "..LEYYSYEEEL..",
+    "..LEYSSSYEL...",
+    "..LEYSSSYEL...",
+    "...LEYYYEL....",
+    "....LLLLL.....",
+    "..............",
+    "..............",
+]
+
+
 def build():
-    return {"panel": [panel()], "select": [select()], "bar": [bar()], "cursor": [cursor()], "divider": [divider()]}
+    blade = emblem(BLADE, {"S": SPARK, "G": METAL, "M": METAL_SHADE, "B": DRAGON_SHADE, "W": GOLD})
+    guard = emblem(GUARD, {"G": GOLD, "E": DRAGON, "S": SPARK, "O": GOLD_SHADE})
+    kindred = emblem(KINDRED, {"L": LAVA_DARK, "E": LAVA, "Y": LAVA_LIGHT, "S": SPARK})
+    for e in (blade, guard, kindred):
+        e.outline()
+    return {"panel": [panel()], "select": [select()], "bar": [bar()], "cursor": [cursor()], "divider": [divider()],
+            "node": [node()], "cap": [cap()], "blade": [blade], "guard": [guard], "kindred": [kindred]}
