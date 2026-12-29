@@ -127,11 +127,18 @@ class Painter:
         self.rng = np.random.default_rng(7)
         self.embers = [(self.rng.random(), self.rng.random(), 0.3 + self.rng.random(), self.rng.random()) for _ in range(70)]
 
-    def font(self, size):
+    def font(self, size, title=False):
+        """Pixelify Sans (the game's UI font) for captions; Cinzel (the key-art title font) with `title`."""
         size = int(size * self.h / 1080)
-        if size not in self.fonts:
-            self.fonts[size] = ImageFont.truetype(FONT, size)
-        return self.fonts[size]
+        key = (size, title)
+        if key not in self.fonts:
+            if title:
+                f = ImageFont.truetype(keyart.TITLE_FONT, size)
+                f.set_variation_by_name("Bold")
+            else:
+                f = ImageFont.truetype(FONT, size)
+            self.fonts[key] = f
+        return self.fonts[key]
 
     def still(self, name):
         if name not in self.stills:
@@ -163,12 +170,12 @@ class Painter:
             d.rectangle([px, py, px + r, py + r], fill=color + (a,))
         return img
 
-    def caption(self, img, text, alpha, size=54, y=0.83, color=CREAM, spacing=0):
+    def caption(self, img, text, alpha, size=54, y=0.83, color=CREAM, spacing=0, title=False):
         if not text or alpha <= 0:
             return img
         layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
         d = ImageDraw.Draw(layer)
-        f = self.font(size)
+        f = self.font(size, title)
         if spacing:
             text = (" " * spacing).join(text)
         bw = d.textlength(text, font=f)
@@ -221,7 +228,7 @@ class Painter:
         img = Image.blend(img, Image.new("RGB", (self.w, self.h), (10, 8, 12)), 0.72)
         img = self.embers_over(img, t, 0.8)
         a = min(1.0, t / 0.5)
-        img = self.caption(img, "EMBERWAY", a, 110, 0.38, GOLD)
+        img = self.caption(img, "EMBERWAY", a, 120, 0.38, GOLD, spacing=1, title=True)
         img = self.caption(img, "Free for Windows  ·  v1.0.0", a, 44, 0.55)
         img = self.caption(img, "github.com/AceAryan/Emberway", a * 0.9, 34, 0.64, (180, 172, 160))
         return img

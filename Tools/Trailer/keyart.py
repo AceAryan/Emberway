@@ -24,7 +24,7 @@ from palette import (AURORA, AURORA_VIOLET, DRAGON, DRAGON_LIGHT, DRAGON_SHADE, 
 
 W, H = 1920, 1080
 OUT = os.path.join(ROOT, "Builds", "Trailer")
-FONT = os.path.join(ROOT, "Assets", "_Project", "Resources", "Fonts", "PixelifySans.ttf")
+TITLE_FONT = os.path.join(os.path.dirname(__file__), "fonts", "Cinzel.ttf")   # OFL (fonts/OFL.txt), variable weight
 RNG = np.random.default_rng(11)
 GATE_X, GATE_Y = 1240, 548          # where the gate stands on the far peak
 YY, XX = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -433,39 +433,73 @@ def paint():
     return finish(img)
 
 
-def logo_layer(y=0.07):
-    """EMBERWAY in a gold gradient with a dark outline and an ember glow, plus the subtitle, on a transparent
-    1920x1080 layer (the trailer fades it in over the key art)."""
+def _font(size, weight):
+    f = ImageFont.truetype(TITLE_FONT, size)
+    f.set_variation_by_name(weight)
+    return f
+
+
+def _spaced(d, pos, text, font, spacing, **kw):
+    """Draw text with extra letter spacing (tracking). Returns the drawn width when `d` is None."""
+    x, y = pos
+    for ch in text:
+        if d is not None:
+            d.text((x, y), ch, font=font, **kw)
+        x += d.textlength(ch, font=font) if d is not None else font.getlength(ch)
+        x += spacing
+    return x - pos[0] - spacing
+
+
+def logo_layer(y=0.06):
+    """EMBERWAY in Cinzel (a classical inscriptional serif) with wide tracking, a metallic gold gradient, a thin
+    dark outline, a soft ember glow and a cast shadow; then an ornament rule and the subtitle in small caps.
+    Transparent 1920x1080 layer (the trailer fades it in over the key art)."""
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    f = ImageFont.truetype(FONT, 190)
-    sub = ImageFont.truetype(FONT, 46)
-    text = "EMBERWAY"
-    bw = ImageDraw.Draw(im).textlength(text, font=f)
+    f = _font(176, "Bold")
+    sub = _font(40, "Regular")
+    text, track = "EMBERWAY", 26
+    bw = _spaced(None, (0, 0), text, f, track)
     x, yy = (W - bw) / 2, H * y
-    glow = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    ImageDraw.Draw(glow).text((x, yy), text, font=f, fill=EMBER[:3] + (210,))
-    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(26)))
-    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    od = ImageDraw.Draw(out)
-    for dx, dy in ((-7, 0), (7, 0), (0, -7), (0, 9), (6, 9), (-6, 9)):
-        od.text((x + dx, yy + dy), text, font=f, fill=(26, 16, 22, 255))
-    im.alpha_composite(out)
-    mask = Image.new("L", im.size, 0)
-    ImageDraw.Draw(mask).text((x, yy), text, font=f, fill=255)
-    g = np.zeros((H, W, 4), np.uint8)
-    t = np.clip((YY - yy) / (f.size * 1.05), 0, 1)[..., None]
-    g[..., :3] = np.uint8(lerp(np.array(SPARK[:3], np.float32), np.array(GOLD[:3], np.float32) * 0.9, t))
-    g[..., 3] = np.asarray(mask)
+    top, bottom = f.getbbox("E")[1] + yy, f.getbbox("E")[3] + yy          # cap height, for the gradient
+
+    def layer(fill, dx=0, dy=0, stroke=0, stroke_fill=None):
+        m = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        _spaced(ImageDraw.Draw(m), (x + dx, yy + dy), text, f, track, fill=fill, stroke_width=stroke, stroke_fill=stroke_fill)
+        return m
+
+    im.alpha_composite(layer(EMBER[:3] + (190,)).filter(ImageFilter.GaussianBlur(30)))       # glow
+    im.alpha_composite(layer((8, 6, 12, 170), 0, 10).filter(ImageFilter.GaussianBlur(8)))     # shadow
+    im.alpha_composite(layer((30, 18, 20, 255), stroke=5, stroke_fill=(30, 18, 20, 255)))     # outline
+    # metallic gold: bright top, a darker band just under the middle, warm again at the foot
+    mask = np.asarray(layer((255, 255, 255, 255)))[..., 3]
+    t = np.clip((YY - top) / max(1, bottom - top), 0, 1)
+    light, gold, shade = np.array(SPARK[:3], np.float32), np.array(GOLD[:3], np.float32), np.array((150, 100, 40), np.float32)
+    col = np.where((t < 0.5)[..., None], lerp(light, gold, (t / 0.5)[..., None]),
+                   np.where((t < 0.62)[..., None], lerp(gold, shade, ((t - 0.5) / 0.12)[..., None]),
+                            lerp(shade, gold, ((t - 0.62) / 0.38)[..., None])))
+    g = np.dstack([np.uint8(np.clip(col, 0, 255)), mask])
     im.alpha_composite(Image.fromarray(g, "RGBA"))
+    # a fine highlight on the upper edge of every letter
+    hl = np.clip(mask.astype(np.float32) - np.roll(mask, 3, 0), 0, 255) * 0.55
+    im.alpha_composite(Image.fromarray(np.dstack([np.full((H, W, 3), 255, np.uint8), np.uint8(hl)]), "RGBA"))
+
     d = ImageDraw.Draw(im)
-    s = "a journey home"
-    sx = (W - d.textlength(s, font=sub)) / 2
-    d.text((sx + 3, yy + f.size * 1.18 + 3), s, font=sub, fill=(10, 8, 14, 200))
-    d.text((sx, yy + f.size * 1.18), s, font=sub, fill=(244, 227, 195, 255))
+    s, st = "A JOURNEY HOME", 12
+    sw = _spaced(None, (0, 0), s, sub, st)
+    sy = bottom + 46
+    cx = W / 2
+    # ornament rule: two thin gold lines with a small diamond, framing the subtitle
+    for side in (-1, 1):
+        x0, x1 = cx + side * (sw / 2 + 52), cx + side * (sw / 2 + 210)
+        d.line([(x0, sy + 22), (x1, sy + 22)], fill=GOLD[:3] + (200,), width=2)
+        dx = cx + side * (sw / 2 + 36)
+        d.polygon([(dx, sy + 16), (dx + 6, sy + 22), (dx, sy + 28), (dx - 6, sy + 22)], fill=GOLD[:3] + (230,))
+    _spaced(d, ((W - sw) / 2 + 2, sy + 3), s, sub, st, fill=(10, 8, 14, 200))
+    _spaced(d, ((W - sw) / 2, sy), s, sub, st, fill=(244, 227, 195, 255))
     return im
 
 
-def logo(im, y=0.07):
+def logo(im, y=0.06):
     out = im.convert("RGBA")
     out.alpha_composite(logo_layer(y))
     return out.convert("RGB")
