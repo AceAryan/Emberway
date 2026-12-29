@@ -7,6 +7,7 @@
 - **Showcase mode and trailer** (`Dev/ShowcaseDirector`, `Dev/ShowcaseScript`, [Tools/Trailer](../Tools/Trailer/README.md)): `-showcase <shots.txt>` plays a scripted shot list with a perfect-parry assist and god mode, recording 30 fps frames plus a sound log; `trailer.py` cuts them with cutscene stills to a generated score; `media.py` makes the README banner, GIF and screenshots. `PlayerController` input handlers are callable as `MoveInput/JumpInput/AttackInput/ParryInput/DashInput/FireballInput`.
 - New README with banner, trailer, features and controls.
 - Painted key art (`Tools/Trailer/keyart.py`) for the poster, README banner and the trailer's logo shot and end card; the trailer is re-cut to 36 s (15 bars).
+- Website on GitHub Pages (`Tools/Site`: `build.py` assembles `Builds/Site`, `--publish` force-pushes it as the single commit of `gh-pages`): key-art hero, trailer player, story, features, controls, download.
 - **Release script** (`Tools/Release/release.ps1`, [Release.md](Release.md)): builds the release and dev builds, zips both, `-Publish` makes a GitHub release. `ReleaseBuildTool.BuildDevFromCommandLine` and `-emberwayVersion`.
 - **Dev mode** (`Core/DevMode.cs`): pause menu **Dev: Cutscenes** (replay any cutscene) and **Dev: Teleport** (any room, picked on the map; doesn't save). On in the Editor and dev builds; F10 on the pause menu in release.
 - `PlayerFx.LandDust`: two dust fans when Mira lands from a fall faster than 7 u/s.

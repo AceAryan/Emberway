@@ -5,7 +5,8 @@
 ### A hand-made 2D action-metroidvania about a girl, a baby dragon, and the long way home.
 
 [![Download](https://img.shields.io/github/v/release/AceAryan/Emberway?label=download&color=f08a3a&style=for-the-badge)](https://github.com/AceAryan/Emberway/releases/latest)
-[![Trailer](https://img.shields.io/badge/watch-trailer-f7c454?style=for-the-badge)](https://github.com/AceAryan/Emberway/releases/download/v1.0.0/emberway_trailer.mp4)
+[![Trailer](https://img.shields.io/badge/watch-trailer-f7c454?style=for-the-badge)](https://acearyan.github.io/Emberway/#trailer)
+[![Website](https://img.shields.io/badge/website-emberway-5fd3b0?style=for-the-badge)](https://acearyan.github.io/Emberway/)
 ![Platform](https://img.shields.io/badge/platform-Windows-4e7a4a?style=for-the-badge)
 ![Unity](https://img.shields.io/badge/Unity-6.3%20LTS-1b2b28?style=for-the-badge&logo=unity)
 

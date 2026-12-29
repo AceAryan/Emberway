@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberway: a journey home</title>
+<meta name="description" content="A hand-made 2D action-metroidvania about a girl, a baby dragon, and the long way home. Free for Windows.">
+<meta property="og:title" content="Emberway">
+<meta property="og:description" content="A parry-first 2D action-metroidvania about a girl, a baby dragon, and the long way home.">
+<meta property="og:image" content="assets/poster.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.png">
+<style>
+@font-face { font-family: "Cinzel"; src: url("assets/Cinzel.ttf") format("truetype"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Pixelify"; src: url("assets/PixelifySans.ttf") format("truetype"); font-display: swap; }
+:root {
+  --ink: #0b0d18; --panel: #121627; --line: #243058; --text: #e9e2d3; --muted: #a7a3b5;
+  --gold: #e0b84a; --spark: #fff4c2; --ember: #ff9a3c; --teal: #5fd3b0;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { overflow-x: hidden; margin: 0; background: var(--ink); color: var(--text); font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--spark); }
+img, video { display: block; max-width: 100%; }
+
+/* hero: the key art with the title over it */
+.hero { position: relative; height: min(100vh, 56.25vw); min-height: 560px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+        background: url("assets/keyart.jpg") center 70% / cover no-repeat; text-align: center; padding: 6vh 20px 0; overflow: hidden; }
+.hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 22%; background: linear-gradient(transparent, var(--ink)); }
+.title { position: relative; z-index: 1; margin: 0; font-family: "Cinzel", serif; font-weight: 700; letter-spacing: .12em;
+         font-size: clamp(32px, 9vw, 150px); line-height: 1; padding-left: .12em;
+         background: linear-gradient(180deg, var(--spark) 0%, var(--gold) 50%, #96642a 62%, var(--gold) 100%);
+         -webkit-background-clip: text; background-clip: text; color: transparent;
+         filter: drop-shadow(0 0 1.5px #fff8e1) drop-shadow(0 0 10px rgba(255, 250, 235, .55)) drop-shadow(0 0 34px rgba(255, 154, 60, .45)); }
+.subtitle { position: relative; z-index: 1; display: flex; align-items: center; gap: 18px; margin: 22px 0 0; font-family: "Cinzel", serif;
+            letter-spacing: .32em; font-size: clamp(14px, 1.9vw, 26px); color: #fff6de; text-shadow: 0 0 10px rgba(255, 250, 235, .6); }
+.subtitle::before, .subtitle::after { content: ""; width: clamp(30px, 9vw, 150px); height: 2px; background: var(--gold); opacity: .8; }
+.cta { position: relative; z-index: 1; margin-top: auto; margin-bottom: 12%; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.btn { font-family: "Pixelify", monospace; font-size: 20px; text-decoration: none; padding: 14px 26px; border: 2px solid var(--gold);
+       color: var(--ink); background: var(--gold); box-shadow: 0 0 24px rgba(224, 184, 74, .35); transition: transform .15s, box-shadow .15s; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 0 34px rgba(224, 184, 74, .6); }
+.btn.ghost { background: rgba(11, 13, 24, .55); color: var(--spark); }
+.btn small { display: block; font-size: 13px; opacity: .8; }
+
+main { max-width: 1080px; margin: 0 auto; padding: 0 20px 60px; }
+section { padding: 64px 0 8px; }
+h2 { font-family: "Cinzel", serif; font-weight: 700; letter-spacing: .1em; font-size: 30px; color: var(--spark); margin: 0 0 22px;
+     display: flex; align-items: center; gap: 16px; }
+h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
+h2.center { justify-content: center; }
+h2.center::after { display: none; }
+.video { border: 2px solid var(--line); background: #000; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+.video video { width: 100%; height: auto; }
+.lead { font-size: 21px; color: var(--spark); font-family: "Cinzel", serif; margin: 0 0 12px; }
+.story { display: grid; grid-template-columns: 1.1fr 1fr; gap: 34px; align-items: center; }
+.story img { border: 2px solid var(--line); image-rendering: pixelated; width: 100%; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.card { background: var(--panel); border: 1px solid var(--line); }
+.card img { width: 100%; image-rendering: pixelated; border-bottom: 1px solid var(--line); }
+.card div { padding: 16px 20px 20px; }
+.card h3 { margin: 0 0 6px; font-family: "Pixelify", monospace; font-weight: 400; font-size: 21px; color: var(--gold); }
+.card p { margin: 0; color: var(--muted); }
+ul.more { columns: 2; gap: 34px; padding-left: 20px; color: var(--muted); }
+ul.more li { margin-bottom: 8px; break-inside: avoid; }
+ul.more b { color: var(--text); }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+th { font-family: "Pixelify", monospace; font-weight: 400; color: var(--gold); }
+td:first-child { color: var(--spark); }
+kbd { font-family: "Pixelify", monospace; background: #1d2440; border: 1px solid var(--line); border-bottom-width: 3px; padding: 1px 7px; }
+.download { text-align: center; padding: 70px 20px; margin-top: 60px; border-top: 1px solid var(--line);
+            background: radial-gradient(ellipse at 50% 0%, rgba(95, 211, 176, .12), transparent 60%); }
+.download .btn { display: inline-block; margin: 8px; }
+footer { text-align: center; color: var(--muted); font-size: 14px; padding: 30px 20px 50px; }
+@media (max-width: 760px) {
+  .story, .grid { grid-template-columns: 1fr; }
+  ul.more { columns: 1; }
+  .hero { height: auto; min-height: 88vh; background-position: 20% 80%; }
+  .cta { flex-direction: column; align-items: stretch; width: min(320px, 100%); }
+  .subtitle { gap: 10px; letter-spacing: .22em; }
+  .subtitle::before, .subtitle::after { width: 24px; }
+  th, td { padding: 8px 10px; font-size: 15px; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1 class="title">EMBERWAY</h1>
+  <p class="subtitle">A JOURNEY HOME</p>
+  <div class="cta">
+    <a class="btn" href="{{DOWNLOAD}}">Download free<small>Windows · v{{VERSION}}</small></a>
+    <a class="btn ghost" href="#trailer">Watch the trailer</a>
+  </div>
+</header>
+
+<main>
+  <section id="trailer">
+    <h2>Trailer</h2>
+    <div class="video">
+      <video controls preload="metadata" poster="assets/shot_parry.jpg" playsinline>
+        <source src="assets/emberway_trailer.mp4" type="video/mp4">
+        <a href="assets/emberway_trailer.mp4">Download the trailer</a>
+      </video>
+    </div>
+  </section>
+
+  <section id="story">
+    <h2>The story</h2>
+    <div class="story">
+      <div>
+        <p class="lead">The dragons left the world long ago. One was left behind.</p>
+        <p>Mira lives alone in a hut at the edge of the forest. One night she finds two hunters with a red baby dragon tangled in their net. She cuts it free, and makes it a promise: she'll take it home, across the forest, through the glowing caves and over the burning heights, to the gate where its parents are waiting.</p>
+        <p>Emberway is a <b>parry-first action-metroidvania</b>. Read the glint, deflect the blow, break their guard, and finish them. The little dragon grows as you travel together and lends you its fire.</p>
+      </div>
+      <img src="assets/combat.gif" alt="Parrying the Ashen Warden" loading="lazy">
+    </div>
+  </section>
+
+  <section id="features">
+    <h2>Features</h2>
+    <div class="grid">
+      <div class="card"><img src="assets/shot_parry.jpg" alt="A perfect parry against the Ashen Warden" loading="lazy">
+        <div><h3>Deflect, don't just dodge</h3><p>A gold glint means parry, a red glint means get out of the way. Perfect parries crack the enemy's posture; break it and your next strike is a finisher. Four timing presets, from Story to Extreme.</p></div></div>
+      <div class="card"><img src="assets/shot_forest.jpg" alt="Mira and the dragon fighting a hound in the forest" loading="lazy">
+        <div><h3>A companion that grows up</h3><p>The dragon follows, cheers, gets netted by hunters and needs saving, and evolves twice: it learns to breathe fire, then opens its wings.</p></div></div>
+      <div class="card"><img src="assets/shot_gloom.jpg" alt="The Gloom caves" loading="lazy">
+        <div><h3>A connected world</h3><p>30 rooms across four regions (Ember Forest, the Gloom, Cinder Heights, the Gateway), with hearths to rest at, fast travel, a world map, shortcuts and secrets.</p></div></div>
+      <div class="card"><img src="assets/shot_gate.jpg" alt="The realm gate" loading="lazy">
+        <div><h3>Three bosses, then New Game+</h3><p>The Hunters, Gloomwing and the Ashen Warden. Break the memento in the hut afterwards to start again harder, keeping your skills.</p></div></div>
+    </div>
+    <ul class="more">
+      <li><b>Three skill trees</b> (Blade, Guard, Kindred) with branching paths and free respecs at any hearth</li>
+      <li><b>Smart enemies</b> that space themselves, feint, dodge your swings and counter-attack when you spam</li>
+      <li><b>Storybook cutscenes</b>, dialogue with portraits, and an original synthesized soundtrack</li>
+      <li><b>Full controller support</b>, key rebinding, and accessibility options for parry timing and screen shake</li>
+    </ul>
+  </section>
+
+  <section id="controls">
+    <h2>Controls</h2>
+    <table>
+      <tr><th>Action</th><th>Keyboard / mouse</th><th>Controller</th></tr>
+      <tr><td>Move</td><td><kbd>A</kbd> <kbd>D</kbd> or arrows</td><td>Left stick</td></tr>
+      <tr><td>Jump (hold for higher)</td><td><kbd>Space</kbd></td><td>A</td></tr>
+      <tr><td>Attack</td><td>Left click</td><td>X</td></tr>
+      <tr><td>Parry</td><td>Right click</td><td>LB</td></tr>
+      <tr><td>Dash</td><td><kbd>Shift</kbd></td><td>RB</td></tr>
+      <tr><td>Fireball (later)</td><td><kbd>F</kbd></td><td>RT</td></tr>
+      <tr><td>Mend (later)</td><td><kbd>Q</kbd></td><td>B</td></tr>
+      <tr><td>Interact / rest at a hearth</td><td><kbd>E</kbd> or <kbd>W</kbd></td><td>Y or Up</td></tr>
+      <tr><td>Map</td><td><kbd>Tab</kbd> / <kbd>M</kbd></td><td>View</td></tr>
+      <tr><td>Pause</td><td><kbd>Esc</kbd></td><td>Menu</td></tr>
+    </table>
+    <p style="color:var(--muted)">Every binding can be changed in Settings.</p>
+  </section>
+
+  <section class="download" id="download">
+    <h2 class="center">Begin the journey</h2>
+    <p style="color:var(--muted)">Unzip anywhere and run <code>Emberway.exe</code>. No installer.</p>
+    <a class="btn" href="{{DOWNLOAD}}">Download for Windows<small>v{{VERSION}} · free</small></a>
+    <a class="btn ghost" href="{{REPO}}">Source on GitHub<small>code, art and music generators</small></a>
+  </section>
+</main>
+
+<footer>
+  Design, code, art and audio by AceAryan, with Claude (Anthropic).<br>
+  Fonts: Pixelify Sans and Cinzel, SIL Open Font License. Everything in the game, including this page's art and the trailer's music, is generated by scripts in the <a href="{{REPO}}">repository</a>.
+</footer>
+
+</body>
+</html>
