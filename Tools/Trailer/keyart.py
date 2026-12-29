@@ -452,7 +452,7 @@ def _spaced(d, pos, text, font, spacing, **kw):
 
 def logo_layer(y=0.06):
     """EMBERWAY in Cinzel (a classical inscriptional serif) with wide tracking, a metallic gold gradient, a thin
-    dark outline, a soft ember glow and a cast shadow; then an ornament rule and the subtitle in small caps.
+    light edge, a soft white halo and a warm ember glow (no dark outline or shadow); then an ornament rule and the subtitle in small caps.
     Transparent 1920x1080 layer (the trailer fades it in over the key art)."""
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     f = _font(176, "Bold")
@@ -467,9 +467,10 @@ def logo_layer(y=0.06):
         _spaced(ImageDraw.Draw(m), (x + dx, yy + dy), text, f, track, fill=fill, stroke_width=stroke, stroke_fill=stroke_fill)
         return m
 
-    im.alpha_composite(layer(EMBER[:3] + (190,)).filter(ImageFilter.GaussianBlur(30)))       # glow
-    im.alpha_composite(layer((8, 6, 12, 170), 0, 10).filter(ImageFilter.GaussianBlur(8)))     # shadow
-    im.alpha_composite(layer((30, 18, 20, 255), stroke=5, stroke_fill=(30, 18, 20, 255)))     # outline
+    im.alpha_composite(layer(EMBER[:3] + (120,)).filter(ImageFilter.GaussianBlur(34)))       # warm outer glow
+    im.alpha_composite(layer((255, 250, 235, 150), stroke=6, stroke_fill=(255, 250, 235, 150))
+                       .filter(ImageFilter.GaussianBlur(10)))                                   # soft white halo
+    im.alpha_composite(layer((255, 248, 225, 235), stroke=3, stroke_fill=(255, 248, 225, 235))) # thin light edge
     # metallic gold: bright top, a darker band just under the middle, warm again at the foot
     mask = np.asarray(layer((255, 255, 255, 255)))[..., 3]
     t = np.clip((YY - top) / max(1, bottom - top), 0, 1)
@@ -494,8 +495,12 @@ def logo_layer(y=0.06):
         d.line([(x0, sy + 22), (x1, sy + 22)], fill=GOLD[:3] + (200,), width=2)
         dx = cx + side * (sw / 2 + 36)
         d.polygon([(dx, sy + 16), (dx + 6, sy + 22), (dx, sy + 28), (dx - 6, sy + 22)], fill=GOLD[:3] + (230,))
-    _spaced(d, ((W - sw) / 2 + 2, sy + 3), s, sub, st, fill=(10, 8, 14, 200))
-    _spaced(d, ((W - sw) / 2, sy), s, sub, st, fill=(244, 227, 195, 255))
+    halo = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    _spaced(ImageDraw.Draw(halo), ((W - sw) / 2, sy), s, sub, st, fill=(255, 250, 235, 170),
+            stroke_width=3, stroke_fill=(255, 250, 235, 170))
+    im.alpha_composite(halo.filter(ImageFilter.GaussianBlur(7)))
+    d = ImageDraw.Draw(im)
+    _spaced(d, ((W - sw) / 2, sy), s, sub, st, fill=(255, 246, 222, 255))
     return im
 
 

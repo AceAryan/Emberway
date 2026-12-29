@@ -180,9 +180,18 @@ class Painter:
             text = (" " * spacing).join(text)
         bw = d.textlength(text, font=f)
         x, yy = (self.w - bw) / 2, self.h * y - f.size / 2
-        sh = max(2, int(4 * self.h / 1080))
-        d.text((x + sh, yy + sh), text, font=f, fill=(0, 0, 0, int(200 * alpha)))
-        d.text((x, yy), text, font=f, fill=color + (int(255 * alpha),))
+        if title:                                    # the key-art lettering: a soft white halo, no dark shadow
+            halo = Image.new("RGBA", img.size, (0, 0, 0, 0))
+            o = max(2, int(4 * self.h / 1080))
+            ImageDraw.Draw(halo).text((x, yy), text, font=f, fill=(255, 250, 235, int(150 * alpha)),
+                                      stroke_width=o, stroke_fill=(255, 250, 235, int(150 * alpha)))
+            layer.alpha_composite(halo.filter(ImageFilter.GaussianBlur(8 * self.h / 1080)))
+            d.text((x, yy), text, font=f, fill=color + (int(255 * alpha),),
+                   stroke_width=max(1, o // 2), stroke_fill=(255, 248, 225, int(220 * alpha)))
+        else:
+            sh = max(2, int(4 * self.h / 1080))
+            d.text((x + sh, yy + sh), text, font=f, fill=(0, 0, 0, int(200 * alpha)))
+            d.text((x, yy), text, font=f, fill=color + (int(255 * alpha),))
         img = img.convert("RGBA")
         img.alpha_composite(layer)
         return img.convert("RGB")
