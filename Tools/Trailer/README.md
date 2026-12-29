@@ -5,7 +5,8 @@ The trailer is filmed in-engine, the way studios capture trailer footage: a buil
 ```
 shots.txt ──> Emberway.exe -showcase ──> Builds/Capture/<shot>/f_00001.jpg… + sounds.csv
                                               │
-cutscene stills (Resources/Cutscenes) ────────┼──> trailer.py ──> Builds/Trailer/emberway_trailer.mp4, poster.png
+cutscene stills (Resources/Cutscenes) ────────┼──> trailer.py ──> Builds/Trailer/emberway_trailer.mp4
+keyart.py ──> Builds/Trailer/keyart.png, poster.png ─┤
                                               └──> media.py   ──> Docs/Media/ (README banner, GIF, screenshots)
 ```
 
@@ -22,6 +23,7 @@ The game window opens, plays each shot and quits. Expect ~10 minutes for all sho
 ## 2. Edit
 ```powershell
 pip install numpy scipy pillow imageio-ffmpeg
+python Tools/Trailer/keyart.py              # the painted key art + poster (trailer.py/media.py paint it if missing)
 python Tools/Trailer/trailer.py --preview   # 960x540 in ~30 s
 python Tools/Trailer/trailer.py             # 1080p
 python Tools/Trailer/media.py               # README banner, combat GIF, screenshots into Docs/Media
@@ -47,6 +49,9 @@ end
 Keep Mira off thorns (`^` in the layout) and pits. Enemy attacks are parried automatically, so stand where they will attack you.
 
 ## The edit (`trailer.py`)
-- `EDIT` lists the segments on a 100 BPM bar grid (one bar = 2.4 s), so every cut lands on a downbeat of the score.
+- `EDIT` lists the segments on a 100 BPM bar grid (one bar = 2.4 s), so every cut lands on a downbeat of the score. The cut is 15 bars (36 s): story 0–3, riser 4, action 5–10, the hit 11, key art and logo 12–13, end card 14. The section constants (`STORY`, `RISER`, `ACTION`, `HIT`, `FINALE`) drive the score, so re-timing the edit moves the music with it.
 - For each gameplay shot it picks the window with the most action from `sounds.csv` (perfect parries, posture breaks and kills score highest) and mixes those sound effects under the music, panned as they were in the game.
 - The score is synthesized with the `Tools/AudioGen` toolkit: D minor music box for the story, a riser, drums and brass for the action, one hit and silence, then the theme in D major under the logo.
+
+## Key art (`keyart.py`)
+The poster is an illustration, not a screenshot: Mira and the baby dragon, backlit silhouettes on a cliff, look across a misty forest valley at the realm gate glowing on the far peak, with an aurora, the moon and the two parent dragons in the sky and a trail of embers (the "ember way") winding to the gate. It is painted at 1920x1080 with numpy layers (gradients, fractal ridges, fog bands, light rays, bloom, vignette, grain) and smooth supersampled silhouettes, using the game palette. `keyart.png` is the clean art (the trailer pushes in on it and fades the logo in); `poster.png` has the logo; `media.py` crops the README banner from it.

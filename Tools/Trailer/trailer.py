@@ -1,6 +1,6 @@
 """Emberway trailer: cuts in-engine capture + cutscene stills to an original synthesized score.
 
-    python Tools/Trailer/trailer.py                    # -> Builds/Trailer/emberway_trailer.mp4 (+ .wav, poster, README gif)
+    python Tools/Trailer/trailer.py                    # -> Builds/Trailer/emberway_trailer.mp4 (+ .wav)
     python Tools/Trailer/trailer.py --preview          # half resolution, faster
 
 Footage comes from showcase mode (see Tools/Trailer/README.md):
@@ -8,12 +8,12 @@ Footage comes from showcase mode (see Tools/Trailer/README.md):
 Each shot folder holds f_00001.jpg... at 30 fps and sounds.csv (frame,id,volume,pitch,pan). The edit picks the
 busiest window of every shot (parries, hits, kills score highest) and lays the logged sound effects under it.
 
-Structure (100 BPM, 4/4, one bar = 2.4 s; cuts land on downbeats):
-    bars 0-7    story: cutscene stills, slow push-ins, captions; music box + pads in D minor
-    bar  8      riser: Mira and the dragon set out
-    bars 9-16   action: one gameplay shot per bar, captions on the off-bars, drums/bass/brass; bosses in half-bars
-    bar  17     the hit: one drum, white flash, silence
-    bars 18-21  the gate, logo, end card; the theme in D major
+Structure (100 BPM, 4/4, one bar = 2.4 s; cuts land on downbeats; 15 bars = 36 s):
+    bars 0-3    story: a card and cutscene stills with slow push-ins and captions; music box + pads in D minor
+    bar  4      riser: Mira and the dragon set out
+    bars 5-10   action: gameplay shots, PARRY / GROW TOGETHER cards, drums/bass/brass; bosses in half-bars
+    bar  11     the hit: one drum, white flash, silence
+    bars 12-14  the painted key art (keyart.py) and the logo, then the end card; the theme in D major
 Needs numpy, scipy, Pillow and imageio-ffmpeg (pip install imageio-ffmpeg).
 """
 import argparse
@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.join(ROOT, "Tools", "AudioGen"))
 import dsp  # noqa: E402
 import music as mu  # noqa: E402
 from dsp import SR  # noqa: E402
+import keyart  # noqa: E402  (Tools/Trailer/keyart.py: the painted key art and logo)
 
 CAPTURE = os.path.join(ROOT, "Builds", "Capture")
 OUT = os.path.join(ROOT, "Builds", "Trailer")
@@ -49,28 +50,26 @@ GOLD = (247, 196, 84)
 # (start bar, bars, kind, source, caption)
 # kinds: still (cutscene png), shot (capture folder), card (text on black), logo, end
 EDIT = [
-    (0, 2, "card", None, "Long ago, the dragons left the world."),
-    (2, 2, "still", "cut_parents", "They flew beyond the gate, and never came back."),
-    (4, 2, "still", "cut_net", "One was left behind."),
-    (6, 1, "still", "cut_freed", "A girl named Mira found it."),
-    (7, 1, "shot", "hut_morning", "And promised to take it home."),
-    (8, 1, "shot", "forest_run", None),
-    (9, 1, "shot", "hound_fight", None),
-    (10, 0.5, "card", None, "PARRY"),
-    (10.5, 1, "shot", "gunner_duel", None),
-    (11.5, 0.5, "card", None, "EXPLORE"),
-    (12, 1, "shot", "gloom_caves", None),
-    (13, 1, "shot", "shellback", None),
-    (14, 0.5, "card", None, "GROW TOGETHER"),
-    (14.5, 1, "shot", "cinder_fire", None),
-    (15.5, 0.5, "shot", "boss_hunters", None),
-    (16, 0.5, "shot", "boss_gloomwing", None),
-    (16.5, 0.5, "shot", "boss_warden", None),
-    (17, 1, "card", None, ""),
-    (18, 2.5, "logo", "the_gate", None),
-    (20.5, 1.5, "end", None, None),
+    (0, 1, "card", None, "Long ago, the dragons left the world."),
+    (1, 1, "still", "cut_parents", "They flew beyond the gate."),
+    (2, 1, "still", "cut_net", "One was left behind."),
+    (3, 1, "still", "cut_freed", "Mira swore to take it home."),
+    (4, 1, "shot", "forest_run", None),
+    (5, 1, "shot", "hound_fight", None),
+    (6, 0.5, "card", None, "PARRY"),
+    (6.5, 1, "shot", "gunner_duel", None),
+    (7.5, 0.5, "card", None, "GROW TOGETHER"),
+    (8, 1, "shot", "cinder_fire", None),
+    (9, 0.5, "shot", "boss_hunters", None),
+    (9.5, 0.5, "shot", "boss_gloomwing", None),
+    (10, 1, "shot", "boss_warden", None),
+    (11, 1, "card", None, ""),
+    (12, 2, "logo", "keyart", None),
+    (14, 1, "end", None, None),
 ]
-TOTAL_BARS = 22
+# sections (bars): story 0-3, riser 4, action 5-10, the hit 11, logo + end 12-14
+STORY, RISER, ACTION, HIT, FINALE = 0, 4, 5, 11, 12
+TOTAL_BARS = 15
 
 WEIGHTS = {"parry_perfect": 6, "posture_break": 5, "reflect": 4, "boss_roar": 4, "hit": 2, "fireball_hit": 3,
            "fireball_cast": 2, "swing": 1, "dash": 1, "jump": 0.5, "burn": 2, "evolve": 3}
@@ -191,32 +190,35 @@ class Painter:
         d.rectangle([0, self.h - hb, self.w, self.h], fill=(0, 0, 0))
         return img
 
-    def logo(self, img, alpha):
+    def keyart(self, t, dur, zoom=0.05):
+        """The painted key art (Tools/Trailer/keyart.py), slowly pushing in towards the gate."""
+        if "keyart" not in self.stills:
+            art, _ = keyart.ensure()
+            self.stills["keyart"] = Image.open(art).convert("RGB")
+            self.logo_layer = keyart.logo_layer().resize((self.w, self.h), Image.LANCZOS)
+        im = self.stills["keyart"]
+        e = min(1.0, t / dur)
+        e = e * e * (3 - 2 * e)
+        z = 1.0 + zoom * e
+        cw, ch = im.width / z, im.height / z
+        cx, cy = im.width / 2 + 0.02 * im.width * e, im.height / 2 + 0.01 * im.height * e
+        return im.resize((self.w, self.h), Image.BILINEAR, box=(cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2))
+
+    def keyart_logo(self, img, alpha):
         if alpha <= 0:
             return img
-        layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-        d = ImageDraw.Draw(layer)
-        f = self.font(170)
-        text = "EMBERWAY"
-        bw = d.textlength(text, font=f)
-        x, y = (self.w - bw) / 2, self.h * 0.11
-        glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
-        ImageDraw.Draw(glow).text((x, y), text, font=f, fill=EMBER + (int(200 * alpha),))
-        glow = glow.filter(ImageFilter.GaussianBlur(18 * self.h / 1080))
-        o = max(3, int(6 * self.h / 1080))
-        for dx, dy in ((-o, 0), (o, 0), (0, -o), (0, o), (o, o)):
-            d.text((x + dx, y + dy), text, font=f, fill=(26, 18, 22, int(255 * alpha)))
-        d.text((x, y), text, font=f, fill=GOLD + (int(255 * alpha),))
-        sub = self.font(40)
-        s = "a journey home"
-        d.text(((self.w - d.textlength(s, font=sub)) / 2, y + f.size * 1.15), s, font=sub, fill=CREAM + (int(230 * alpha),))
+        layer = self.logo_layer
+        if alpha < 1:
+            layer = layer.copy()
+            layer.putalpha(layer.getchannel("A").point(lambda v: int(v * alpha)))
         img = img.convert("RGBA")
-        img.alpha_composite(glow)
         img.alpha_composite(layer)
         return img.convert("RGB")
 
     def end_card(self, t):
-        img = Image.new("RGB", (self.w, self.h), (10, 8, 12))
+        self.keyart(0, 1)
+        img = self.stills["keyart"].resize((self.w, self.h), Image.BILINEAR).filter(ImageFilter.GaussianBlur(10 * self.h / 1080))
+        img = Image.blend(img, Image.new("RGB", (self.w, self.h), (10, 8, 12)), 0.72)
         img = self.embers_over(img, t, 0.8)
         a = min(1.0, t / 0.5)
         img = self.caption(img, "EMBERWAY", a, 110, 0.38, GOLD)
@@ -237,30 +239,30 @@ def score(total, rng):
 
     # Act 1 (bars 0-8): D minor, music box over a low pad and drone
     act1 = ["Dm", "Bb", "F", "C", "Dm", "Bb", "Gm", "A"]
-    for bar in range(8):
+    for bar in range(STORY, RISER):
         fs = [mu.hz(m) for m in mu.chord(act1[bar], 3)]
         s.add(bar * 4, mu.pad(fs, s.dur(4.2), rng, 900, 0.8), 0.13)
         s.add(bar * 4, mu.bass(mu.hz(mu.chord(act1[bar], 2)[0]), s.dur(3.8)), 0.1)
-        if bar >= 2:
+        if bar >= 1:
             pattern = [0, 1, 2, 1, 2, 3, 2, 1]
             notes = mu.chord(act1[bar], 5)
             for k, p in enumerate(pattern):
                 s.add(bar * 4 + k * 0.5, mu.music_box(mu.hz(notes[p % len(notes)]), 1.4), 0.08)
-    drone = dsp.lp(dsp.osc(mu.hz(38), s.dur(32), "saw"), 300) * dsp.adsr(s.dur(32), 3.0, 1.0, 0.8, 3.0)
+    drone = dsp.lp(dsp.osc(mu.hz(38), s.dur(RISER * 4 + 4), "saw"), 300) * dsp.adsr(s.dur(RISER * 4 + 4), 1.5, 1.0, 0.8, 2.0)
     s.add(0, drone, 0.05)
 
     # bar 8: the riser into the action
     rd = s.dur(4)
     riser = dsp.hp(dsp.noise(rd, rng), 1500) * np.linspace(0, 1, dsp.n_of(rd)) ** 2.5
-    s.add(32, riser, 0.25)
-    s.add(32, dsp.osc(dsp.glide(110, 440, rd, 2.0), rd, "saw") * np.linspace(0, 1, dsp.n_of(rd)) ** 2 * 0.3, 0.12)
+    s.add(RISER * 4, riser, 0.25)
+    s.add(RISER * 4, dsp.osc(dsp.glide(110, 440, rd, 2.0), rd, "saw") * np.linspace(0, 1, dsp.n_of(rd)) ** 2 * 0.3, 0.12)
     for k in range(16):                                   # snare roll, accelerating
-        s.add(32 + 2 + k * 0.125, mu.snare(rng), 0.12 + 0.02 * k)
+        s.add(RISER * 4 + 2 + k * 0.125, mu.snare(rng), 0.12 + 0.02 * k)
 
     # Act 2 (bars 9-16): drums, driving bass, brass stabs on every cut
     act2 = ["Dm", "Bb", "C", "A", "Dm", "Bb", "Gm", "A"]
-    for bar in range(9, 17):
-        ch = act2[(bar - 9) % len(act2)]
+    for bar in range(ACTION, HIT):
+        ch = act2[(bar - ACTION) % len(act2)]
         root = mu.hz(mu.chord(ch, 2)[0])
         for k in range(8):
             s.add(bar * 4 + k * 0.5, mu.bass(root, s.dur(0.45)), 0.3)
@@ -274,19 +276,19 @@ def score(total, rng):
             s.add(bar * 4 + 2.5, mu.brass(mu.hz(m), s.dur(0.35), 2600), 0.06)
         fs = [mu.hz(m) for m in mu.chord(ch, 3)]
         s.add(bar * 4, mu.pad(fs, s.dur(4), rng, 1500, 0.3), 0.14)
-    for bar in (15, 16):                                  # bosses: double-time taiko
+    for bar in (HIT - 2, HIT - 1):                                  # bosses: double-time taiko
         for k in range(8):
             s.add(bar * 4 + k * 0.5, mu.taiko(rng, 110 if k % 2 else 62), 0.3)
 
     # bar 17: the hit, then silence
-    s.add(68, mu.taiko(rng, 48) * 1.6, 0.9)
-    s.add(68, dsp.lp(dsp.noise(2.5, rng), 400) * dsp.env(2.5, 0.002, curve=3), 0.4)
+    s.add(HIT * 4, mu.taiko(rng, 48) * 1.6, 0.9)
+    s.add(HIT * 4, dsp.lp(dsp.noise(2.5, rng), 400) * dsp.env(2.5, 0.002, curve=3), 0.4)
     for m in mu.chord("Dm", 2):
-        s.add(68, mu.brass(mu.hz(m), s.dur(3), 900), 0.12)
+        s.add(HIT * 4, mu.brass(mu.hz(m), s.dur(3), 900), 0.12)
 
     # bars 18-21: the theme in D major, a choir, the last hit on the logo
     act3 = ["D", "Bm", "G", "A"]
-    for i, bar in enumerate(range(18, 22)):
+    for i, bar in enumerate(range(FINALE, TOTAL_BARS)):
         ch = act3[i]
         fs = [mu.hz(m) for m in mu.chord(ch, 3)]
         s.add(bar * 4, mu.pad(fs, s.dur(4.3), rng, 1400, 0.6), 0.25)
@@ -295,7 +297,7 @@ def score(total, rng):
         notes = mu.chord(ch, 5)
         for k, p in enumerate([0, 1, 2, 3, 2, 1, 0, 2]):
             s.add(bar * 4 + k * 0.5, mu.music_box(mu.hz(notes[p % len(notes)]), 1.6), 0.14)
-    s.add(72, mu.taiko(rng, 55) * 1.4, 0.7)
+    s.add(FINALE * 4, mu.taiko(rng, 55) * 1.4, 0.7)
     out = s.finish(rng, 1.4, 0.24)[:dsp.n_of(total)]
     fade = dsp.n_of(2.0)
     out[-fade:] *= np.linspace(1, 0, fade)
@@ -358,9 +360,9 @@ def main():
     for start, bars, kind, src, text in EDIT:
         a, b = int(round(start * BAR * FPS)), int(round((start + bars) * BAR * FPS))
         entry = {"a": a, "b": b, "kind": kind, "src": src, "text": text}
-        if kind in ("shot", "logo"):
+        if kind == "shot":
             shots.setdefault(src, Shot(src))
-            entry["from"] = shots[src].best_window(b - a) if kind == "shot" else 0
+            entry["from"] = shots[src].best_window(b - a)
         plan.append(entry)
 
     print("Score...")
@@ -370,7 +372,7 @@ def main():
     cache = {}
     for e in plan:
         if e["kind"] == "shot":
-            gain = 0.35 if e["a"] < 9 * BAR * FPS else 0.55
+            gain = 0.35 if e["a"] < ACTION * BAR * FPS else 0.55
             lay_sfx(stereo, shots[e["src"]], e["from"], e["b"] - e["a"], e["a"] / FPS, gain, cache)
     stereo = stereo / max(1e-6, np.abs(stereo).max()) * 0.89
     wav = os.path.join(OUT, "emberway_trailer.wav")
@@ -383,17 +385,16 @@ def main():
            "-i", "-", "-i", wav, "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", mp4]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    poster = None
     print(f"Rendering {nframes} frames at {w}x{h}...")
     for fi in range(nframes):
         e = next((x for x in plan if x["a"] <= fi < x["b"]), plan[-1])
         t, dur = (fi - e["a"]) / FPS, (e["b"] - e["a"]) / FPS
-        story = fi < 9 * BAR * FPS
+        story = fi < ACTION * BAR * FPS
         if e["kind"] == "card":
             img = Image.new("RGB", (w, h), (0, 0, 0))
             if e["text"]:
                 img = p.embers_over(img, fi / FPS, 0.7)
-                big = e["a"] >= 9 * BAR * FPS
+                big = e["a"] >= ACTION * BAR * FPS
                 img = p.caption(img, e["text"], ease_alpha(t, dur, 0.15 if big else 0.5, 0.15 if big else 0.4),
                                 96 if big else 58, 0.5, GOLD if big else CREAM, spacing=1 if big else 0)
             elif t < 0.25:                                   # the hit: a white flash fading to black
@@ -404,26 +405,26 @@ def main():
             img = p.embers_over(img, fi / FPS, 0.5)
             img = p.caption(img, e["text"], ease_alpha(t, dur, 0.5, 0.4), 50, 0.92)
         elif e["kind"] in ("shot", "logo"):
-            sh = shots[e["src"]]
-            img = sh.image(e["from"] + (fi - e["a"]))
-            if img.size != (w, h):
-                img = img.resize((w, h), Image.BILINEAR)
             if e["kind"] == "logo":
-                dim = Image.new("RGB", (w, h), (0, 0, 0))
-                img = Image.blend(img, dim, 0.35 * min(1.0, t / 1.0))
-                img = p.logo(img, min(1.0, max(0.0, (t - 0.6) / 0.8)))
+                img = p.keyart(t, dur)
+                img = p.embers_over(img, fi / FPS, 0.35)
+                img = p.keyart_logo(img, min(1.0, max(0.0, (t - 0.8) / 1.0)))
+                if t < 0.6:                                  # out of the black after the hit
+                    img = Image.blend(Image.new("RGB", (w, h)), img, t / 0.6)
                 if t > dur - 0.5:
                     img = Image.blend(img, Image.new("RGB", (w, h), (0, 0, 0)), (t - (dur - 0.5)) / 0.5)
-                if poster is None and t > 2.2:
-                    poster = img.copy()
             else:
+                sh = shots[e["src"]]
+                img = sh.image(e["from"] + (fi - e["a"]))
+                if img.size != (w, h):
+                    img = img.resize((w, h), Image.BILINEAR)
                 img = p.caption(img, e["text"], ease_alpha(t, dur, 0.4, 0.4), 50, 0.92)
                 if e["src"].startswith("boss") and t < 0.1:   # boss cuts punch in with a flash
                     img = Image.blend(img, Image.new("RGB", (w, h), (255, 240, 220)), 0.6 * (1 - t / 0.1))
         else:
             img = p.end_card(t)
         if story:
-            img = p.bars(img, 1.0 if fi < 8 * BAR * FPS else max(0.0, 1 - (fi - 8 * BAR * FPS) / (BAR * FPS)))
+            img = p.bars(img, 1.0 if fi < RISER * BAR * FPS else max(0.0, 1 - (fi - RISER * BAR * FPS) / (BAR * FPS)))
             if fi < 0.8 * FPS:
                 img = Image.blend(Image.new("RGB", (w, h)), img, fi / (0.8 * FPS))
         proc.stdin.write(img.tobytes())
@@ -431,8 +432,6 @@ def main():
             print(f"  {fi}/{nframes}")
     proc.stdin.close()
     proc.wait()
-    if poster is not None:
-        poster.save(os.path.join(OUT, "poster.png"))
     print("Wrote", mp4)
 
 
