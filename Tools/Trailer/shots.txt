@@ -1,0 +1,183 @@
+# Trailer capture shot list. Played by a dev build in showcase mode (ShowcaseDirector), see Tools/Trailer/README.md.
+# Zoom: 3.375 = close (5x pixels), 4.21875 = medium (4x), 5.625 = wide (3x). Keep these: other values blur the pixels.
+# Positions are tiles from the room's bottom-left; the floor of most rooms is at y 3.
+
+shot hut_morning
+zoom 3.375
+room Hut
+at 6 3
+dragon 1
+hud off
+seconds 4
+at 0.4 move 0.6 0
+end
+
+shot forest_run
+zoom 4.21875
+room Forest_01
+at 3 3
+dragon 1
+hud off
+seconds 5
+at 0.2 move 1 0
+at 1.4 jump
+at 1.8 release jump
+at 2.9 jump
+at 3.5 release jump
+at 3.6 dash
+end
+
+shot hound_fight
+zoom 3.375
+room Forest_02
+at 18 3
+dragon 1
+hud off
+seconds 6
+at 0.2 move 1 0
+at 0.9 move 0 0
+at 1.0 attack
+at 1.25 attack
+at 1.5 attack
+at 3.0 attack
+at 3.25 attack
+at 3.5 attack
+at 4.6 attack
+at 4.85 attack
+end
+
+shot gunner_duel
+zoom 3.375
+room Clearing
+at 31 3
+dragon 1
+hud off
+seconds 6
+at 0.2 move 1 0
+at 1.1 move 0 0
+at 1.2 attack
+at 1.45 attack
+at 1.7 attack
+at 3.3 dash
+at 3.6 attack
+at 3.85 attack
+at 4.1 attack
+end
+
+shot gloom_caves
+zoom 4.21875
+room Gloom_02
+at 28 3
+dragon 2
+hud off
+seconds 5
+at 0.2 move 1 0
+at 1.6 jump
+at 2.0 release jump
+at 2.6 move 0 0
+at 2.7 attack
+at 2.95 attack
+at 3.2 attack
+end
+
+shot shellback
+zoom 3.375
+room Gloom_04
+at 14 3
+dragon 2
+hud off
+seconds 6
+at 0.2 move 1 0
+at 0.8 move 0 0
+at 1.0 attack
+at 1.25 attack
+at 1.5 attack
+at 3.0 attack
+at 3.25 attack
+at 3.5 attack
+end
+
+shot cinder_fire
+zoom 3.375
+room Cinder_06
+at 16 3
+dragon 3
+ability fireball
+hud off
+seconds 6
+at 0.2 move 1 0
+at 0.9 move 0 0
+at 1.0 fireball
+at 1.8 attack
+at 2.05 attack
+at 2.3 attack
+at 3.6 fireball
+at 4.4 attack
+at 4.65 attack
+at 4.9 attack
+end
+
+shot boss_hunters
+zoom 4.21875
+room Forest_Boss
+at 18 3
+dragon 1
+hud off
+preroll 2.5
+seconds 6
+at 0.5 attack
+at 0.75 attack
+at 1.0 attack
+at 2.4 attack
+at 2.65 attack
+at 2.9 attack
+at 4.2 attack
+at 4.45 attack
+end
+
+shot boss_gloomwing
+zoom 4.21875
+room Gloom_Boss
+at 18 3
+dragon 2
+hud off
+preroll 2.5
+seconds 6
+at 0.4 move 1 0
+at 0.9 move 0 0
+at 1.0 jump
+at 1.3 attack
+at 1.6 release jump
+at 2.6 attack
+at 2.85 attack
+at 3.1 attack
+end
+
+shot boss_warden
+zoom 4.21875
+room Cinder_Boss
+at 14 3
+dragon 3
+hud off
+preroll 2.5
+seconds 6
+at 0.5 attack
+at 0.75 attack
+at 1.0 attack
+at 2.4 attack
+at 2.65 attack
+at 2.9 attack
+at 4.4 attack
+end
+
+shot the_gate
+zoom 3.375
+room Gateway_02
+at 14 3
+face left
+dragon 3
+hud off
+seconds 5
+at 0.3 move -0.45 0
+at 3.4 move 0 0
+end
