@@ -1,6 +1,6 @@
 """README / store media from the showcase capture and the painted key art.
 
-    python Tools/Trailer/media.py      # -> Docs/Media/banner.png, combat.gif, shot_*.jpg
+    python Tools/Trailer/media.py      # -> Docs/Media/banner.png, social.jpg, combat.gif, shot_*.jpg
 
 Run after a capture (Builds/Capture); the key art (keyart.py) is painted if missing. Screenshots are picked from the
 sound logs: a few frames after a perfect parry or a hit, so the action is on screen.
@@ -64,6 +64,8 @@ def main():
     poster = Image.open(keyart.ensure()[1]).convert("RGB")
     poster.crop((0, 40, 1920, 820)).resize((1600, 650), Image.LANCZOS).save(os.path.join(MEDIA, "banner.png"))
     poster.resize((1280, 720), Image.LANCZOS).save(os.path.join(MEDIA, "poster.jpg"), quality=90)
+    # GitHub social preview (Settings > General > Social preview): 2:1, 1280x640, under 1 MB
+    poster.crop((0, 30, 1920, 990)).resize((1280, 640), Image.LANCZOS).save(os.path.join(MEDIA, "social.jpg"), quality=90)
     screenshot("boss_warden", {"parry_perfect"}, 9, "shot_parry.jpg")
     screenshot("hound_fight", {"hit", "swing"}, 2, "shot_forest.jpg")
     screenshot("boss_gloomwing", {"parry_perfect", "hit"}, 10, "shot_gloom.jpg")
