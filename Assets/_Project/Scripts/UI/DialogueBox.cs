@@ -32,6 +32,7 @@ public class DialogueBox : MonoBehaviour
     // Returns false (and calls onDone at once) if the dialogue is missing or broken.
     public static bool Play(string id, Action onDone = null)
     {
+        if (ShowcaseDirector.Active) return false;
         TextAsset asset = Resources.Load<TextAsset>("Dialogue/" + id);
         DialogueScript script = asset != null ? DialogueScript.Parse(asset.text) : null;
         if (script == null || !script.IsValid || _instance != null)

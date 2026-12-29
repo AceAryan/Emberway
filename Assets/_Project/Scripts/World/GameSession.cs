@@ -31,6 +31,9 @@ public class GameSession : MonoBehaviour
     public static int LastSlot => Mathf.Clamp(PlayerPrefs.GetInt(LastSlotKey, 0), 0, SlotSummary.Slots - 1);
 
     public SaveData Data { get; private set; } = new SaveData();
+
+    // Trailer capture: a throwaway session that starts empty and never touches the save files.
+    public static bool Ephemeral;
     public bool LoadedFromDisk { get; private set; }
 
     private void Awake()
@@ -43,7 +46,7 @@ public class GameSession : MonoBehaviour
         Instance = this;
         _slot = _requestedSlot >= 0 ? _requestedSlot : LastSlot;
         _store = Store;
-        SaveData loaded = _store.Read(_slot);
+        SaveData loaded = Ephemeral ? null : _store.Read(_slot);
         LoadedFromDisk = loaded != null;
         Data = loaded ?? new SaveData();
         Debug.Log(LoadedFromDisk ? $"[GameSession] Loaded {_store.PathFor(_slot)}" : "[GameSession] No save: new game.");
@@ -61,6 +64,7 @@ public class GameSession : MonoBehaviour
 
     public void Save()
     {
+        if (Ephemeral) return;
         try
         {
             _store.Write(_slot, Data);

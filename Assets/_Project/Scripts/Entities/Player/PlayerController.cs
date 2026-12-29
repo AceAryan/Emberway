@@ -349,10 +349,13 @@ public class PlayerController : Entity, INettable
         if (value.isPressed && !MapScreen.IsOpen && PauseMenu.CanOpen && !IsDead) MapScreen.OpenView();
     }
 
-    public void OnDash(InputValue value)
+    public void OnDash(InputValue value) => DashInput(value.isPressed);
+
+    // Also called by ShowcaseDirector (trailer capture) to play scripted input.
+    public void DashInput(bool pressed)
     {
-        if (TryStruggle(value.isPressed)) return;
-        if (!value.isPressed || !CanAct || _isDashing || _dashCooldownTimer > 0f) return;
+        if (TryStruggle(pressed)) return;
+        if (!pressed || !CanAct || _isDashing || _dashCooldownTimer > 0f) return;
         if (!_isGrounded && !_canAirDash) return;
 
         // Dash where the stick points; if neutral, where we're facing.
@@ -392,9 +395,12 @@ public class PlayerController : Entity, INettable
     }
 
     // Called automatically by Unity's Input System
-    public void OnMove(InputValue value)
+    public void OnMove(InputValue value) => MoveInput(value.Get<Vector2>());
+
+    // Also called by ShowcaseDirector (trailer capture) to play scripted input.
+    public void MoveInput(Vector2 input)
     {
-        _moveInput = value.Get<Vector2>();
+        _moveInput = input;
 
         // While netted, waggling the stick left/right struggles free (like mashing a button).
         float sign = Mathf.Abs(_moveInput.x) > 0.5f ? Mathf.Sign(_moveInput.x) : 0f;
@@ -422,11 +428,14 @@ public class PlayerController : Entity, INettable
         return true;
     }
 
-    public void OnJump(InputValue value)
+    public void OnJump(InputValue value) => JumpInput(value.isPressed);
+
+    // Also called by ShowcaseDirector (trailer capture) to play scripted input.
+    public void JumpInput(bool pressed)
     {
-        _jumpHeld = value.isPressed;
-        if (TryStruggle(value.isPressed)) return;
-        if (value.isPressed)
+        _jumpHeld = pressed;
+        if (TryStruggle(pressed)) return;
+        if (pressed)
         {
             if (TryDoubleJump()) return;
             _jumpBufferTimer = _jumpBufferTime;   // remember the press; Update decides if/when to jump
@@ -456,10 +465,13 @@ public class PlayerController : Entity, INettable
 
     // ---------------- Fireball / Mend (Phase 6) ----------------
 
-    public void OnFireball(InputValue value)
+    public void OnFireball(InputValue value) => FireballInput(value.isPressed);
+
+    // Also called by ShowcaseDirector (trailer capture) to play scripted input.
+    public void FireballInput(bool pressed)
     {
-        if (TryStruggle(value.isPressed)) return;
-        if (!value.isPressed || !CanAct || _isDashing || !_stats.HasFireball || Time.time < _nextFireballTime) return;
+        if (TryStruggle(pressed)) return;
+        if (!pressed || !CanAct || _isDashing || !_stats.HasFireball || Time.time < _nextFireballTime) return;
         if (!_ember.TrySpend(_fireballCost))
         {
             NoEmber();
@@ -560,10 +572,13 @@ public class PlayerController : Entity, INettable
         }
     }
 
-    public void OnAttack(InputValue value)
+    public void OnAttack(InputValue value) => AttackInput(value.isPressed);
+
+    // Also called by ShowcaseDirector (trailer capture) to play scripted input.
+    public void AttackInput(bool pressed)
     {
-        if (TryStruggle(value.isPressed)) return;
-        if (!value.isPressed || !CanAct || _combo.Length == 0) return;
+        if (TryStruggle(pressed)) return;
+        if (!pressed || !CanAct || _combo.Length == 0) return;
 
         // Pressed during a hit: buffer it. The running hit starts the next one when it ends.
         // (Hits never overlap, so one hit's DisableHitbox() can't cut another short.)
@@ -691,6 +706,19 @@ public class PlayerController : Entity, INettable
     public override bool TakeDamage(DamageInfo info)
     {
         if (IsInvulnerable) { _hasPendingHit = false; return false; }   // dash, i-frames or respawning
+        if (ShowcaseDirector.AutoParry && info.Parryable && !IsDead && !_isRespawning)
+        {
+            // trailer capture: turn to the attack and perfect-parry it (the late-grace path, so it animates)
+            float side = Mathf.Sign(info.SourcePosition.x - transform.position.x);
+            if (side != 0f) transform.localScale = new Vector3(side, 1f, 1f);
+            _isDashing = false;
+            _pendingHit = info;
+            _hasPendingHit = true;
+            StartParry();
+            if (!_hasPendingHit) return false;
+            _hasPendingHit = false;
+        }
+        if (ShowcaseDirector.GodMode) return false;
         bool front = info.Parryable && Faces(info);
         if (front && IsParrying)
         {
@@ -781,10 +809,13 @@ public class PlayerController : Entity, INettable
 
     // ---------------- Parry ----------------
 
-    public void OnParry(InputValue value)
+    public void OnParry(InputValue value) => ParryInput(value.isPressed);
+
+    // Also called by ShowcaseDirector (trailer capture) to play scripted input.
+    public void ParryInput(bool pressed)
     {
-        if (TryStruggle(value.isPressed)) return;
-        if (!value.isPressed) return;
+        if (TryStruggle(pressed)) return;
+        if (!pressed) return;
         // pressed just after a hit already landed: tell the player they were late (guide on)
         if (Time.time - _lastParryableHitAt < 0.35f && !_hasPendingHit)
         {
@@ -1080,6 +1111,7 @@ public class PlayerController : Entity, INettable
     public bool HazardHit(int damage)
     {
         if (_isRespawning || IsDead) return false;
+        if (ShowcaseDirector.GodMode) damage = 0;    // trailer capture: thorns still bounce her back, but never kill
         _recoverable.Clear();
         Sfx.Play("thorns", transform.position);
         _health.TakeDamage(damage);              // lethal -> Died -> Die()

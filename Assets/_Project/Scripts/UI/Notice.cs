@@ -12,6 +12,7 @@ public static class Notice
 {
     public static void Show(string text, NoticeStyle style = NoticeStyle.Tutorial, float duration = 0f)
     {
+        if (ShowcaseDirector.Active) return;   // clean trailer footage
         if (string.IsNullOrEmpty(text)) return;
         NoticeHUD.Ensure();
         if (duration <= 0f) duration = DefaultDuration(text, style);

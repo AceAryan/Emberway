@@ -98,6 +98,27 @@ public class WorldManager : MonoBehaviour
             Notice.Show("No world map baked (Rebuild Rooms).", NoticeStyle.Hint, 2f);
     }
 
+    // Trailer capture (ShowcaseDirector): go to a room and stand at `tiles` from its bottom-left (null = its spawn).
+    // No save, no rest. Waits until the room is in and the camera has settled.
+    public IEnumerator ShowcaseGoTo(string roomId, Vector2? tiles, float facing)
+    {
+        while (_busy) yield return null;
+        _busy = true;
+        _player.SetControlLocked(true);
+        yield return _fader.FadeTo(1f, 0.15f);
+        _player.SetFrozen(true);
+        yield return SwapRoom(roomId);
+        _player.SetFrozen(false);
+        Room room = Room.Current;
+        Vector2 at = room == null ? Vector2.zero
+                   : tiles.HasValue ? new Vector2(room.Area.xMin + tiles.Value.x, room.Area.yMin + tiles.Value.y) : room.DefaultSpawn;
+        Place(at, facing, Vector2.zero);
+        AnnounceRoom();
+        yield return _fader.FadeTo(0f, 0.15f);
+        _player.SetControlLocked(false);
+        _busy = false;
+    }
+
     private void CancelTravel()
     {
         _travelling = false;

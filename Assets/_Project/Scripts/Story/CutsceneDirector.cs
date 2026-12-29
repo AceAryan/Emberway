@@ -62,6 +62,7 @@ public class CutsceneDirector : MonoBehaviour
 
     private static void PlayOnce(string id)
     {
+        if (ShowcaseDirector.Active) return;
         GameSession session = GameSession.Instance;
         string flag = "cutscene_" + id;
         if (session == null || session.HasFlag(flag)) return;
