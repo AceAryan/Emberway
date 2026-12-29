@@ -1,8 +1,8 @@
-"""README / store media from the showcase capture and the trailer poster.
+"""README / store media from the showcase capture and the painted key art.
 
     python Tools/Trailer/media.py      # -> Docs/Media/banner.png, combat.gif, shot_*.jpg
 
-Run after a capture (Builds/Capture) and trailer.py (Builds/Trailer/poster.png). Screenshots are picked from the
+Run after a capture (Builds/Capture); the key art (keyart.py) is painted if missing. Screenshots are picked from the
 sound logs: a few frames after a perfect parry or a hit, so the action is on screen.
 """
 import csv
@@ -13,9 +13,10 @@ import tempfile
 
 from PIL import Image
 
+import keyart
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CAPTURE = os.path.join(ROOT, "Builds", "Capture")
-POSTER = os.path.join(ROOT, "Builds", "Trailer", "poster.png")
 MEDIA = os.path.join(ROOT, "Docs", "Media")
 
 
@@ -60,8 +61,8 @@ def gif(shot, ids, seconds, name, width=640, fps=15):
 
 def main():
     os.makedirs(MEDIA, exist_ok=True)
-    poster = Image.open(POSTER).convert("RGB")
-    poster.crop((0, 110, 1920, 890)).resize((1600, 650), Image.LANCZOS).save(os.path.join(MEDIA, "banner.png"))
+    poster = Image.open(keyart.ensure()[1]).convert("RGB")
+    poster.crop((0, 40, 1920, 820)).resize((1600, 650), Image.LANCZOS).save(os.path.join(MEDIA, "banner.png"))
     poster.resize((1280, 720), Image.LANCZOS).save(os.path.join(MEDIA, "poster.jpg"), quality=90)
     screenshot("boss_warden", {"parry_perfect"}, 9, "shot_parry.jpg")
     screenshot("hound_fight", {"hit", "swing"}, 2, "shot_forest.jpg")
