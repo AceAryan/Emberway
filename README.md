@@ -13,7 +13,7 @@
 
 ---
 
-<img align="right" src="Docs/Media/combat.gif" width="48%" alt="Parry and combo combat">
+<img align="right" src="Docs/Media/combat.gif" width="36%" alt="Parry and combo combat">
 
 **The dragons left the world long ago. One was left behind.**
 

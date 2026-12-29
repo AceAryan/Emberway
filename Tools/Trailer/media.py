@@ -39,7 +39,7 @@ def screenshot(shot, ids, offset, name, fallback=60):
     print(name, shot, "frame", i)
 
 
-def gif(shot, ids, seconds, name, width=640, fps=15):
+def gif(shot, ids, seconds, name, width=480, fps=15):
     import imageio_ffmpeg
     hits = events(shot, ids)
     start = max(1, (hits[0] - 20) if hits else 1)
